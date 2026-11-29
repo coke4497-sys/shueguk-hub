@@ -102,6 +102,11 @@
   .seat{display:inline-block;border-radius:999px;padding:0 7px;font-size:.66rem;font-weight:700;line-height:1.6;white-space:nowrap;}
   .seat.ok{background:#DCEFE3;color:#2F6B47;}
   .seat.full{background:#F7E2DE;color:#83413A;}
+  /* 마감 반(인원 ≥ 정원) — 같은 색을 채도 높게(2026-11-29 원장님 "모든 마감반 채도 높게 표시") */
+  .full.c-g1,.full.c-b.c-g1{background:#F8E7B4;} .full.c-g2,.full.c-b.c-g2{background:#E4D5F1;}
+  .full.c-g3,.full.c-b.c-g3{background:#CCE3D8;} .full.c-mid,.full.c-b.c-mid{background:#D7E0F6;}
+  .full.c-etc,.full.c-b.c-etc{background:#EED9CB;}
+  .full .seat.full{background:#fff;}
   .wk-mini .seat{float:right;margin-left:4px;}
   .blk .seat{margin-left:4px;vertical-align:1px;}
   .wk-mini.tbd{background:transparent;border:1px dashed #B9C6C0;cursor:default;}
@@ -145,7 +150,7 @@
       <div class="res" id="res"></div>
       <details class="sum" id="sumBox"><summary>선생님별 반·학생 수 보기</summary><div class="tsum" id="tsum"></div></details>
       <div class="memo" id="memo"></div>
-      <div class="legend"><span><i style="background:#FBE1C2"></i>입학예정(입학 테스트 전) — 인원에는 넣어 셉니다</span><span><i style="background:#fff;outline:1px solid #ccc"></i>재원생·신입</span><span>(이름) = 퇴원 예정</span><span><span class="seat ok">여석 n</span> 정원까지 남은 자리(정원 9명 · 이수경T 반 15명)</span><span><span class="seat full">마감</span> 정원이 찼음</span></div>
+      <div class="legend"><span><i style="background:#FBE1C2"></i>입학예정(입학 테스트 전) — 인원에는 넣어 셉니다</span><span><i style="background:#fff;outline:1px solid #ccc"></i>재원생·신입</span><span>(이름) = 퇴원 예정</span><span><span class="seat ok">여석 n</span> 정원까지 남은 자리(정원 9명 · 이수경T 반 15명)</span><span><span class="seat full">마감</span> 정원이 찼음 — 카드 색도 조금 진하게</span></div>
     </div>
     <div id="selbar"></div>
     <div class="sheet" id="sheet"></div>
@@ -371,7 +376,7 @@
       });
       function miniHtml(c, d){ var hh = '';
         var k = count(ctx, c.id);
-        hh += '<button type="button" class="wk-mini ' + colorOf(c) + (ctx.hits[c.id] ? ' hit' : '') + '" ' + DK + '="' + esc(d) + '" title="' + esc(c.from || '') + '">' +
+        hh += '<button type="button" class="wk-mini ' + colorOf(c) + (k.n >= capOf(ctx, c) ? ' full' : '') + (ctx.hits[c.id] ? ' hit' : '') + '" ' + DK + '="' + esc(d) + '" title="' + esc(c.from || '') + '">' +
           '<b>' + seatHtml(ctx, c, k.n) + '<span class="tt">' + esc(tname(c.teacher)) + '</span> ' + esc(c.name) + '</b>' +
           '<small>' + esc(c.start + '~' + (c.end || '')) + ' · ' + esc(c.part) + ' · ' + k.n + '명' + (k.gone ? ' (−' + k.gone + ')' : '') + '</small>' + (k.pd ? '<small class="pdn">입학예정 ' + k.pd + '명 포함</small>' : '') + '</button>';
         return hh; }
@@ -424,7 +429,7 @@
         var k = count(ctx, x.id);
         var tgt = ctx.selRow && ((GA[x.part] && ctx.selRow.ga !== x.id) || (!GA[x.part] && ctx.selRow.na !== x.id));
         var w = 100 / L.n;
-        g += '<div class="blk ' + colorOf(x) + (k.n > capOf(ctx, x) ? ' over' : '') + (ctx.hits[x.id] ? ' hit' : '') + (tgt ? ' tgt' : '') + '" data-span="' + (r2 - r1) + '" data-cls="' + esc(x.id) + '" title="' + esc(x.from || '') + '" style="grid-row:' + r1 + '/' + r2 + ';grid-column:' + (i + 2) + ';width:calc(' + w + '% - 4px);margin-left:calc(' + (w * x._lane) + '% + 2px)">' +
+        g += '<div class="blk ' + colorOf(x) + (k.n > capOf(ctx, x) ? ' over' : '') + (k.n >= capOf(ctx, x) ? ' full' : '') + (ctx.hits[x.id] ? ' hit' : '') + (tgt ? ' tgt' : '') + '" data-span="' + (r2 - r1) + '" data-cls="' + esc(x.id) + '" title="' + esc(x.from || '') + '" style="grid-row:' + r1 + '/' + r2 + ';grid-column:' + (i + 2) + ';width:calc(' + w + '% - 4px);margin-left:calc(' + (w * x._lane) + '% + 2px)">' +
           '<div class="h"><b>' + esc(x.name) + '</b><span class="n">' + k.n + (k.gone ? '<small>(−' + k.gone + ')</small>' : '') + '명</span></div>' +
           '<div class="s">' + esc(x.start + '~' + (x.end || '')) + ' · ' + esc(x.part) + seatHtml(ctx, x, k.n) + '</div>' +
           '<div class="chips">' + k.ms.map(function(rw){
