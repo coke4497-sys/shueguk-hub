@@ -151,7 +151,7 @@
   .trow{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .trow .tl{ font-family:var(--fD); font-size:14px; color:var(--ink2); min-width:96px; }
   .tb.t0,.tchip.t0{ background:#dedaec; } .tb.t1,.tchip.t1{ background:#d6e6de; } .tb.t2,.tchip.t2{ background:#efe5c6; }
-  .tb.t3,.tchip.t3{ background:#d9e3ee; } .tb.t4,.tchip.t4{ background:#efdccf; }
+  .tb.t3,.tchip.t3{ background:#d9e3ee; } .tb.t4,.tchip.t4{ background:#efdccf; } .tb.tg,.tchip.tg{ background:#e6d3e3; }
   .tchips{ display:flex; gap:6px; flex-wrap:wrap; }
   .tchip{ border:none; border-radius:999px; padding:5px 12px; font-size:13px; color:var(--ink); display:inline-flex; align-items:center; gap:8px; cursor:default; }
   .tchip b{ font-family:var(--fD); font-weight:400; font-size:15px; }
@@ -473,6 +473,7 @@
       var now = nowWeek();
       S.years = Object.keys(ys).map(Number).sort();
       if (!S.years.length) S.years = [+now.slice(0, 4)];
+      if (!S.year){ var saved = 0; try { saved = +localStorage.getItem('cur_year') || 0; } catch (e) {} if (S.years.indexOf(saved) >= 0) S.year = saved; }
       if (!S.year){
         var hit = S.years.filter(function(y){ return inYear(y, now) && S.weeks.some(function(r){ return r.year === y; }); });
         /* 12월은 두 해가 겹친다 — 새 해의 첫 기록 주가 왔으면 새 해(2027 = 2026-12-16부터) */
@@ -598,7 +599,9 @@
     var l = (p === '가' ? GA_LBL[g] : NA_LBL[g]) || (p + ' 수업');
     return l.replace(' 수업 · ', ' · ');
   }
-  function textTone(g){ var tone = {}, k = 0; textsOf(g).forEach(function(t){ if (!(t.title in tone)) tone[t.title] = TX_TONES[k++ % TX_TONES.length]; }); return tone; }
+  /* 문법 집중기간(겨울·여름)은 학년·수업과 상관없이 같은 색 */
+  function isGram(title){ return /문법/.test(title) && /집중/.test(title); }
+  function textTone(g){ var tone = {}, k = 0; textsOf(g).forEach(function(t){ if (!(t.title in tone)) tone[t.title] = isGram(t.title) ? 'tg' : TX_TONES[k++ % TX_TONES.length]; }); return tone; }
   function textParts(g){ var list = textsOf(g); return TX_PARTS.filter(function(p){ return list.some(function(t){ return t.part === p; }); }); }
   /* 주 칸마다 수업(가/나/가·나)별 그 주에 쓰는 교재 */
   function textAt(g, ws){
@@ -638,9 +641,9 @@
         if (ni < 0 && w < now) cls = x ? 'px' : 'p';
         var here = at[i] || {}, tip = mdLong(w).replace(/ \(.\)$/, '') + ' · ' + (i + 1) + '주차' + (x ? ' · ' + x + ' 대비' : '');
         var bars = parts.map(function(p){
-          var t = here[p]; if (!t) return '<i class="tb e"></i>';
+          var t = x ? null : here[p]; if (!t) return '<i class="tb e"></i>';
           tip += ' · ' + textLabel(p, g) + ' ' + t.title;
-          var prev = (at[i - 1] || {})[p], show = j === 0 || prev !== t || i === ni;
+          var prev = exIdx[i - 1] ? null : (at[i - 1] || {})[p], show = j === 0 || prev !== t || i === ni;
           return '<i class="tb ' + tone[t.title] + '">' + (show ? esc(t.title) : '') + '</i>';
         }).join('');
         return '<button type="button" class="wk ' + cls + '" data-jump="' + w + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
@@ -941,7 +944,7 @@
 
   /* ── 누르기 ── */
   $('tabs').addEventListener('click', function(e){ var b = e.target.closest('button[data-t]'); if (!b) return; S.tab = b.dataset.t; window.scrollTo(0, 0); render(true); });
-  $('year').addEventListener('change', function(){ S.year = +this.value; S.week = clampWeek(nowWeek()); render(true); });
+  $('year').addEventListener('change', function(){ S.year = +this.value; try { localStorage.setItem('cur_year', String(S.year)); } catch (e) {} S.week = clampWeek(nowWeek()); render(true); });
   $('view').addEventListener('click', function(e){
     var t = e.target, b;
     if ((b = t.closest('[data-wk]'))){
