@@ -207,7 +207,8 @@
   function showName(c){
     if (c.center === '본원' && c.grade === '고3'){
       if (c.part === '독서') return '고3 확인(정규 독서)';
-      if (c.part === '문학') return '고3 진도(정규 문학)';
+      // 문학 반은 원래 이름의 학교를 뒤에(같은 날 원장님 "문학반 이름 뒤에 학교 이름은 남겨주세요") — '고3 화수A(창비 화언)' → '… 화수A'
+      if (c.part === '문학'){ var m = String(c.name || '').match(/^고3\s*([^\s(]+)\s*\(/); return '고3 진도(정규 문학)' + (m && m[1] !== '문학' ? ' ' + m[1] : ''); }
     }
     return c.name || '';
   }
