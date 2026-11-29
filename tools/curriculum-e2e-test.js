@@ -166,6 +166,7 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.tb'); return b.length === 2 && !b[1].classList.contains('e'); }).length) === 16 - 1, '달력 칸 아래 줄(나) = 문학 02 16주 − 그 안의 내신 대비 1주');
   ok(/독서 02/.test(await txt(pg, '.mcal .wk[data-jump="2026-07-01"] .tb')) && (await txt(pg, '.mcal .wk[data-jump="2026-07-08"] .tb')).trim() === '' && /독서 01/.test(await txt(pg, '.mcal .wk[data-jump="2026-01-07"]')), '교재 이름은 시작 주와 달 첫 칸에만');
   ok(/위 줄 = 가/.test(await txt(pg, '.texts .th')), '위·아래 줄 안내');
+  ok(await pg.$$eval('.mcal .wk .ttl span', ss => ss.length >= 2 && ss.every(x => /^[가나]/.test(x.textContent))) && !(await pg.$$eval('.mcal .wk.fx .ttl, .mcal .wk.px .ttl', ss => ss.some(x => /대비 \d+주차|마무리/.test(x.textContent)))), '달력 칸에 그 주 수업 제목(가·나) · 내신 대비 문구는 뺌');
   const chip = await txt(pg, '.tchip.cur');
   ok(/독서 02/.test(chip) && /7\.1 – 11\.4 · 19주/.test(chip) && /지금/.test(chip), '지금 쓰는 교재 꼬리표 — 독서 02 · 7.1 – 11.4 · 19주 · 지금');
   ok(await pg.$eval('.tchip.cur', e => e.title) === '내신 대비 주 포함', '메모는 마우스를 올리면');
