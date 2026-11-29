@@ -311,7 +311,8 @@
       '<button type="button" data-dshift="1">다음날 ›</button>' + (DATE !== START ? '<button type="button" data-dset="' + START + '">개편 첫날(12/14)로</button>' : '') +
       '<span class="lbl">' + esc(md(DATE) + ' (' + d + ') 시간표') + '</span><small style="color:var(--cap)">' + list.length + '반</small></div>';
     var cols = [];
-    CENTERS.forEach(function(cen){ cen.t.forEach(function(t){ if (cls.some(function(c){ return c.center === cen.k && c.teacher === t; })) cols.push({ c: cen.k, t: t }); }); });
+    // 반이 아직 없는 선생님(박예솔T 등 확정 전)도 열은 늘 둔다(2026-11-29 원장님 "실제 라인은 나타나 있어야")
+    CENTERS.forEach(function(cen){ if (FC && cen.k !== FC) return; cen.t.forEach(function(t){ if (!FT || t === FT) cols.push({ c: cen.k, t: t }); }); });
     cls.forEach(function(c){ if (!cols.some(function(x){ return x.c === c.center && x.t === c.teacher; })) cols.push({ c: c.center, t: c.teacher }); });
     if (!list.length) return nav + '<div class="empty-note">' + esc(md(DATE) + ' (' + d + ')') + '에는 계획된 수업이 없습니다.</div>';
     return nav + '<div class="zgrid">' + gridHtml(list, cols, ctx, true) + '</div>';
@@ -369,7 +370,7 @@
     var secs = CENTERS.filter(function(c){ return today.some(function(x){ return x.center === c.k; }); });
     return secs.map(function(cen){
       var list = today.filter(function(x){ return x.center === cen.k; });
-      var ts = cen.t.filter(function(t){ return list.some(function(x){ return x.teacher === t; }); });
+      var ts = cen.t.filter(function(t){ return !FT || t === FT; });
       list.forEach(function(x){ if (ts.indexOf(x.teacher) < 0) ts.push(x.teacher); });
       return '<div class="zsec"><h3>' + esc(cen.k) + '</h3><div class="zgrid">' + gridHtml(list, ts.map(function(t){ return { c: cen.k, t: t }; }), ctx, false) + '</div></div>';
     }).join('');
@@ -389,7 +390,7 @@
       return { mine: mine, n: Math.max(1, lanes.length) };
     });
     var g = '<div class="zg" style="grid-template-columns:58px ' + lanesBy.map(function(L){ return 'minmax(' + (130 * L.n) + 'px,' + L.n + 'fr)'; }).join(' ') + ';grid-template-rows:auto repeat(' + rows + ',var(--rh,' + ROWH + 'px))">';
-    g += '<div class="th"></div>' + cols.map(function(col, i){ return '<div class="th" style="grid-column:' + (i + 2) + '">' + esc(tname(col.t)) + (withLoc ? '<small>' + esc(col.c) + '</small>' : '') + '</div>'; }).join('');
+    g += '<div class="th"></div>' + cols.map(function(col, i){ return '<div class="th" style="grid-column:' + (i + 2) + '">' + esc(tname(col.t)) + (withLoc ? '<small>' + esc(col.c) + '</small>' : '') + (CLS.some(function(x){ return x.center === col.c && x.teacher === col.t; }) ? '' : '<small>반 확정 전</small>') + '</div>'; }).join('');
     for (var r = 0; r < rows; r++){
       g += '<div class="tm" style="grid-row:' + (r + 2) + ';grid-column:1">' + (((lo + r * 30) % 60 === 0 || r === 0) ? esc(hm(lo + r * 30)) : '') + '</div>';
       for (var i = 0; i < cols.length; i++) g += '<div class="cell" style="grid-row:' + (r + 2) + ';grid-column:' + (i + 2) + '"></div>';
