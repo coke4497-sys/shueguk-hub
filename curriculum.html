@@ -660,7 +660,10 @@
         if (ni < 0 && w < now) cls = x ? 'px' : 'p';
         var here = at[i] || {}, tip = mdLong(w).replace(/ \(.\)$/, '') + ' · ' + (i + 1) + '주차' + (x ? ' · ' + x + ' 대비' : '');
         var row = weekRow(g, w), lp = na ? ['가', '나'] : ['가'];
-        var blocks = lp.map(function(p){
+        /* 휴강·휴가 주 — 가·나가 모두 그 글(또는 빈칸)이면 '휴강' 두 글자 하나만 (2026-11-30 원장님) */
+        var offOnly = !x && row && lp.every(function(p){ var s = lessonTitle(p === '가' ? row.ga : row.na, x); return !s || /휴강|휴가/.test(s); }) &&
+          lp.some(function(p){ return /휴강|휴가/.test(lessonTitle(p === '가' ? row.ga : row.na, x)); });
+        var blocks = offOnly ? '<span class="wp off"><span class="wl">휴강</span></span>' : lp.map(function(p){
           var src = p === '가' ? row && row.ga : row && row.na, line = x ? '' : lessonTitle(src, x), t = (x || /휴강|휴가/.test(line)) ? null : (here[p] || here['가·나']);
           if (t) tip += ' · ' + textLabel(p, g) + ' ' + t.title;
           if (!t && !line) return '';
