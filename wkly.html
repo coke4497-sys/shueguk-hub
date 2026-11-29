@@ -179,6 +179,7 @@ body.printing #wkprint{display:block}
         <label class="f">인쇄 학교 (선택)<input id="school" maxlength="30" placeholder="예) 화정고1"></label>
       </div>
       <div class="cur" id="cur" hidden></div>
+      <div class="cur" id="who"></div>
     </div>
     <div class="slots" id="slots"></div>
     <div class="bar">
@@ -186,6 +187,8 @@ body.printing #wkprint{display:block}
       <button class="btn" id="prS" type="button">학생용 책자 인쇄</button>
       <button class="btn" id="prT" type="button">교사용 책자 인쇄</button>
       <button class="btn mint" id="hwAll" type="button">DAY 모두 H WORK 출제</button>
+      <button class="btn mint" id="asg" type="button">학년에 배정</button>
+      <label class="f" style="flex-direction:row;align-items:center;gap:6px">마감<input id="due" type="date"></label>
       <a class="btn sm" id="asgLink" target="_blank" rel="noopener">H WORK 배정하기 ↗</a>
       <button class="btn sm" id="del" type="button">이 호 지우기</button>
       <div class="msg" id="msg"></div>
@@ -229,7 +232,7 @@ var GRADES=['고1','고2','고3','중1','중2','중3'];
 var VCODE={'중1':'m1','중2':'m2','중3':'m3','고1':'h1','고2':'h2','고3':'h3'};
 var VWEEKS={h1:30};
 
-var ME='', YEAR=0, GRADE='고1', LIST=[], ISS=null, DIRTY=false, PAPERS={g:[], r:[]}, PAPERS_OK=false, SCHOOLS=[], ALLHW=null;
+var STU=[], ME='', YEAR=0, GRADE='고1', LIST=[], ISS=null, DIRTY=false, PAPERS={g:[], r:[]}, PAPERS_OK=false, SCHOOLS=[], ALLHW=null;
 
 function slotDef(key){ return SLOT_DEF.filter(function(s){return s.key===key})[0]; }
 function blankSlots(){ return SLOT_DEF.map(function(s){ return {key:s.key, label:s.label, items:[]}; }); }
@@ -252,11 +255,12 @@ function boot(){
   Promise.all([
     sb('/shufit_papers?select=id,teacher,title,ids,updated_at&order=updated_at.desc&limit=3000').catch(function(){return null}),
     sb('/shufit_reading_papers?select=id,subject,teacher,title,ids,seq,updated_at&order=updated_at.desc&limit=3000').catch(function(){return null}),
-    sb('/students?select=school,enrolled&limit=5000').catch(function(){return []})
+    sb('/students?select=name,school,grade,enrolled&limit=5000').catch(function(){return []})
   ]).then(function(r){
     PAPERS.g=r[0]||[]; PAPERS.r=r[1]||[]; PAPERS_OK=!!(r[0]&&r[1]);
+    STU=(r[2]||[]).filter(function(s){return !/퇴원|휴원|졸업|아웃/.test(s.enrolled||'')});
     SCHOOLS=Array.from(new Set((r[2]||[]).filter(function(s){return !/퇴원|휴원|졸업|아웃/.test(s.enrolled||'')}).map(function(s){return (s.school||'').trim()}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b,'ko')});
-    if(ISS) drawSlots();
+    if(ISS){ drawSlots(); drawWho(); }
   });
   try{ if(window.TeacherAuth&&TeacherAuth.ready) TeacherAuth.ready.then(function(c){ ME=(c&&c.profile&&c.profile.display_name)||''; if(ISS&&!$('#teacher').value){ $('#teacher').value=ME; } }).catch(function(){}); }catch(e){}
 }
@@ -288,12 +292,13 @@ function openIss(i){
   $('#no').value=i.no; $('#week').value=i.week||''; $('#title').value=i.title||''; $('#title').placeholder=issTitle({grade:i.grade,no:i.no});
   $('#teacher').value=i.teacher||ME; $('#school').value=i.school||'';
   $('#asgLink').href=HW_ASSIGN+($('#teacher').value?'?t='+encodeURIComponent($('#teacher').value):'');
-  $('#del').hidden=!i.id; setDirty(!i.id); msg('',''); drawList(); drawSlots(); drawCur();
+  $('#del').hidden=!i.id; setDirty(!i.id); msg('',''); drawList(); drawSlots(); drawCur(); drawWho();
 }
 ['#no','#week','#title','#teacher','#school'].forEach(function(id){ $(id).addEventListener('input',function(){ if(!ISS) return;
   ISS.no=Number($('#no').value)||ISS.no; ISS.week=$('#week').value||null; ISS.title=$('#title').value.trim(); ISS.teacher=$('#teacher').value.trim(); ISS.school=$('#school').value.trim();
   $('#title').placeholder=issTitle({grade:ISS.grade,no:ISS.no}); $('#asgLink').href=HW_ASSIGN+(ISS.teacher?'?t='+encodeURIComponent(ISS.teacher):''); setDirty(true);
   if(id==='#week') drawCur(); }); });
+['#no','#week'].forEach(function(id){ $(id).addEventListener('input',function(){ if(ISS) drawSlots(); }); });
 
 /* 그 주 커리큘럼(전체 커리큘럼 메뉴) — 무엇을 담을지 보며 고르게 */
 function drawCur(){
@@ -327,7 +332,7 @@ function drawSlots(){
         :'<div class="empty">'+(d.book?'학습 자료(작품 정리·문단별 정리 등)를 담은 문제지를 넣어 주세요. 인쇄만 합니다.':'문제지나 어휘 주차를 담아 주세요.')+'</div>')+'</div>'
       +addHtml(si)
       +(d.book?'':'<div class="hwl">'+(hw?'<span class="'+(hwFresh(s)?'ok':'old')+'">H WORK '+(hwFresh(s)?'출제함':'출제 뒤 고침 — 다시 출제')+'</span>'+esc(hw.code)+' · '+hw.n+'문항':'H WORK 아직 안 냄')
-        +' <button type="button" class="btn sm" data-hw="'+si+'"'+(s.items.length?'':' disabled')+'>'+(hw?'다시 출제':'이 DAY H WORK 출제')+'</button></div>')+'</div>';
+        +(hw&&hw.asg?' · <span class="ok">'+esc(hw.asg.target)+' 배정</span>':'')+' <button type="button" class="btn sm" data-hw="'+si+'"'+(s.items.length?'':' disabled')+'>'+(hw?'다시 출제':'이 DAY H WORK 출제')+'</button></div>')+'</div>';
   }).join('');
 }
 function hwSig(s){ return s.items.map(function(it){ return it.kind+':'+(it.paper||it.code+'-'+it.week+'-'+it.mode); }).join(','); }
@@ -599,7 +604,7 @@ function saveDayHw(s, teacher){
         .then(function(){ return fetch(H_API,{method:'POST',body:JSON.stringify({action:'saveHomework',data:data})}).then(function(x){return x.json()}); })
         .then(function(j){ if(!j||!j.ok) throw new Error(j&&j.error||'H WORK 저장 실패');
           return sbw('/hwork_homeworks?on_conflict=teacher,code','POST',[{teacher:teacher,code:code,data:data}],'resolution=merge-duplicates,return=minimal'); })
-        .then(function(){ if(!same) ALLHW.push({teacher:teacher, code:code}); ISS.hw[s.key]={teacher:teacher, code:code, n:rows.length, sig:hwSig(s), at:new Date().toISOString()}; return true; });
+        .then(function(){ if(!same) ALLHW.push({teacher:teacher, code:code}); ISS.hw[s.key]={teacher:teacher, code:code, n:rows.length, sig:hwSig(s), at:new Date().toISOString(), asg:(ISS.hw[s.key]||{}).asg||null}; return true; });
     });
   });
 }
@@ -617,7 +622,8 @@ function hwDays(list){
   chain.then(function(ok){ return done.length?saveIss(true).then(function(){ return ok; }):ok; })
     .then(function(ok){
       drawSlots();
-      if(ok){ msg('ok','H WORK 과제 '+done.length+'개를 냈습니다.\n'+done.map(function(s){return '· '+hwCode(ISS,s)+' ('+ISS.hw[s.key].n+'문항)'}).join('\n')+'\n[H WORK 배정하기]에서 학생이나 진도반에 배정해 주세요.');
+      if(ok){ msg('ok','H WORK 과제 '+done.length+'개를 냈습니다.\n'+done.map(function(s){return '· '+hwCode(ISS,s)+' ('+ISS.hw[s.key].n+'문항)'}).join('\n')+'\n[학년에 배정]을 누르면 '+ISS.year+'학년도 '+ISS.grade+' 학생에게 배정합니다.');
+        var c=cohort(); if(c.stu.length && confirm('이어서 '+ISS.year+'학년도 '+ISS.grade+'(재원 '+c.stu.length+'명)에게 배정할까요?')) setTimeout(function(){ assignGrade(false); },50);
         if(window.shuegukActivity) shuegukActivity('wkly shueguk','H WORK 출제',issTitle(ISS),done.map(function(s){return slotDef(s.key).k}).join(', '),false); }
       else if(done.length) msg('bad',done.length+'개까지 내고 멈췄습니다. 다시 누르면 같은 이름으로 덮어씁니다.');
     })
@@ -625,6 +631,67 @@ function hwDays(list){
     .then(function(){ $('#hwAll').disabled=false; });
 }
 $('#hwAll').onclick=function(){ if(ISS) hwDays(ISS.slots); };
+
+/* ── 학년에 배정 (2026-11-29 원장님 "위클리슈국은 학년에 배정합니다") ──
+ * 호의 학년은 그 호 학년도 기준(2027학년도 고1). 학생 학년 표기('2026 중등 3학년')를 그 학년도로 옮겨 같은 학생을 찾고,
+ * 배정 대상은 그 학생들의 학년 표기 그대로(type '학년') — 학생 페이지 noticeMatches 가 그 표기로 맞춘다. */
+var LADDER=['초5','초6','중1','중2','중3','고1','고2','고3'];
+function stuGradeIn(g, year){   // '2026 고등 1학년' → year 학년도의 학년('고2'). 연도 없는 표기는 지금 학년도로 본다
+  g=String(g||'').replace(/\s+/g,''); var lv=/고/.test(g)?'고':/중/.test(g)?'중':/초/.test(g)?'초':''; var m=g.match(/([1-6])학년/)||g.match(/[고중초]([1-6])/);
+  if(!lv||!m) return ''; var y=Number((g.match(/^(20\d\d)/)||[])[1])||nowSchoolYear();
+  var i=LADDER.indexOf(lv+m[1]); if(i<0) return ''; var j=i+(year-y); return j>=0&&j<LADDER.length?LADDER[j]:(j>=LADDER.length?'졸업':'');
+}
+function nowSchoolYear(){ var d=new Date(Date.now()+9*3600000); return d.getUTCMonth()>=2?d.getUTCFullYear():d.getUTCFullYear()-1; }
+function cohort(){
+  if(!ISS) return {stu:[], grades:[]};
+  var stu=STU.filter(function(x){ return stuGradeIn(x.grade, ISS.year)===ISS.grade; });
+  var gs=Array.from(new Set(stu.map(function(x){ return String(x.grade||'').trim(); }))).sort();
+  return {stu:stu, grades:gs};
+}
+function drawWho(){
+  var w=$('#who'); if(!ISS){ w.hidden=true; return; }
+  var c=cohort(); w.hidden=false;
+  w.innerHTML=c.stu.length?('<b>배정 대상 — '+ISS.year+'학년도 '+esc(ISS.grade)+' · 재원 '+c.stu.length+'명</b>\n학생 학년 표기: '+c.grades.map(esc).join(', ')
+    +(ISS.year>nowSchoolYear()?' (지금 학년도 기준으로 한 학년 아래 학생이 '+ISS.year+'학년도 '+esc(ISS.grade)+'예요)':''))
+    :'<b>배정 대상</b> — '+ISS.year+'학년도 '+esc(ISS.grade)+'에 해당하는 재원생을 찾지 못했습니다.';
+}
+var REPORT_API='https://script.google.com/macros/s/AKfycbzhCncBwn-JlqXARC3wfrWUCuNHzlNK2df0bdhx-w78Xr8mzYUcIYZOJdRi9N4bHtsb/exec';
+function ymdOf(v){ var s=String(v==null?'':v).trim(); if(!s||/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; var t=Date.parse(s); if(isNaN(t)) return s; return new Date(t+9*3600000).toISOString().slice(0,10); }
+function resyncAssign(){
+  return fetch(REPORT_API+'?action=assignList&pw=sh&tool='+encodeURIComponent('H WORK')+'&t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+    if(!d||d.result!=='success') return;
+    var rows=(d.assignments||[]).map(function(a){ return {seq:a.rowIndex||0, date:ymdOf(a.date), tool:String(a.tool||'H WORK'), item:String(a.item||''), type:String(a.type||''), target:String(a.target||''), due:ymdOf(a.due), memo:String(a.memo||'')}; });
+    return sbw('/assignments?tool=eq.'+encodeURIComponent('H WORK'),'DELETE').then(function(){ if(rows.length) return sbw('/assignments','POST',rows); });
+  }).catch(function(e){ console.warn('배정 미러 재동기화 실패 — 일일 점검이 복구', e); });
+}
+function assignGrade(ask){
+  if(!ISS) return Promise.resolve(false);
+  var days=ISS.slots.filter(function(s){ return ISS.hw[s.key]; });
+  if(!days.length){ toast('먼저 DAY를 H WORK로 출제해 주세요'); return Promise.resolve(false); }
+  var stale=days.filter(function(s){ return !hwFresh(s); });
+  if(stale.length && !confirm(stale.map(function(s){return slotDef(s.key).k}).join(', ')+'은(는) 출제한 뒤 담은 것을 바꿨습니다. 바꾸기 전 과제로 배정할까요?\n(새 내용으로 하려면 취소하고 다시 출제하세요)')) return Promise.resolve(false);
+  var c=cohort(); if(!c.stu.length){ toast('배정할 학생을 찾지 못했습니다'); return Promise.resolve(false); }
+  var target=c.grades.join(', '), due=$('#due').value||'';
+  return sb('/assignments?select=item,type,target&tool=eq.'+encodeURIComponent('H WORK')+'&limit=10000').catch(function(){return []}).then(function(have){
+    var todo=days.filter(function(s){ var h=ISS.hw[s.key], item=h.teacher+' / '+h.code; return !have.some(function(a){ return a.item===item && a.type==='학년' && a.target===target; }); });
+    if(!todo.length){ msg('ok','이미 모두 '+target+' 학생에게 배정돼 있습니다.'); return false; }
+    if(ask!==false && !confirm('H WORK 과제 '+todo.length+'개를 '+ISS.year+'학년도 '+ISS.grade+'(재원 '+c.stu.length+'명)에게 배정할까요?\n대상 학년 표기: '+target+(due?'\n마감: '+due:'\n마감: 없음')+'\n'+todo.map(function(s){return '· '+ISS.hw[s.key].code}).join('\n'))) return false;
+    $('#asg').disabled=true; var n=0, fail=[], chain=Promise.resolve();
+    todo.forEach(function(s,i){ chain=chain.then(function(){ var h=ISS.hw[s.key];
+      msg('','배정 중… ('+(i+1)+' / '+todo.length+') '+h.code);
+      return fetch(REPORT_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'addAssignment', pw:'sh', tool:'H WORK', item:h.teacher+' / '+h.code, type:'학년', target:target, due:due, memo:'wkly shueguk'})})
+        .then(function(r){return r.json()}).then(function(j){ if(j&&j.result==='success'){ n++; h.asg={target:target, due:due, at:new Date().toISOString()}; } else fail.push(h.code); })
+        .catch(function(){ fail.push(h.code); }); }); });
+    return chain.then(function(){ return n?resyncAssign().then(function(){ return saveIss(true); }):null; }).then(function(){
+      $('#asg').disabled=false; drawSlots();
+      if(fail.length) msg('bad',(n?n+'개는 배정했고 ':'')+fail.length+'개는 배정하지 못했습니다:\n'+fail.join('\n'));
+      else msg('ok','H WORK 과제 '+n+'개를 '+ISS.year+'학년도 '+ISS.grade+'(재원 '+c.stu.length+'명)에게 배정했습니다.');
+      if(n&&window.shuegukActivity) shuegukActivity('wkly shueguk','학년 배정',issTitle(ISS),n+'개 · '+target,false);
+      return !fail.length;
+    });
+  });
+}
+$('#asg').onclick=function(){ assignGrade(true); };
 
 boot();
 </script>
