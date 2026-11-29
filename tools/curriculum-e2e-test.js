@@ -150,6 +150,7 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   ok(await pg.evaluate(() => localStorage.getItem('cur_mmode')) === '수업', '마지막 보기 기억');
   await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.mcal');
   ok(await pg.$('.mcal .wk.now') && !(await pg.$('.ycards')), '휴대폰도 달력만');
+  ok(await pg.$$eval('.mcal .wk .wl', ss => ss.some(x => getComputedStyle(x).display !== 'none' && x.textContent.length > 0)) && await pg.$eval('.mcal .mrow', r => getComputedStyle(r).gridTemplateColumns.split(' ').length === 2), '휴대폰도 수업 내용 보임 · 한 줄 두 칸');
   await pg.click('#tabs button[data-t=books]'); await pg.waitForSelector('#spills');
   await pg.click('#spills button[data-s="화정고"]');
   ok(/화정고/.test(await txt(pg, '.scard .st')) && (await pg.$$('.srow')).length === 6 && (await pg.$$('.scard .yh')).length === 3 && (await pg.$$('.srow.now')).length === 3, '학교 알약 → 학년 묶음 · 학기 여섯 줄 · 지금 학기 줄');
