@@ -92,6 +92,11 @@
   .chip{border:0;background:rgba(255,255,255,.78);border-radius:4px;padding:0 5px;font-size:.74rem;cursor:pointer;color:var(--ink);}
   .chip.sel{background:#5A4A6A;color:#fff;}
   .chip.lv{opacity:.55;}
+  .chip.pd{background:#FBE1C2;color:#7A4A0E;}
+  .chip.pd.sel{background:#5A4A6A;color:#fff;}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.8rem;color:var(--cap);margin-top:6px;}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;}
+  .wk-mini small.pdn{color:#7A4A0E;}
   .bar{position:sticky;top:0;z-index:5;background:#5A4A6A;color:#fff;border-radius:12px;padding:9px 14px;margin-bottom:10px;font-size:.9rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
   .bar button{border:0;border-radius:8px;padding:4px 10px;background:#fff;color:#5A4A6A;cursor:pointer;}
   .empty-note{color:var(--cap);font-size:.86rem;padding:6px 0;}
@@ -121,6 +126,7 @@
       <div class="res" id="res"></div>
       <details class="sum" id="sumBox"><summary>선생님별 반·학생 수 보기</summary><div class="tsum" id="tsum"></div></details>
       <div class="memo" id="memo"></div>
+      <div class="legend"><span><i style="background:#FBE1C2"></i>입학예정(입학 테스트 전) — 인원에는 넣어 셉니다</span><span><i style="background:#fff;outline:1px solid #ccc"></i>재원생·신입</span><span>(이름) = 퇴원 예정</span></div>
     </div>
     <div id="selbar"></div>
     <div class="sheet" id="sheet"></div>
@@ -181,6 +187,8 @@
 
   function meta(){ return (CFG && (CFG.classes || []).filter(function(c){ return c.id === META; })[0]) || {}; }
   function leave(){ return meta().leave || {}; }
+  function pend(){ return meta().pend || {}; }
+  function notes(){ return meta().notes || {}; }
   function members(){
     var o = {};
     ROWS.forEach(function(r){ ['ga','na'].forEach(function(k){ if (r[k]) (o[r[k]] = o[r[k]] || []).push(r); }); });
@@ -231,7 +239,7 @@
   function render(){
     try { sessionStorage.setItem('p27all_fc', FC); sessionStorage.setItem('p27all_ft', FT); sessionStorage.setItem('p27all_day', ZDAY); } catch(_){}
     if (!CFG){ $('sheet').innerHTML = '아직 계획 데이터가 없습니다.'; return; }
-    var lv = leave(), mem = members(), cap = CFG.cap || 15;
+    var lv = leave(), pd = pend(), nt = notes(), mem = members(), cap = CFG.cap || 15;
     var hits = {}, byId = {};
     CLS.forEach(function(c){ byId[c.id] = c; });
     if (Q){
@@ -248,12 +256,12 @@
     var cls = CLS.filter(visible);
     var days = DAYS.filter(function(d){ return d !== '월' && d !== '화' || cls.some(function(c){ return c.day === d; }); });
     if (ZDAY && days.indexOf(ZDAY) < 0) ZDAY = '';
-    var ctx = { lv: lv, mem: mem, cap: cap, hits: hits, selRow: selRow };
+    var ctx = { lv: lv, pd: pd, nt: nt, mem: mem, cap: cap, hits: hits, selRow: selRow };
     $('sheet').innerHTML = ZDAY ? zoomHtml(cls, days, ctx) : overviewHtml(cls, days, ctx);
   }
 
   function sortCls(a, b){ return cenIdx(a.center) - cenIdx(b.center) || mins(a.start) - mins(b.start) || tIdx(a.center, a.teacher) - tIdx(b.center, b.teacher) || String(a.part).localeCompare(String(b.part)); }
-  function count(ctx, id){ var ms = ctx.mem[id] || []; var n = ms.filter(function(r){ return !ctx.lv[r.student]; }).length; return { n: n, gone: ms.length - n, ms: ms }; }
+  function count(ctx, id){ var ms = ctx.mem[id] || []; var n = ms.filter(function(r){ return !ctx.lv[r.student]; }).length; return { n: n, gone: ms.length - n, ms: ms, pd: ms.filter(function(r){ return ctx.pd[r.student] && !ctx.lv[r.student]; }).length }; }
 
   function overviewHtml(cls, days, ctx){
     var title = '<div class="sheet-title">전체 시간표 <small>' + esc((FC || '모든 센터') + (FT ? ' · ' + tname(FT) : '')) + ' · 요일을 누르면 선생님별 시간표</small></div>';
@@ -265,7 +273,7 @@
         var k = count(ctx, c.id);
         h += '<button type="button" class="wk-mini ' + colorOf(c) + (ctx.hits[c.id] ? ' hit' : '') + '" data-day="' + esc(d) + '" title="' + esc(c.from || '') + '">' +
           '<b><span class="tt">' + esc(tname(c.teacher)) + '</span> ' + esc(c.name) + '</b>' +
-          '<small>' + esc(c.start + '~' + (c.end || '')) + ' · ' + esc(c.part) + ' · ' + k.n + '명' + (k.gone ? ' (−' + k.gone + ')' : '') + '</small></button>';
+          '<small>' + esc(c.start + '~' + (c.end || '')) + ' · ' + esc(c.part) + ' · ' + k.n + '명' + (k.gone ? ' (−' + k.gone + ')' : '') + '</small>' + (k.pd ? '<small class="pdn">입학예정 ' + k.pd + '명 포함</small>' : '') + '</button>';
       });
       var n = list.length;
       return '<div class="wk-ov-col"><button type="button" class="wk-dayh" data-day="' + esc(d) + '">' + esc(d) + '<small>' + n + '반</small></button>' + (h || '<div class="empty-note">수업 없음</div>') + '</div>';
@@ -311,7 +319,7 @@
             '<div class="h"><b>' + esc(x.name) + '</b><span class="n">' + k.n + (k.gone ? '<small>(−' + k.gone + ')</small>' : '') + '명</span></div>' +
             '<div class="s">' + esc(x.start + '~' + (x.end || '')) + ' · ' + esc(x.part) + '</div>' +
             '<div class="chips">' + k.ms.map(function(rw){
-              return '<button type="button" class="chip' + (rw.student === SEL ? ' sel' : '') + (ctx.lv[rw.student] ? ' lv' : '') + '" data-stu="' + esc(rw.student) + '" title="' + esc(rw.school || '') + '">' + esc(ctx.lv[rw.student] ? '(' + rw.student + ')' : rw.student) + '</button>';
+              return '<button type="button" class="chip' + (rw.student === SEL ? ' sel' : '') + (ctx.lv[rw.student] ? ' lv' : '') + (ctx.pd[rw.student] ? ' pd' : '') + '" data-stu="' + esc(rw.student) + '" title="' + esc([rw.school, ctx.pd[rw.student] ? '입학예정 · ' + ctx.pd[rw.student] : '', ctx.nt[rw.student]].filter(Boolean).join(' · ')) + '">' + esc(ctx.lv[rw.student] ? '(' + rw.student + ')' : rw.student) + '</button>';
             }).join('') + '</div></div>';
         });
       });
