@@ -161,8 +161,9 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   if (!(await pg.$('#gpills button.on[data-g="고1"]'))) await pg.click('#gpills button[data-g="고1"]');
   const rows = await pg.$$('.texts .trow');
   ok(rows.length === 2 && /가 · 독서/.test(await rows[0].textContent()), '고1 교재 띠 두 줄(가·나)');
-  ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.tb'); return b.length === 2 && !b[0].classList.contains('e'); }).length) === 20 + 19, '달력 칸 위 줄(가) = 독서 01 20주 + 독서 02 19주');
-  ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.tb'); return b.length === 2 && !b[1].classList.contains('e'); }).length) === 16, '달력 칸 아래 줄(나) = 문학 02 16주');
+  ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.tb'); return b.length === 2 && !b[0].classList.contains('e'); }).length) === 20 + 19 - 2, '달력 칸 위 줄(가) = 독서 01 20주 + 독서 02 19주 − 그 안의 내신 대비 2주');
+  ok(await pg.$$eval('.mcal .wk.fx, .mcal .wk.px', ws => ws.length === 3 && ws.every(w => [...w.querySelectorAll('.tb')].every(b => b.classList.contains('e')))), '내신 대비 주에는 교재 줄을 그리지 않음');
+  ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.tb'); return b.length === 2 && !b[1].classList.contains('e'); }).length) === 16 - 1, '달력 칸 아래 줄(나) = 문학 02 16주 − 그 안의 내신 대비 1주');
   ok(/독서 02/.test(await txt(pg, '.mcal .wk[data-jump="2026-07-01"] .tb')) && (await txt(pg, '.mcal .wk[data-jump="2026-07-08"] .tb')).trim() === '' && /독서 01/.test(await txt(pg, '.mcal .wk[data-jump="2026-01-07"]')), '교재 이름은 시작 주와 달 첫 칸에만');
   ok(/위 줄 = 가/.test(await txt(pg, '.texts .th')), '위·아래 줄 안내');
   const chip = await txt(pg, '.tchip.cur');

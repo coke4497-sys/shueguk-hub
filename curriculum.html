@@ -473,6 +473,7 @@
       var now = nowWeek();
       S.years = Object.keys(ys).map(Number).sort();
       if (!S.years.length) S.years = [+now.slice(0, 4)];
+      if (!S.year){ var saved = 0; try { saved = +localStorage.getItem('cur_year') || 0; } catch (e) {} if (S.years.indexOf(saved) >= 0) S.year = saved; }
       if (!S.year){
         var hit = S.years.filter(function(y){ return inYear(y, now) && S.weeks.some(function(r){ return r.year === y; }); });
         /* 12월은 두 해가 겹친다 — 새 해의 첫 기록 주가 왔으면 새 해(2027 = 2026-12-16부터) */
@@ -638,9 +639,9 @@
         if (ni < 0 && w < now) cls = x ? 'px' : 'p';
         var here = at[i] || {}, tip = mdLong(w).replace(/ \(.\)$/, '') + ' · ' + (i + 1) + '주차' + (x ? ' · ' + x + ' 대비' : '');
         var bars = parts.map(function(p){
-          var t = here[p]; if (!t) return '<i class="tb e"></i>';
+          var t = x ? null : here[p]; if (!t) return '<i class="tb e"></i>';
           tip += ' · ' + textLabel(p, g) + ' ' + t.title;
-          var prev = (at[i - 1] || {})[p], show = j === 0 || prev !== t || i === ni;
+          var prev = exIdx[i - 1] ? null : (at[i - 1] || {})[p], show = j === 0 || prev !== t || i === ni;
           return '<i class="tb ' + tone[t.title] + '">' + (show ? esc(t.title) : '') + '</i>';
         }).join('');
         return '<button type="button" class="wk ' + cls + '" data-jump="' + w + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
@@ -941,7 +942,7 @@
 
   /* ── 누르기 ── */
   $('tabs').addEventListener('click', function(e){ var b = e.target.closest('button[data-t]'); if (!b) return; S.tab = b.dataset.t; window.scrollTo(0, 0); render(true); });
-  $('year').addEventListener('change', function(){ S.year = +this.value; S.week = clampWeek(nowWeek()); render(true); });
+  $('year').addEventListener('change', function(){ S.year = +this.value; try { localStorage.setItem('cur_year', String(S.year)); } catch (e) {} S.week = clampWeek(nowWeek()); render(true); });
   $('view').addEventListener('click', function(e){
     var t = e.target, b;
     if ((b = t.closest('[data-wk]'))){
