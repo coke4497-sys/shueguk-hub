@@ -98,7 +98,7 @@
   .legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.8rem;color:var(--cap);margin-top:6px;}
   .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;}
   .wk-mini small.pdn{color:#7A4A0E;}
-  /* 여석 — 정원(반의 cap, 없으면 계획 cap 15)에서 인원(퇴원 예정 뺌, 입학예정 넣음)을 뺀 자리 */
+  /* 여석 — 정원(반의 cap, 없으면 계획 cap — 2026-11-29 원장님 "이수경반 제외 정원 9명": 계획 cap 9, 슈T 반만 cap 15)에서 인원(퇴원 예정 뺌, 입학예정 넣음)을 뺀 자리 */
   .seat{display:inline-block;border-radius:999px;padding:0 7px;font-size:.66rem;font-weight:700;line-height:1.6;white-space:nowrap;}
   .seat.ok{background:#DCEFE3;color:#2F6B47;}
   .seat.full{background:#F7E2DE;color:#83413A;}
@@ -145,7 +145,7 @@
       <div class="res" id="res"></div>
       <details class="sum" id="sumBox"><summary>선생님별 반·학생 수 보기</summary><div class="tsum" id="tsum"></div></details>
       <div class="memo" id="memo"></div>
-      <div class="legend"><span><i style="background:#FBE1C2"></i>입학예정(입학 테스트 전) — 인원에는 넣어 셉니다</span><span><i style="background:#fff;outline:1px solid #ccc"></i>재원생·신입</span><span>(이름) = 퇴원 예정</span><span><span class="seat ok">여석 n</span> 정원까지 남은 자리(정원 15명)</span><span><span class="seat full">마감</span> 정원이 찼음</span></div>
+      <div class="legend"><span><i style="background:#FBE1C2"></i>입학예정(입학 테스트 전) — 인원에는 넣어 셉니다</span><span><i style="background:#fff;outline:1px solid #ccc"></i>재원생·신입</span><span>(이름) = 퇴원 예정</span><span><span class="seat ok">여석 n</span> 정원까지 남은 자리(정원 9명 · 이수경T 반 15명)</span><span><span class="seat full">마감</span> 정원이 찼음</span></div>
     </div>
     <div id="selbar"></div>
     <div class="sheet" id="sheet"></div>
