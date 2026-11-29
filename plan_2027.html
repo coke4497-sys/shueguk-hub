@@ -107,6 +107,9 @@
   .full.c-g3,.full.c-b.c-g3{background:#CCE3D8;} .full.c-mid,.full.c-b.c-mid{background:#D7E0F6;}
   .full.c-etc,.full.c-b.c-etc{background:#EED9CB;}
   .full .seat.full{background:#fff;}
+  /* 주차 표시(meta.weeks {수요일: 글}) — 2026-11-29 원장님 "개강주차는 정규수업으로 진행" */
+  .wknote{display:inline-block;border-radius:999px;padding:2px 10px;background:#F6E3A9;color:#6B4E0E;font-size:.8rem;font-weight:700;}
+  .wknotes{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px;}
   .wk-mini .seat{float:right;margin-left:4px;}
   .blk .seat{margin-left:4px;vertical-align:1px;}
   .wk-mini.tbd{background:transparent;border:1px dashed #B9C6C0;cursor:default;}
@@ -228,6 +231,8 @@
   function meta(){ return (CFG && (CFG.classes || []).filter(function(c){ return c.id === META; })[0]) || {}; }
   function leave(){ return meta().leave || {}; }
   function pend(){ return meta().pend || {}; }
+  function weekNote(wed){ return (meta().weeks || {})[wed] || ''; }
+  function weekNoteHtml(wed){ var t = weekNote(wed); return t ? '<span class="wknote">' + esc(t) + '</span>' : ''; }
   function notes(){ return meta().notes || {}; }
   function members(){
     var o = {};
@@ -322,7 +327,7 @@
     var nav = '<div class="nav"><button type="button" data-dshift="-1"' + (DATE <= START ? ' disabled' : '') + '>‹ 전날</button>' +
       '<input type="date" id="dpick" min="' + START + '" value="' + DATE + '" aria-label="날짜" />' +
       '<button type="button" data-dshift="1">다음날 ›</button>' + (DATE !== START ? '<button type="button" data-dset="' + START + '">개편 첫날(12/14)로</button>' : '') +
-      '<span class="lbl">' + esc(md(DATE) + ' (' + d + ') 시간표') + '</span><small style="color:var(--cap)">' + list.length + '반</small></div>';
+      '<span class="lbl">' + esc(md(DATE) + ' (' + d + ') 시간표') + '</span><small style="color:var(--cap)">' + list.length + '반</small>' + weekNoteHtml(wedOf(DATE)) + '</div>';
     var cols = [];
     // 반이 아직 없는 선생님(박예솔T 등 확정 전)도 열은 늘 둔다(2026-11-29 원장님 "실제 라인은 나타나 있어야")
     CENTERS.forEach(function(cen){ if (FC && cen.k !== FC) return; cen.t.forEach(function(t){ if (!FT || t === FT) cols.push({ c: cen.k, t: t }); }); });
@@ -335,7 +340,7 @@
   function weekNav(){
     var lbl = md(WK) + ' 주차 · ' + md(dateIn(WK, '월')) + '~' + md(dateIn(WK, '일'));
     return '<div class="nav"><button type="button" data-wshift="-7"' + (WK <= FIRST_WED ? ' disabled' : '') + '>‹ 지난주</button>' +
-      '<span class="lbl">' + esc(lbl) + '</span><button type="button" data-wshift="7">다음주 ›</button>' +
+      '<span class="lbl">' + esc(lbl) + '</span>' + weekNoteHtml(WK) + '<button type="button" data-wshift="7">다음주 ›</button>' +
       (WK !== FIRST_WED ? '<button type="button" data-wset="' + FIRST_WED + '">개편 첫 주로</button>' : '') + '</div>';
   }
   function weekZoomHtml(cls, days, ctx){
@@ -355,6 +360,7 @@
 
   function overviewHtml(cls, days, ctx, wed){
     var title = '<div class="sheet-title">' + (wed ? '주차별 시간표' : '전체 시간표') + ' <small>' + esc((FC || '모든 센터') + (FT ? ' · ' + tname(FT) : '')) + ' · ' + (wed ? '날짜를' : '요일을') + ' 누르면 선생님별 시간표</small></div>';
+    if (!wed){ var wn = meta().weeks || {}; var ks = Object.keys(wn).sort(); if (ks.length) title += '<div class="wknotes">' + ks.map(function(k){ return '<span class="wknote">' + esc(md(dateIn(k, '월')) + '~' + md(dateIn(k, '일')) + ' ' + wn[k]) + '</span>'; }).join('') + '</div>'; }
     var DK = wed ? 'data-wday' : 'data-day';
     // 반이 아직 없는 선생님(박예솔T 등) — 요일마다 센터 자리에 '반 확정 전' 칸(2026-11-29 원장님)
     var tbd = [];
