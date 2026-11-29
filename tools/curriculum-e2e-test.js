@@ -126,11 +126,15 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   await pg.click('#tabs button[data-t=books]'); await pg.waitForSelector('.bt');
   const sc = await pg.$$eval('.bt .sn', a => a.map(e => e.childNodes[0].textContent));
   ok(JSON.stringify(sc) === '["능곡고","화정고"]', '편제표 학교 순서: ' + sc);
-  ok((await pg.$$('.bt .now-t')).length === 3, '2학기 열 셋에 지금 꼬리표');
-  ok(/학교 메모/.test(await txt(pg, '.bt .sn')) && await pg.$('.bt .pb') && /26학년도 변경/.test(await txt(pg, '.bt')), '학교 메모·출판사 꼬리표·특이사항');
+  ok((await pg.$$('.bt .now-t')).length === 0 && (await pg.$$('.bt thead .now')).length === 1 && (await pg.$$('.bt tbody td.now')).length === 2, '지금 학기는 열 바탕 하나(꼬리표 없음)');
+  ok(JSON.stringify(await pg.$$eval('.bt .ht th span', a => a.map(e => e.textContent))) === '["공통국어1","화법과 언어"]', '과목은 열 머리 · 빈 학기 열은 접음');
+  ok(/1-2·2-1·3-1·3-2은 정해진 교과서가 없어 열을 접었습니다/.test(await txt(pg, '.bfoot')) && /※1 능곡고 — 학교 메모/.test(await txt(pg, '.bfoot')), '아래 안내 — 접은 열·학교 메모 각주');
+  ok(/해냄에듀/.test(await txt(pg, '.bt .pb.p3')) && /이관규/.test(await txt(pg, '.bt .pb.p0 i')), '출판사 색(해냄에듀·비상)과 저자');
+  ok(await pg.$('.bt .bn.chg') && !/화법과 언어/.test(await txt(pg, '.bt tbody')), '변경 꼬리표 · 열 머리와 같은 과목은 칸에 안 씀');
+  ok(/※1/.test(await txt(pg, '.bt .sn')) && await pg.$('.bt .pb') && /26학년도 변경/.test(await txt(pg, '.bt')), '학교 메모·출판사 꼬리표·특이사항');
   ok(!(await pg.$('.bt .ed')) && !(await pg.$('#btnAddSchool')), '선생님은 편제표 고치기 없음');
   await pg.click('#lpills button[data-l="중등"]');
-  ok(/천재\(박영목\)/.test(await txt(pg, '.bt')) && /12개교|1개교/.test(await txt(pg, '#lpills')), '중등 편제표');
+  ok(/천재박영목/.test(await txt(pg, '.bt .pb')) && /2015개정/.test(await txt(pg, '.bt')) && /12개교|1개교/.test(await txt(pg, '#lpills')), '중등 편제표');
   ok(T.perr() === 0, '페이지 오류 없음');
   await T.close();
 
@@ -144,7 +148,7 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   ok(await pg.$('.yc.now') && (await pg.$$('.exm')).length >= 1, '주 카드·내신 묶음 띠');
   await pg.click('#tabs button[data-t=books]'); await pg.waitForSelector('#spills');
   await pg.click('#spills button[data-s="화정고"]');
-  ok(/화정고/.test(await txt(pg, '.scard .st')) && (await pg.$$('.srow')).length === 6, '학교 알약 → 학기 여섯 줄');
+  ok(/화정고/.test(await txt(pg, '.scard .st')) && (await pg.$$('.srow')).length === 6 && (await pg.$$('.scard .yh')).length === 3 && (await pg.$$('.srow.now')).length === 3, '학교 알약 → 학년 묶음 · 학기 여섯 줄 · 지금 학기 줄');
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '휴대폰 가로 넘침 없음');
   ok(T.perr() === 0, '페이지 오류 없음');
   await T.close();
