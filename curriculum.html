@@ -131,6 +131,10 @@
   .wk.now{ background:var(--g9); } .wk.now .wt b, .wk.now .wt small{ color:#fff; }
   .wk .xt{ font-size:11px; color:var(--pkt); line-height:1.2; }
   .wk.now .xt{ color:#f6dfe1; }
+  .wk .ttl{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .wk .ttl span{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:11.5px; line-height:1.35; color:var(--ink2); word-break:keep-all; overflow-wrap:anywhere; }
+  .wk .ttl i{ font-style:normal; font-size:10.5px; color:var(--sub); margin-right:3px; }
+  .wk.now .ttl span{ color:inherit; } .wk.now .ttl i{ color:inherit; opacity:.75; }
   .wk .tbs{ display:flex; flex-direction:column; gap:3px; margin-top:auto; }
   .wk .tb{ display:block; height:16px; line-height:16px; border-radius:5px; padding:0 6px; font-style:normal; font-size:11px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .wk .tb.e{ background:transparent; }
@@ -320,7 +324,7 @@
     .wk{ padding:5px 4px 6px; border-radius:7px; gap:3px; }
     .wk .wt b{ font-size:13.5px; } .wk .wt small{ display:none; }
     .wk.now{ box-shadow:0 0 0 2px #fff, 0 0 0 3.5px var(--g9); }
-    .wk .xt{ display:none; }
+    .wk .xt{ display:none; } .wk .ttl{ display:none; }
     .wk .tb{ height:12px; line-height:12px; padding:0 3px; font-size:9px; border-radius:3px; }
     .flow{ display:none; }
     .dback.sheet{ align-items:flex-end; padding:0; }
@@ -630,7 +634,13 @@
       (rows || '<div class="tnone">아직 적어 둔 교재 구간이 없습니다.</div>') + '</div>';
   }
   /* 위치 상자 달력 — 달마다 한 줄, 그 달의 수요일 주가 칸(4~5칸) */
-  function monthCal(g, ws, ni, exIdx, now, mob){
+  /* 달력 칸에 적는 그 주 수업 제목 — 첫 줄(교재 시작·끝 표시 '*…' 줄은 건너뜀), 내신 대비 주의 '○○고사 대비 n주차'는 칸 위 꼬리표와 겹쳐 뺀다 */
+  function lessonTitle(t, x){
+    var ls = String(t || '').split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l && !/^\*/.test(l); });
+    if (x) ls = ls.filter(function(l){ return !/(중간|기말)고사\s*(대비|마무리)/.test(l); });
+    return ls.join(' · ');
+  }
+  function monthCal(g, ws, ni, exIdx, now, mob, na){
     var months = [], mk = {};
     ws.forEach(function(w, i){ var d = parse(w), key = d.getFullYear() + '-' + d.getMonth(); if (!mk[key]){ mk[key] = { y: d.getFullYear(), m: d.getMonth() + 1, ws: [] }; months.push(mk[key]); } mk[key].ws.push(i); });
     var at = textAt(g, ws), parts = textParts(g), tone = textTone(g);
@@ -640,6 +650,9 @@
         var w = ws[i], x = exIdx[i], cls = i === ni ? 'now' : (ni >= 0 && i < ni) ? (x ? 'px' : 'p') : (x ? 'fx' : '');
         if (ni < 0 && w < now) cls = x ? 'px' : 'p';
         var here = at[i] || {}, tip = mdLong(w).replace(/ \(.\)$/, '') + ' · ' + (i + 1) + '주차' + (x ? ' · ' + x + ' 대비' : '');
+        var row = weekRow(g, w), ttl = [['가', row && row.ga]].concat(na ? [['나', row && row.na]] : []).map(function(c){
+          var line = lessonTitle(c[1], x); return line ? '<span title="' + esc(c[0] + ' ' + (c[1] || '')) + '"><i>' + c[0] + '</i>' + esc(line) + '</span>' : '';
+        }).join('');
         var bars = parts.map(function(p){
           var t = x ? null : here[p]; if (!t) return '<i class="tb e"></i>';
           tip += ' · ' + textLabel(p, g) + ' ' + t.title;
@@ -649,6 +662,7 @@
         return '<button type="button" class="wk ' + cls + '" data-jump="' + w + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
           '<span class="wt"><b class="num">' + mdDot(w) + '</b><small>' + (i + 1) + '주' + (i === ni ? ' · 이번 주' : '') + '</small></span>' +
           (x && (i === 0 || exIdx[i - 1] !== x) ? '<span class="xt">' + x + ' 대비</span>' : '') +
+          (ttl ? '<span class="ttl">' + ttl + '</span>' : '') +
           (parts.length ? '<span class="tbs">' + bars + '</span>' : '') + '</button>';
       });
       while (cells.length < 5) cells.push('<span class="wkx"></span>');
@@ -663,7 +677,7 @@
       (S.admin ? '<span class="ahint">' + ic('p') + '원장님 계정 · 줄을 누르면 고칠 수 있어요</span>' : '') + '</div>';
     /* 위치 상자 + 57주 띠 */
     var exIdx = {}; blocks.forEach(function(b){ for (var k = b.startIdx; k <= b.endIdx; k++) exIdx[k] = b.name; });
-    var strip = monthCal(g, ws, ni, exIdx, now, mob);
+    var strip = monthCal(g, ws, ni, exIdx, now, mob, na);
     var legend = '<div class="legend"><span><i style="background:#e3eae5"></i>지난 주</span><span><i style="background:#3a4d45"></i>이번 주</span>' +
       '<span><i style="background:#f4f6f2;box-shadow:inset 0 0 0 1px #dfe4df"></i>앞으로</span><span><i style="background:#f6dfe1"></i>내신 대비</span></div>';
     var nextSeen = false;
