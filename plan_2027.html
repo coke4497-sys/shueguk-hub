@@ -98,6 +98,14 @@
   .legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.8rem;color:var(--cap);margin-top:6px;}
   .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;}
   .wk-mini small.pdn{color:#7A4A0E;}
+  /* 여석 — 정원(반의 cap, 없으면 계획 cap 15)에서 인원(퇴원 예정 뺌, 입학예정 넣음)을 뺀 자리 */
+  .seat{display:inline-block;border-radius:999px;padding:0 7px;font-size:.66rem;font-weight:700;line-height:1.6;white-space:nowrap;}
+  .seat.ok{background:#DCEFE3;color:#2F6B47;}
+  .seat.full{background:#F7E2DE;color:#83413A;}
+  .wk-mini .seat{float:right;margin-left:4px;}
+  .blk .seat{margin-left:4px;vertical-align:1px;}
+  .wk-mini.tbd{background:transparent;border:1px dashed #B9C6C0;cursor:default;}
+  .wk-mini.tbd b,.wk-mini.tbd small{color:var(--cap);}
   .bar{position:sticky;top:0;z-index:5;background:#5A4A6A;color:#fff;border-radius:12px;padding:9px 14px;margin-bottom:10px;font-size:.9rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
   .bar button{border:0;border-radius:8px;padding:4px 10px;background:#fff;color:#5A4A6A;cursor:pointer;}
   .empty-note{color:var(--cap);font-size:.86rem;padding:6px 0;}
@@ -137,7 +145,7 @@
       <div class="res" id="res"></div>
       <details class="sum" id="sumBox"><summary>선생님별 반·학생 수 보기</summary><div class="tsum" id="tsum"></div></details>
       <div class="memo" id="memo"></div>
-      <div class="legend"><span><i style="background:#FBE1C2"></i>입학예정(입학 테스트 전) — 인원에는 넣어 셉니다</span><span><i style="background:#fff;outline:1px solid #ccc"></i>재원생·신입</span><span>(이름) = 퇴원 예정</span></div>
+      <div class="legend"><span><i style="background:#FBE1C2"></i>입학예정(입학 테스트 전) — 인원에는 넣어 셉니다</span><span><i style="background:#fff;outline:1px solid #ccc"></i>재원생·신입</span><span>(이름) = 퇴원 예정</span><span><span class="seat ok">여석 n</span> 정원까지 남은 자리(정원 15명)</span><span><span class="seat full">마감</span> 정원이 찼음</span></div>
     </div>
     <div id="selbar"></div>
     <div class="sheet" id="sheet"></div>
@@ -336,22 +344,37 @@
   }
 
   function sortCls(a, b){ return cenIdx(a.center) - cenIdx(b.center) || mins(a.start) - mins(b.start) || tIdx(a.center, a.teacher) - tIdx(b.center, b.teacher) || String(a.part).localeCompare(String(b.part)); }
+  function capOf(ctx, c){ return +(c && c.cap) || ctx.cap; }
+  function seatHtml(ctx, c, n){ var cp = capOf(ctx, c), left = cp - n; return left > 0 ? '<span class="seat ok" title="정원 ' + cp + '명">여석 ' + left + '</span>' : '<span class="seat full" title="정원 ' + cp + '명">' + (left < 0 ? '정원 초과 ' + (-left) : '마감') + '</span>'; }
   function count(ctx, id){ var ms = ctx.mem[id] || []; var n = ms.filter(function(r){ return !ctx.lv[r.student]; }).length; return { n: n, gone: ms.length - n, ms: ms, pd: ms.filter(function(r){ return ctx.pd[r.student] && !ctx.lv[r.student]; }).length }; }
 
   function overviewHtml(cls, days, ctx, wed){
     var title = '<div class="sheet-title">' + (wed ? '주차별 시간표' : '전체 시간표') + ' <small>' + esc((FC || '모든 센터') + (FT ? ' · ' + tname(FT) : '')) + ' · ' + (wed ? '날짜를' : '요일을') + ' 누르면 선생님별 시간표</small></div>';
     var DK = wed ? 'data-wday' : 'data-day';
-    if (!cls.length) return title + '<div class="empty-note">이 범위에는 아직 배치된 반이 없습니다. 데이터를 받으면 넣겠습니다.</div>';
+    // 반이 아직 없는 선생님(박예솔T 등) — 요일마다 센터 자리에 '반 확정 전' 칸(2026-11-29 원장님)
+    var tbd = [];
+    CENTERS.forEach(function(cen){ if (FC && cen.k !== FC) return; cen.t.forEach(function(t){ if ((!FT || t === FT) && !CLS.some(function(x){ return x.center === cen.k && x.teacher === t; })) tbd.push({ c: cen.k, t: t }); }); });
+    if (!cls.length && !tbd.length) return title + '<div class="empty-note">이 범위에는 아직 배치된 반이 없습니다. 데이터를 받으면 넣겠습니다.</div>';
     return title + '<div class="wk-ov" style="--nd:' + days.length + '">' + days.map(function(d){
       var y = wed ? dateIn(wed, d) : '', before = wed && y < START;
       var list = before ? [] : cls.filter(function(c){ return c.day === d; }).sort(sortCls), last = '', h = '';
-      list.forEach(function(c){
-        if (c.center !== last){ h += '<div class="wk-ctr">' + esc(c.center) + '</div>'; last = c.center; }
-        var k = count(ctx, c.id);
-        h += '<button type="button" class="wk-mini ' + colorOf(c) + (ctx.hits[c.id] ? ' hit' : '') + '" ' + DK + '="' + esc(d) + '" title="' + esc(c.from || '') + '">' +
-          '<b><span class="tt">' + esc(tname(c.teacher)) + '</span> ' + esc(c.name) + '</b>' +
-          '<small>' + esc(c.start + '~' + (c.end || '')) + ' · ' + esc(c.part) + ' · ' + k.n + '명' + (k.gone ? ' (−' + k.gone + ')' : '') + '</small>' + (k.pd ? '<small class="pdn">입학예정 ' + k.pd + '명 포함</small>' : '') + '</button>';
+      CENTERS.forEach(function(cen){
+        var mine = list.filter(function(c){ return c.center === cen.k; }), wait = before ? [] : tbd.filter(function(x){ return x.c === cen.k; });
+        if (!mine.length && !wait.length) return;
+        h += '<div class="wk-ctr">' + esc(cen.k) + '</div>';
+        mine.forEach(function(c){ h += miniHtml(c, d); });
+        wait.forEach(function(x){ h += '<div class="wk-mini tbd"><b><span class="tt">' + esc(tname(x.t)) + '</span></b><small>반 확정 전</small></div>'; });
       });
+      list.filter(function(c){ return cenIdx(c.center) === 99; }).forEach(function(c){
+        if (c.center !== last){ h += '<div class="wk-ctr">' + esc(c.center) + '</div>'; last = c.center; }
+        h += miniHtml(c, d);
+      });
+      function miniHtml(c, d){ var hh = '';
+        var k = count(ctx, c.id);
+        hh += '<button type="button" class="wk-mini ' + colorOf(c) + (ctx.hits[c.id] ? ' hit' : '') + '" ' + DK + '="' + esc(d) + '" title="' + esc(c.from || '') + '">' +
+          '<b>' + seatHtml(ctx, c, k.n) + '<span class="tt">' + esc(tname(c.teacher)) + '</span> ' + esc(c.name) + '</b>' +
+          '<small>' + esc(c.start + '~' + (c.end || '')) + ' · ' + esc(c.part) + ' · ' + k.n + '명' + (k.gone ? ' (−' + k.gone + ')' : '') + '</small>' + (k.pd ? '<small class="pdn">입학예정 ' + k.pd + '명 포함</small>' : '') + '</button>';
+        return hh; }
       var n = list.length;
       return '<div class="wk-ov-col"><button type="button" class="wk-dayh" ' + DK + '="' + esc(d) + '"' + (before ? ' disabled' : '') + '>' + esc(wed ? md(y) + ' (' + d + ')' : d) + '<small>' + (before ? '개편 전' : n + '반') + '</small></button>' + (h || '<div class="empty-note">' + (before ? '12/14부터' : '수업 없음') + '</div>') + '</div>';
     }).join('') + '</div>';
@@ -401,9 +424,9 @@
         var k = count(ctx, x.id);
         var tgt = ctx.selRow && ((GA[x.part] && ctx.selRow.ga !== x.id) || (!GA[x.part] && ctx.selRow.na !== x.id));
         var w = 100 / L.n;
-        g += '<div class="blk ' + colorOf(x) + (k.n > ctx.cap ? ' over' : '') + (ctx.hits[x.id] ? ' hit' : '') + (tgt ? ' tgt' : '') + '" data-span="' + (r2 - r1) + '" data-cls="' + esc(x.id) + '" title="' + esc(x.from || '') + '" style="grid-row:' + r1 + '/' + r2 + ';grid-column:' + (i + 2) + ';width:calc(' + w + '% - 4px);margin-left:calc(' + (w * x._lane) + '% + 2px)">' +
+        g += '<div class="blk ' + colorOf(x) + (k.n > capOf(ctx, x) ? ' over' : '') + (ctx.hits[x.id] ? ' hit' : '') + (tgt ? ' tgt' : '') + '" data-span="' + (r2 - r1) + '" data-cls="' + esc(x.id) + '" title="' + esc(x.from || '') + '" style="grid-row:' + r1 + '/' + r2 + ';grid-column:' + (i + 2) + ';width:calc(' + w + '% - 4px);margin-left:calc(' + (w * x._lane) + '% + 2px)">' +
           '<div class="h"><b>' + esc(x.name) + '</b><span class="n">' + k.n + (k.gone ? '<small>(−' + k.gone + ')</small>' : '') + '명</span></div>' +
-          '<div class="s">' + esc(x.start + '~' + (x.end || '')) + ' · ' + esc(x.part) + '</div>' +
+          '<div class="s">' + esc(x.start + '~' + (x.end || '')) + ' · ' + esc(x.part) + seatHtml(ctx, x, k.n) + '</div>' +
           '<div class="chips">' + k.ms.map(function(rw){
             return '<button type="button" class="chip' + (rw.student === SEL ? ' sel' : '') + (ctx.lv[rw.student] ? ' lv' : '') + (ctx.pd[rw.student] ? ' pd' : '') + '" data-stu="' + esc(rw.student) + '" title="' + esc([rw.school, ctx.pd[rw.student] ? '입학예정 · ' + ctx.pd[rw.student] : '', ctx.nt[rw.student]].filter(Boolean).join(' · ')) + '">' + esc(ctx.lv[rw.student] ? '(' + rw.student + ')' : rw.student) + '</button>';
           }).join('') + '</div></div>';
