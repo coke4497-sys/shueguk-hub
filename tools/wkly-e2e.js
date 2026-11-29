@@ -73,7 +73,8 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
         if (/select=id,passage_id/.test(u)) { const ids = (sp.get('id') || '').replace(/^in\.\(|\)$/g, '').split(',').map(Number); return route.fulfill({ json: RI.filter(x => ids.includes(x.id)).map(x => ({ id: x.id, passage_id: x.passage_id })) }); }
         let rows = RI; if (eq('passage_id')) rows = rows.filter(r => r.passage_id === eq('passage_id')); return route.fulfill({ json: rows });
       }
-      case 'students': return route.fulfill({ json: [{ school: '화정고', enrolled: '재원' }, { school: '능곡고', enrolled: '재원' }] });
+      case 'students': return route.fulfill({ json: [{ name: '김중삼', school: '화정중', grade: '2026 중등 3학년', enrolled: '재원' }, { name: '박중삼', school: '서정중', grade: '2026 중등 3학년', enrolled: '재원' },
+        { name: '이고일', school: '화정고', grade: '2026 고등 1학년', enrolled: '재원' }, { name: '최예비', school: '화수고', grade: '2027 고등 1학년', enrolled: '재원' }, { name: '정퇴원', school: '화정중', grade: '2026 중등 3학년', enrolled: '퇴원' }] });
       default: return route.fulfill({ json: [] });
     }
   });
@@ -164,7 +165,15 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   writes.length = 0; gas.length = 0;
   await pg.click('#hwAll');
   await pg.waitForFunction(() => /H WORK 과제 \d+개를 냈습니다/.test(document.querySelector('#msg').textContent), null, { timeout: 120000 });
-  const hw = gas.map(x => JSON.parse(x)).filter(x => x.action === 'saveHomework').map(x => x.data);
+  await pg.waitForFunction(() => /에게 배정했습니다/.test(document.querySelector('#msg').textContent), null, { timeout: 60000 });
+  const G = gas.filter(Boolean).map(x => JSON.parse(x));
+  const asg = G.filter(x => x.action === 'addAssignment');
+  t('출제 뒤 이어서 학년 배정 3개', asg.length === 3, asg);
+  t('배정 = 학년 · 2027학년도 고1 = 지금 중3 + 예비 고1 표기', asg[0] && asg[0].type === '학년' && asg[0].target === '2026 중등 3학년, 2027 고등 1학년' && asg[0].item === '이선생 / wkly shueguk 고1 1호 · DAY03' && asg[0].memo === 'wkly shueguk', asg[0]);
+  t('배정 대상 안내 3명', /재원 3명/.test(await pg.textContent('#who')));
+  t('DAY 줄에 배정 표시', /2026 중등 3학년, 2027 고등 1학년 배정/.test(await pg.textContent('[data-si="4"] .hwl')));
+  t('호에 배정 기록', ISSUES[0].hw.d3.asg && ISSUES[0].hw.d3.asg.target === '2026 중등 3학년, 2027 고등 1학년');
+  const hw = G.filter(x => x.action === 'saveHomework').map(x => x.data);
   t('과제 3개(DAY03·05·07) · 수업교재 제외', hw.map(x => x.code).join('|') === 'wkly shueguk 고1 1호 · DAY03|wkly shueguk 고1 1호 · DAY05|wkly shueguk 고1 1호 · DAY07', hw.map(x => x.code));
   const d3 = hw[0];
   t('DAY03 = 문학 2 + 독서 2 문항(학습 자료 제외)', d3 && d3.count === 4 && d3.items[1].type === 'ox' && d3.items[2].type === 'choice5' && d3.items[2].ans === '4', d3);
