@@ -18,7 +18,8 @@
   · 보기 = 슈국 스케쥴 '전체 시간표'와 같은 짜임(같은 날 원장님 "현재 시간표와 동일한 구성으로 보고싶어요"):
     월~일 개요(요일마다 센터 순 반 카드) → 요일 머리글·카드를 누르면 그 요일 확대(센터마다 선생님 열 × 30분 눈금, 카드에 학생 칩).
     색은 timetable.html colorOf 와 같은 규칙(고1 연노랑·고2 연보라·고3 연녹·정리정독 연파랑·그 밖 연살구, 나·독서 반은 옅게).
-  · 보는 사람 = 원장님(admin) + 박언호 대표님(parkeh) — plan_g3.html 과 같음. 실제 시간표(tt_classes)는 건드리지 않는다.
+  · 보기 탭 = [오늘의 시간표](날짜 하나, 선생님 열 × 30분 — timetable buildDayGrid) · [주차별](수요일 시작 주, 월~일 날짜 개요 → 날짜 확대) · [전체](요일 개요 → 요일 확대). 12/14(월)부터.
+  · 보는 사람 = 모든 선생님·조교(2026-11-29 원장님), 학생 옮기기도 누구나. 실제 시간표(tt_classes)는 건드리지 않는다.
 -->
 <style>
   :root{
@@ -100,6 +101,16 @@
   .bar{position:sticky;top:0;z-index:5;background:#5A4A6A;color:#fff;border-radius:12px;padding:9px 14px;margin-bottom:10px;font-size:.9rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
   .bar button{border:0;border-radius:8px;padding:4px 10px;background:#fff;color:#5A4A6A;cursor:pointer;}
   .empty-note{color:var(--cap);font-size:.86rem;padding:6px 0;}
+  /* 보기 탭 — 슈국 스케쥴 [오늘][주차별][전체] */
+  .vtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;}
+  .vtab{border:0;border-radius:999px;padding:7px 16px;background:#fff;color:var(--ink2);cursor:pointer;font-size:.92rem;}
+  .vtab.on{background:#5F8377;color:#fff;font-weight:700;}
+  .nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;}
+  .nav button{border:0;border-radius:10px;padding:6px 12px;background:var(--soft);color:var(--ink2);cursor:pointer;font-size:.88rem;}
+  .nav button:disabled{opacity:.4;cursor:default;}
+  .nav input[type=date]{border:1px solid var(--line);border-radius:10px;padding:5px 8px;font-size:.88rem;}
+  .nav .lbl{font-family:"Gowun Batang",serif;font-weight:700;font-size:1.02rem;margin:0 4px;}
+  .zg .th small{display:block;font-weight:400;color:var(--cap);font-size:.7rem;}
   #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#2A332F;color:#fff;border-radius:999px;padding:8px 16px;font-size:.88rem;z-index:20;}
   #toast:empty{display:none;}
   @media (max-width:760px){
@@ -112,9 +123,9 @@
 <main class="wrap">
   <a class="back" href="ops.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>슈국 운영으로 가기</a>
   <h1>2027 전체 시간표 계획</h1>
-  <p class="intro">12/14 개편 계획입니다. 슈국 스케쥴 전체 시간표처럼 요일마다 센터 순으로 보여 줍니다. 요일을 누르면 선생님별 시간표가 펼쳐지고, 학생 이름을 누른 뒤 다른 반을 누르면 옮길 수 있어요. 실제 시간표와 학생 페이지에는 아무것도 바뀌지 않습니다.</p>
-  <div id="deny" class="card" hidden>이 화면은 원장님과 대표님만 볼 수 있습니다.</div>
+  <p class="intro">12/14 개편 계획입니다. 슈국 스케쥴처럼 오늘의 시간표·주차별·전체 시간표로 볼 수 있습니다. 학생 이름을 누른 뒤 옮길 반을 누르면 배치가 바뀌어요. 계획 안에서만 바뀌고 실제 시간표·출석·학생 페이지는 그대로입니다.</p>
   <div id="app" hidden>
+    <div class="vtabs" id="vtabs"><button type="button" class="vtab" data-mode="today">오늘의 시간표</button><button type="button" class="vtab" data-mode="week">주차별 시간표</button><button type="button" class="vtab" data-mode="all">전체 시간표</button></div>
     <div class="card">
       <div class="ctl">
         <select id="fCen" aria-label="센터"></select>
@@ -137,7 +148,7 @@
 (function(){
   'use strict';
   var SB = 'https://bangdbhqpphqqdwcledg.supabase.co', KEY = 'sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT';
-  var VIEWERS = ['parkeh'], PLAN = '27전체-정규', META = '__meta';
+  var PLAN = '27전체-정규', META = '__meta', START = '2026-12-14';
   var CENTERS = [
     { k:'본원', t:['슈','선주','현정'] },
     { k:'화정센터', t:['지원','승연','사명'] },
@@ -182,8 +193,24 @@
     return base + ((!GA[c.part] || /확인/.test(n)) ? ' c-b' : '');
   }
 
-  var CFG = null, CLS = [], ROWS = [], FC = '', FT = '', ZDAY = '', SEL = '', Q = '', ME = '';
-  try { FC = sessionStorage.getItem('p27all_fc') || ''; FT = sessionStorage.getItem('p27all_ft') || ''; ZDAY = sessionStorage.getItem('p27all_day') || ''; } catch(_){}
+  // 날짜 — 한국 날짜 'YYYY-MM-DD'
+  function kstToday(){ return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+  function addDays(y, n){ var d = new Date(y + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function dowOf(y){ return new Date(y + 'T00:00:00Z').getUTCDay(); }
+  function dayOf(y){ return '일월화수목금토'[dowOf(y)]; }
+  function md(y){ return (+y.slice(5, 7)) + '/' + (+y.slice(8, 10)); }
+  // 주차 = 수요일 시작, 월·화는 다가오는 수요일 주(timetable weekStartOf 와 같음)
+  function wedOf(y){ return addDays(y, [-4, 2, 1, 0, -1, -2, -3][dowOf(y)]); }
+  function dateIn(wed, d){ return addDays(wed, { '월':-2, '화':-1, '수':0, '목':1, '금':2, '토':3, '일':4 }[d]); }
+  var FIRST_WED = wedOf(START);
+
+  var CFG = null, CLS = [], ROWS = [], FC = '', FT = '', ZDAY = '', SEL = '', Q = '', ME = '', MODE = 'today', DATE = '', WK = '', WDAY = '';
+  try {
+    FC = sessionStorage.getItem('p27all_fc') || ''; FT = sessionStorage.getItem('p27all_ft') || ''; ZDAY = sessionStorage.getItem('p27all_day') || '';
+    MODE = sessionStorage.getItem('p27all_mode') || 'today'; DATE = sessionStorage.getItem('p27all_date') || ''; WK = sessionStorage.getItem('p27all_wk') || ''; WDAY = sessionStorage.getItem('p27all_wday') || '';
+  } catch(_){}
+  if (!DATE || DATE < START) DATE = kstToday() < START ? START : kstToday();
+  if (!WK || WK < FIRST_WED) WK = wedOf(DATE);
 
   function meta(){ return (CFG && (CFG.classes || []).filter(function(c){ return c.id === META; })[0]) || {}; }
   function leave(){ return meta().leave || {}; }
@@ -237,7 +264,8 @@
   }
 
   function render(){
-    try { sessionStorage.setItem('p27all_fc', FC); sessionStorage.setItem('p27all_ft', FT); sessionStorage.setItem('p27all_day', ZDAY); } catch(_){}
+    try { [['fc', FC], ['ft', FT], ['day', ZDAY], ['mode', MODE], ['date', DATE], ['wk', WK], ['wday', WDAY]].forEach(function(x){ sessionStorage.setItem('p27all_' + x[0], x[1]); }); } catch(_){}
+    Array.prototype.forEach.call(document.querySelectorAll('.vtab'), function(b){ b.classList.toggle('on', b.getAttribute('data-mode') === MODE); });
     if (!CFG){ $('sheet').innerHTML = '아직 계획 데이터가 없습니다.'; return; }
     var lv = leave(), pd = pend(), nt = notes(), mem = members(), cap = CFG.cap || 15;
     var hits = {}, byId = {};
@@ -251,32 +279,80 @@
       }).join('') : '찾는 학생이 없습니다.';
     } else $('res').innerHTML = '';
     var selRow = SEL && ROWS.filter(function(r){ return r.student === SEL; })[0];
-    $('selbar').innerHTML = selRow ? '<div class="bar"><b>' + esc(SEL) + '</b> 선택 — 옮길 반을 누르세요(가·문학 자리는 가·문학·수업 반으로, 나·독서 자리는 나·독서 반으로). 다른 요일 반으로 옮기려면 위 요일을 바꿔 주세요. <button type="button" id="selx">취소</button></div>' : '';
+    $('selbar').innerHTML = selRow ? '<div class="bar"><b>' + esc(SEL) + '</b> 선택 — 옮길 반을 누르세요(가·문학 자리는 가·문학·수업 반으로, 나·독서 자리는 나·독서 반으로). 점선 카드가 옮길 수 있는 반이에요. 다른 요일 반으로 옮기려면 날짜·요일을 바꿔 주세요. <button type="button" id="selx">취소</button></div>' : '';
     if (selRow) $('selx').onclick = function(){ SEL = ''; render(); };
     var cls = CLS.filter(visible);
     var days = DAYS.filter(function(d){ return d !== '월' && d !== '화' || cls.some(function(c){ return c.day === d; }); });
     if (ZDAY && days.indexOf(ZDAY) < 0) ZDAY = '';
     var ctx = { lv: lv, pd: pd, nt: nt, mem: mem, cap: cap, hits: hits, selRow: selRow };
-    $('sheet').innerHTML = ZDAY ? zoomHtml(cls, days, ctx) : overviewHtml(cls, days, ctx);
+    if (MODE === 'today') $('sheet').innerHTML = todayHtml(cls, ctx);
+    else if (MODE === 'week') $('sheet').innerHTML = WDAY ? weekZoomHtml(cls, days, ctx) : weekNav() + overviewHtml(cls, days, ctx, WK);
+    else $('sheet').innerHTML = ZDAY ? zoomHtml(cls, days, ctx) : overviewHtml(cls, days, ctx);
+    tuneRows();
+  }
+  // 학생 칩이 카드 아래로 잘리지 않게 줄 높이를 맞춘다(timetable tuneRowHeight 와 같은 뜻) — 그리드마다 한 번
+  function tuneRows(){
+    Array.prototype.forEach.call(document.querySelectorAll('.zg'), function(g){
+      var need = 54;
+      Array.prototype.forEach.call(g.querySelectorAll('.blk'), function(b){
+        var span = +b.getAttribute('data-span') || 1;
+        need = Math.max(need, Math.ceil((b.scrollHeight + 4) / span));
+      });
+      g.style.setProperty('--rh', Math.min(need, 160) + 'px');
+    });
+  }
+  window.addEventListener('resize', function(){ clearTimeout(tuneRows.h); tuneRows.h = setTimeout(function(){ if (CFG) render(); }, 200); });
+
+  // 오늘의 시간표 — 날짜 하나, 선생님 열(센터 순) × 30분 (timetable buildDayGrid 와 같은 짜임)
+  function todayHtml(cls, ctx){
+    var d = dayOf(DATE), list = cls.filter(function(c){ return c.day === d; });
+    var nav = '<div class="nav"><button type="button" data-dshift="-1"' + (DATE <= START ? ' disabled' : '') + '>‹ 전날</button>' +
+      '<input type="date" id="dpick" min="' + START + '" value="' + DATE + '" aria-label="날짜" />' +
+      '<button type="button" data-dshift="1">다음날 ›</button>' + (DATE !== START ? '<button type="button" data-dset="' + START + '">개편 첫날(12/14)로</button>' : '') +
+      '<span class="lbl">' + esc(md(DATE) + ' (' + d + ') 시간표') + '</span><small style="color:var(--cap)">' + list.length + '반</small></div>';
+    var cols = [];
+    CENTERS.forEach(function(cen){ cen.t.forEach(function(t){ if (cls.some(function(c){ return c.center === cen.k && c.teacher === t; })) cols.push({ c: cen.k, t: t }); }); });
+    cls.forEach(function(c){ if (!cols.some(function(x){ return x.c === c.center && x.t === c.teacher; })) cols.push({ c: c.center, t: c.teacher }); });
+    if (!list.length) return nav + '<div class="empty-note">' + esc(md(DATE) + ' (' + d + ')') + '에는 계획된 수업이 없습니다.</div>';
+    return nav + '<div class="zgrid">' + gridHtml(list, cols, ctx, true) + '</div>';
+  }
+
+  // 주차별 — 수요일 시작 주의 월~일 날짜
+  function weekNav(){
+    var lbl = md(WK) + ' 주차 · ' + md(dateIn(WK, '월')) + '~' + md(dateIn(WK, '일'));
+    return '<div class="nav"><button type="button" data-wshift="-7"' + (WK <= FIRST_WED ? ' disabled' : '') + '>‹ 지난주</button>' +
+      '<span class="lbl">' + esc(lbl) + '</span><button type="button" data-wshift="7">다음주 ›</button>' +
+      (WK !== FIRST_WED ? '<button type="button" data-wset="' + FIRST_WED + '">개편 첫 주로</button>' : '') + '</div>';
+  }
+  function weekZoomHtml(cls, days, ctx){
+    var head = weekNav() + '<div class="zhead"><button type="button" class="zback" data-wday="">← 한 주 전체</button>' + days.map(function(d){
+      var y = dateIn(WK, d);
+      return '<button type="button" class="zday' + (d === WDAY ? ' on' : '') + '" data-wday="' + esc(d) + '"' + (y < START ? ' disabled' : '') + '>' + esc(md(y) + ' ' + d) + '</button>';
+    }).join('') + '</div>';
+    var y = dateIn(WK, WDAY);
+    if (y < START) return head + '<div class="empty-note">' + esc(md(y)) + '은 개편(12/14) 전입니다.</div>';
+    return head + centerGrids(cls.filter(function(c){ return c.day === WDAY; }), ctx, md(y) + ' (' + WDAY + ')');
   }
 
   function sortCls(a, b){ return cenIdx(a.center) - cenIdx(b.center) || mins(a.start) - mins(b.start) || tIdx(a.center, a.teacher) - tIdx(b.center, b.teacher) || String(a.part).localeCompare(String(b.part)); }
   function count(ctx, id){ var ms = ctx.mem[id] || []; var n = ms.filter(function(r){ return !ctx.lv[r.student]; }).length; return { n: n, gone: ms.length - n, ms: ms, pd: ms.filter(function(r){ return ctx.pd[r.student] && !ctx.lv[r.student]; }).length }; }
 
-  function overviewHtml(cls, days, ctx){
-    var title = '<div class="sheet-title">전체 시간표 <small>' + esc((FC || '모든 센터') + (FT ? ' · ' + tname(FT) : '')) + ' · 요일을 누르면 선생님별 시간표</small></div>';
+  function overviewHtml(cls, days, ctx, wed){
+    var title = '<div class="sheet-title">' + (wed ? '주차별 시간표' : '전체 시간표') + ' <small>' + esc((FC || '모든 센터') + (FT ? ' · ' + tname(FT) : '')) + ' · ' + (wed ? '날짜를' : '요일을') + ' 누르면 선생님별 시간표</small></div>';
+    var DK = wed ? 'data-wday' : 'data-day';
     if (!cls.length) return title + '<div class="empty-note">이 범위에는 아직 배치된 반이 없습니다. 데이터를 받으면 넣겠습니다.</div>';
     return title + '<div class="wk-ov" style="--nd:' + days.length + '">' + days.map(function(d){
-      var list = cls.filter(function(c){ return c.day === d; }).sort(sortCls), last = '', h = '';
+      var y = wed ? dateIn(wed, d) : '', before = wed && y < START;
+      var list = before ? [] : cls.filter(function(c){ return c.day === d; }).sort(sortCls), last = '', h = '';
       list.forEach(function(c){
         if (c.center !== last){ h += '<div class="wk-ctr">' + esc(c.center) + '</div>'; last = c.center; }
         var k = count(ctx, c.id);
-        h += '<button type="button" class="wk-mini ' + colorOf(c) + (ctx.hits[c.id] ? ' hit' : '') + '" data-day="' + esc(d) + '" title="' + esc(c.from || '') + '">' +
+        h += '<button type="button" class="wk-mini ' + colorOf(c) + (ctx.hits[c.id] ? ' hit' : '') + '" ' + DK + '="' + esc(d) + '" title="' + esc(c.from || '') + '">' +
           '<b><span class="tt">' + esc(tname(c.teacher)) + '</span> ' + esc(c.name) + '</b>' +
           '<small>' + esc(c.start + '~' + (c.end || '')) + ' · ' + esc(c.part) + ' · ' + k.n + '명' + (k.gone ? ' (−' + k.gone + ')' : '') + '</small>' + (k.pd ? '<small class="pdn">입학예정 ' + k.pd + '명 포함</small>' : '') + '</button>';
       });
       var n = list.length;
-      return '<div class="wk-ov-col"><button type="button" class="wk-dayh" data-day="' + esc(d) + '">' + esc(d) + '<small>' + n + '반</small></button>' + (h || '<div class="empty-note">수업 없음</div>') + '</div>';
+      return '<div class="wk-ov-col"><button type="button" class="wk-dayh" ' + DK + '="' + esc(d) + '"' + (before ? ' disabled' : '') + '>' + esc(wed ? md(y) + ' (' + d + ')' : d) + '<small>' + (before ? '개편 전' : n + '반') + '</small></button>' + (h || '<div class="empty-note">' + (before ? '12/14부터' : '수업 없음') + '</div>') + '</div>';
     }).join('') + '</div>';
   }
 
@@ -284,47 +360,55 @@
     var head = '<div class="zhead"><button type="button" class="zback" data-day="">← 한 주 전체</button>' + days.map(function(d){
       return '<button type="button" class="zday' + (d === ZDAY ? ' on' : '') + '" data-day="' + esc(d) + '">' + esc(d) + '</button>';
     }).join('') + '</div>';
-    var today = cls.filter(function(c){ return c.day === ZDAY; });
-    if (!today.length) return head + '<div class="empty-note">' + esc(ZDAY) + '요일에는 수업이 없습니다.</div>';
+    return head + centerGrids(cls.filter(function(c){ return c.day === ZDAY; }), ctx, ZDAY + '요일');
+  }
+
+  // 센터마다 선생님 열 그리드(주차별·전체 확대)
+  function centerGrids(today, ctx, label){
+    if (!today.length) return '<div class="empty-note">' + esc(label) + '에는 수업이 없습니다.</div>';
     var secs = CENTERS.filter(function(c){ return today.some(function(x){ return x.center === c.k; }); });
-    return head + secs.map(function(cen){
+    return secs.map(function(cen){
       var list = today.filter(function(x){ return x.center === cen.k; });
       var ts = cen.t.filter(function(t){ return list.some(function(x){ return x.teacher === t; }); });
       list.forEach(function(x){ if (ts.indexOf(x.teacher) < 0) ts.push(x.teacher); });
-      var lo = Math.min.apply(null, list.map(function(x){ return mins(x.start); })), hi = Math.max.apply(null, list.map(endMins));
-      lo = Math.floor(lo / 30) * 30; hi = Math.ceil(hi / 30) * 30;
-      var rows = (hi - lo) / 30, ROWH = 54;
-      var g = '<div class="zg" style="grid-template-columns:58px repeat(' + ts.length + ',minmax(150px,1fr));grid-template-rows:auto repeat(' + rows + ',' + ROWH + 'px)">';
-      g += '<div class="th"></div>' + ts.map(function(t, i){ return '<div class="th" style="grid-column:' + (i + 2) + '">' + esc(tname(t)) + '</div>'; }).join('');
-      for (var r = 0; r < rows; r++){
-        g += '<div class="tm" style="grid-row:' + (r + 2) + ';grid-column:1">' + (((lo + r * 30) % 60 === 0 || r === 0) ? esc(hm(lo + r * 30)) : '') + '</div>';
-        for (var i = 0; i < ts.length; i++) g += '<div class="cell" style="grid-row:' + (r + 2) + ';grid-column:' + (i + 2) + '"></div>';
-      }
-      ts.forEach(function(t, i){
-        var mine = list.filter(function(x){ return x.teacher === t; }).sort(function(a, b){ return mins(a.start) - mins(b.start); });
-        // 겹치는 반은 폭을 나눠 나란히(timetable spreadOverlaps 와 같은 뜻)
-        var lanes = [];
-        mine.forEach(function(x){
-          var s = mins(x.start), l = 0;
-          while (lanes[l] && lanes[l] > s) l++;
-          lanes[l] = endMins(x); x._lane = l;
-        });
-        var nl = Math.max(1, lanes.length);
-        mine.forEach(function(x){
-          var r1 = Math.round((mins(x.start) - lo) / 30) + 2, r2 = Math.round((endMins(x) - lo) / 30) + 2;
-          var k = count(ctx, x.id);
-          var tgt = ctx.selRow && ((GA[x.part] && ctx.selRow.ga !== x.id) || (!GA[x.part] && ctx.selRow.na !== x.id));
-          var w = 100 / nl;
-          g += '<div class="blk ' + colorOf(x) + (k.n > ctx.cap ? ' over' : '') + (ctx.hits[x.id] ? ' hit' : '') + (tgt ? ' tgt' : '') + '" data-cls="' + esc(x.id) + '" title="' + esc(x.from || '') + '" style="grid-row:' + r1 + '/' + r2 + ';grid-column:' + (i + 2) + ';width:calc(' + w + '% - 4px);margin-left:calc(' + (w * x._lane) + '% + 2px)">' +
-            '<div class="h"><b>' + esc(x.name) + '</b><span class="n">' + k.n + (k.gone ? '<small>(−' + k.gone + ')</small>' : '') + '명</span></div>' +
-            '<div class="s">' + esc(x.start + '~' + (x.end || '')) + ' · ' + esc(x.part) + '</div>' +
-            '<div class="chips">' + k.ms.map(function(rw){
-              return '<button type="button" class="chip' + (rw.student === SEL ? ' sel' : '') + (ctx.lv[rw.student] ? ' lv' : '') + (ctx.pd[rw.student] ? ' pd' : '') + '" data-stu="' + esc(rw.student) + '" title="' + esc([rw.school, ctx.pd[rw.student] ? '입학예정 · ' + ctx.pd[rw.student] : '', ctx.nt[rw.student]].filter(Boolean).join(' · ')) + '">' + esc(ctx.lv[rw.student] ? '(' + rw.student + ')' : rw.student) + '</button>';
-            }).join('') + '</div></div>';
-        });
-      });
-      return '<div class="zsec"><h3>' + esc(cen.k) + '</h3><div class="zgrid">' + g + '</div></div></div>';
+      return '<div class="zsec"><h3>' + esc(cen.k) + '</h3><div class="zgrid">' + gridHtml(list, ts.map(function(t){ return { c: cen.k, t: t }; }), ctx, false) + '</div></div>';
     }).join('');
+  }
+
+  // 선생님 열 × 30분 그리드 — cols = [{c 센터, t 선생님}], withLoc 이면 머리에 센터 이름
+  function gridHtml(list, cols, ctx, withLoc){
+    var lo = Math.min.apply(null, list.map(function(x){ return mins(x.start); })), hi = Math.max.apply(null, list.map(endMins));
+    lo = Math.floor(lo / 30) * 30; hi = Math.ceil(hi / 30) * 30;
+    var rows = (hi - lo) / 30, ROWH = 54;
+    var colOf = function(x){ for (var i = 0; i < cols.length; i++) if (cols[i].c === x.center && cols[i].t === x.teacher) return i; return -1; };
+    // 겹치는 반은 그 열을 겹친 수만큼 넓혀 나란히(timetable spreadOverlaps·laneCounts 와 같은 뜻)
+    var lanesBy = cols.map(function(col, i){
+      var mine = list.filter(function(x){ return colOf(x) === i; }).sort(function(a, b){ return mins(a.start) - mins(b.start); });
+      var lanes = [];
+      mine.forEach(function(x){ var s = mins(x.start), l = 0; while (lanes[l] && lanes[l] > s) l++; lanes[l] = endMins(x); x._lane = l; });
+      return { mine: mine, n: Math.max(1, lanes.length) };
+    });
+    var g = '<div class="zg" style="grid-template-columns:58px ' + lanesBy.map(function(L){ return 'minmax(' + (130 * L.n) + 'px,' + L.n + 'fr)'; }).join(' ') + ';grid-template-rows:auto repeat(' + rows + ',var(--rh,' + ROWH + 'px))">';
+    g += '<div class="th"></div>' + cols.map(function(col, i){ return '<div class="th" style="grid-column:' + (i + 2) + '">' + esc(tname(col.t)) + (withLoc ? '<small>' + esc(col.c) + '</small>' : '') + '</div>'; }).join('');
+    for (var r = 0; r < rows; r++){
+      g += '<div class="tm" style="grid-row:' + (r + 2) + ';grid-column:1">' + (((lo + r * 30) % 60 === 0 || r === 0) ? esc(hm(lo + r * 30)) : '') + '</div>';
+      for (var i = 0; i < cols.length; i++) g += '<div class="cell" style="grid-row:' + (r + 2) + ';grid-column:' + (i + 2) + '"></div>';
+    }
+    lanesBy.forEach(function(L, i){
+      L.mine.forEach(function(x){
+        var r1 = Math.round((mins(x.start) - lo) / 30) + 2, r2 = Math.round((endMins(x) - lo) / 30) + 2;
+        var k = count(ctx, x.id);
+        var tgt = ctx.selRow && ((GA[x.part] && ctx.selRow.ga !== x.id) || (!GA[x.part] && ctx.selRow.na !== x.id));
+        var w = 100 / L.n;
+        g += '<div class="blk ' + colorOf(x) + (k.n > ctx.cap ? ' over' : '') + (ctx.hits[x.id] ? ' hit' : '') + (tgt ? ' tgt' : '') + '" data-span="' + (r2 - r1) + '" data-cls="' + esc(x.id) + '" title="' + esc(x.from || '') + '" style="grid-row:' + r1 + '/' + r2 + ';grid-column:' + (i + 2) + ';width:calc(' + w + '% - 4px);margin-left:calc(' + (w * x._lane) + '% + 2px)">' +
+          '<div class="h"><b>' + esc(x.name) + '</b><span class="n">' + k.n + (k.gone ? '<small>(−' + k.gone + ')</small>' : '') + '명</span></div>' +
+          '<div class="s">' + esc(x.start + '~' + (x.end || '')) + ' · ' + esc(x.part) + '</div>' +
+          '<div class="chips">' + k.ms.map(function(rw){
+            return '<button type="button" class="chip' + (rw.student === SEL ? ' sel' : '') + (ctx.lv[rw.student] ? ' lv' : '') + (ctx.pd[rw.student] ? ' pd' : '') + '" data-stu="' + esc(rw.student) + '" title="' + esc([rw.school, ctx.pd[rw.student] ? '입학예정 · ' + ctx.pd[rw.student] : '', ctx.nt[rw.student]].filter(Boolean).join(' · ')) + '">' + esc(ctx.lv[rw.student] ? '(' + rw.student + ')' : rw.student) + '</button>';
+          }).join('') + '</div></div>';
+      });
+    });
+    return g + '</div>';
   }
 
   function moveTo(cid){
@@ -351,7 +435,18 @@
   document.addEventListener('click', function(ev){
     var s = ev.target.closest('[data-stu]'); if (s){ ev.stopPropagation(); var nm = s.getAttribute('data-stu'); SEL = SEL === nm ? '' : nm; render(); return; }
     var c = ev.target.closest('[data-cls]'); if (c){ if (SEL) moveTo(c.getAttribute('data-cls')); return; }
-    var g = ev.target.closest('[data-go]'); if (g){ ZDAY = g.getAttribute('data-go'); render(); return; }
+    var vt = ev.target.closest('[data-mode]'); if (vt){ MODE = vt.getAttribute('data-mode'); render(); return; }
+    var g = ev.target.closest('[data-go]'); if (g){
+      var gd = g.getAttribute('data-go');
+      if (MODE === 'today'){ var y = DATE; for (var i = 0; i < 7 && dayOf(y) !== gd; i++) y = addDays(y, 1); DATE = y; }
+      else if (MODE === 'week') WDAY = gd; else ZDAY = gd;
+      render(); return;
+    }
+    var ds = ev.target.closest('[data-dshift]'); if (ds){ var nd = addDays(DATE, +ds.getAttribute('data-dshift')); DATE = nd < START ? START : nd; render(); return; }
+    var dt = ev.target.closest('[data-dset]'); if (dt){ DATE = dt.getAttribute('data-dset'); render(); return; }
+    var wsh = ev.target.closest('[data-wshift]'); if (wsh){ var nw = addDays(WK, +wsh.getAttribute('data-wshift')); WK = nw < FIRST_WED ? FIRST_WED : nw; render(); return; }
+    var wst = ev.target.closest('[data-wset]'); if (wst){ WK = wst.getAttribute('data-wset'); render(); return; }
+    var wd = ev.target.closest('[data-wday]'); if (wd){ WDAY = wd.getAttribute('data-wday'); render(); if (WDAY) window.scrollTo({ top: $('sheet').offsetTop - 10 }); return; }
     var d = ev.target.closest('[data-day]'); if (d){ ZDAY = d.getAttribute('data-day'); render(); window.scrollTo({ top: $('sheet').offsetTop - 10 }); }
   });
   $('fCen').onchange = function(){ FC = this.value; drawFilters(); render(); };
@@ -359,11 +454,11 @@
   $('q').oninput = function(){ Q = this.value.trim(); render(); };
   $('copy').onclick = copyTable;
   $('reload').onclick = function(){ load(); };
+  document.addEventListener('change', function(ev){ if (ev.target.id === 'dpick' && ev.target.value){ DATE = ev.target.value < START ? START : ev.target.value; render(); } });
   document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && SEL){ SEL = ''; render(); } });
 
   TeacherAuth.ready.then(function(ctx){
     var p = ctx.profile;
-    if (!(p.role === 'admin' || VIEWERS.indexOf(p.login_id) >= 0)){ $('deny').hidden = false; return; }
     ME = p.display_name || p.login_id || '';
     $('app').hidden = false;
     load();
