@@ -113,39 +113,45 @@
   .legend{ margin-left:auto; display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--sub); }
   .legend span{ display:inline-flex; align-items:center; gap:6px; }
   .legend i{ width:12px; height:12px; border-radius:3px; display:inline-block; }
-  .strip{ display:flex; gap:6px; align-items:flex-end; }
-  .sm{ display:flex; flex-direction:column; gap:6px; flex:1 1 0; min-width:0; }
-  .sm .cells{ display:flex; gap:2px; align-items:flex-end; }
-  .sm .cells button{ flex:1 1 0; min-width:0; height:24px; border:none; border-radius:3px; padding:0; background:#eef0ec; box-shadow:inset 0 0 0 1px #dfe4df; }
-  .sm .cells button.p{ background:#c9d6ce; box-shadow:none; }
-  .sm .cells button.px{ background:var(--pk2); box-shadow:none; }
-  .sm .cells button.fx{ background:var(--pk3); box-shadow:none; }
-  .sm .cells button.now{ background:var(--g9); height:36px; box-shadow:none; }
-  .sm .ml{ font-family:var(--fD); font-size:13px; color:var(--sub); }
+  /* 달마다 한 줄 · 주는 칸(2026-11-29 원장님 "주차가 가로로 나열되는 것이 무의미 — 월별로 행으로") */
+  .mcal{ display:flex; flex-direction:column; gap:6px; }
+  .mrow{ display:grid; grid-template-columns:58px repeat(5, minmax(0,1fr)); gap:6px; align-items:stretch; }
+  .mrow .ml{ display:flex; flex-direction:column; justify-content:center; }
+  .mrow .ml b{ font-family:var(--fD); font-weight:400; font-size:18px; color:var(--ink); line-height:1.1; }
+  .mrow .ml small{ font-size:11px; color:var(--dim); }
+  .mrow.cur .ml b{ color:var(--g9); }
+  .wk{ border:none; border-radius:10px; background:#f4f6f2; padding:6px 8px 7px; text-align:left; display:flex; flex-direction:column; gap:4px; min-width:0; cursor:pointer; font:inherit; color:var(--ink2); }
+  .wk:hover{ filter:brightness(.97); }
+  .wk .wt{ display:flex; align-items:baseline; gap:6px; }
+  .wk .wt b{ font-family:var(--fD); font-weight:400; font-size:15px; color:var(--ink); }
+  .wk .wt small{ font-size:11.5px; color:var(--sub); margin-left:auto; }
+  .wk.p{ background:#e3eae5; } .wk.p .wt b{ color:var(--sub); }
+  .wk.fx{ background:var(--pk); } .wk.px{ background:var(--pk1); }
+  .wk.fx .wt small, .wk.px .wt small{ color:var(--pkt); }
+  .wk.now{ background:var(--g9); } .wk.now .wt b, .wk.now .wt small{ color:#fff; }
+  .wk .xt{ font-size:11px; color:var(--pkt); line-height:1.2; }
+  .wk.now .xt{ color:#f6dfe1; }
+  .wk .tbs{ display:flex; flex-direction:column; gap:3px; margin-top:auto; }
+  .wk .tb{ display:block; height:16px; line-height:16px; border-radius:5px; padding:0 6px; font-style:normal; font-size:11px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wk .tb.e{ background:transparent; }
+  .wk.now .tb.e{ background:transparent; }
+  .wkx{ border-radius:10px; background:transparent; }
   .flow{ display:flex; gap:8px; flex-wrap:wrap; }
   .flow span{ font-size:13.5px; border-radius:999px; padding:6px 12px; background:var(--soft); color:var(--sub); }
   .flow span b{ font-family:var(--fD); font-weight:400; margin-left:6px; }
   .flow span.hot{ background:var(--pk); color:var(--pkt); }
   .flow span.later{ background:var(--pk1); color:var(--pkt); }
 
-.texts{ display:flex; flex-direction:column; gap:12px; padding-top:12px; border-top:1px solid var(--line); }
-  .texts .th{ display:flex; align-items:center; gap:10px; }
+.texts{ display:flex; flex-direction:column; gap:10px; padding-top:12px; border-top:1px solid var(--line); }
+  .texts .th{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .texts .th b{ font-family:var(--fT); font-weight:700; font-size:14px; color:var(--g6); }
+  .texts .th small{ font-size:12.5px; color:var(--sub); }
   .texts .th button{ margin-left:auto; border:none; background:var(--lav); color:var(--lavt); border-radius:999px; padding:6px 14px; font-size:13.5px; }
   .tnone{ font-size:13.5px; color:var(--sub); }
-  .trow{ display:flex; flex-direction:column; gap:6px; }
-  .trow .tl{ font-family:var(--fD); font-size:14px; color:var(--ink2); }
-  .tband{ display:flex; gap:6px; }
-  .tband .cells{ display:flex; gap:2px; }
-  .tband .tc{ flex:1 1 0; min-width:0; height:14px; border-radius:3px; background:transparent; }
-  .tband .tc.on{ border-radius:0; }
-  .tband .tc.s0{ border-top-left-radius:7px; border-bottom-left-radius:7px; }
-  .tband .tc.s1{ border-top-right-radius:7px; border-bottom-right-radius:7px; }
-  .tband .tc.on:not(.s1){ box-shadow:2px 0 0 currentColor; }   /* 칸 사이 2px 틈을 같은 색으로 이어 한 덩어리로 */
-  .tband .tc.nw{ outline:2px solid var(--g9); outline-offset:-2px; }
-  .tc.t0,.tchip.t0{ background:#d8d2ec; } .tc.t1,.tchip.t1{ background:#cfe6dc; } .tc.t2,.tchip.t2{ background:#f3e3b5; }
-  .tc.t3,.tchip.t3{ background:#d4e2f2; } .tc.t4,.tchip.t4{ background:#f4d6c4; }
-  .tc.t0{ color:#d8d2ec; } .tc.t1{ color:#cfe6dc; } .tc.t2{ color:#f3e3b5; } .tc.t3{ color:#d4e2f2; } .tc.t4{ color:#f4d6c4; }
+  .trow{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .trow .tl{ font-family:var(--fD); font-size:14px; color:var(--ink2); min-width:96px; }
+  .tb.t0,.tchip.t0{ background:#dedaec; } .tb.t1,.tchip.t1{ background:#d6e6de; } .tb.t2,.tchip.t2{ background:#efe5c6; }
+  .tb.t3,.tchip.t3{ background:#d9e3ee; } .tb.t4,.tchip.t4{ background:#efdccf; }
   .tchips{ display:flex; gap:6px; flex-wrap:wrap; }
   .tchip{ border:none; border-radius:999px; padding:5px 12px; font-size:13px; color:var(--ink); display:inline-flex; align-items:center; gap:8px; cursor:default; }
   .tchip b{ font-family:var(--fD); font-weight:400; font-size:15px; }
@@ -308,13 +314,15 @@
     .ahint{ margin-left:0; }
     .pos .big{ font-size:30px; }
     .legend{ margin-left:0; }
-    .strip{ gap:3px; }
-    .sm .cells{ gap:1px; }
-    .sm .cells button{ height:18px; }
-    .sm .cells button.now{ height:26px; }
-    .sm .ml{ font-size:11px; }
+    .mcal{ gap:4px; }
+    .mrow{ grid-template-columns:34px repeat(5, minmax(0,1fr)); gap:3px; }
+    .mrow .ml b{ font-size:15px; } .mrow .ml small{ display:none; }
+    .wk{ padding:5px 4px 6px; border-radius:7px; gap:3px; }
+    .wk .wt b{ font-size:13.5px; } .wk .wt small{ display:none; }
+    .wk.now{ box-shadow:0 0 0 2px #fff, 0 0 0 3.5px var(--g9); }
+    .wk .xt{ display:none; }
+    .wk .tb{ height:12px; line-height:12px; padding:0 3px; font-size:9px; border-radius:3px; }
     .flow{ display:none; }
-    .tband{ gap:3px; } .tband .cells{ gap:1px; } .tband .tc{ height:11px; } .tband .tc.on:not(.s1){ box-shadow:1px 0 0 currentColor; }
     .dback.sheet{ align-items:flex-end; padding:0; }
     .dback.sheet .dlg{ max-width:none; border-radius:24px 24px 0 0; max-height:92vh; }
     .dback.sheet .grab{ display:block; }
@@ -590,36 +598,59 @@
     var l = (p === '가' ? GA_LBL[g] : NA_LBL[g]) || (p + ' 수업');
     return l.replace(' 수업 · ', ' · ');
   }
-  function textBands(g, ws, months, ni){
+  function textTone(g){ var tone = {}, k = 0; textsOf(g).forEach(function(t){ if (!(t.title in tone)) tone[t.title] = TX_TONES[k++ % TX_TONES.length]; }); return tone; }
+  function textParts(g){ var list = textsOf(g); return TX_PARTS.filter(function(p){ return list.some(function(t){ return t.part === p; }); }); }
+  /* 주 칸마다 수업(가/나/가·나)별 그 주에 쓰는 교재 */
+  function textAt(g, ws){
+    var at = {};
+    if (!S.textCol) return at;
+    textsOf(g).forEach(function(t){ ws.forEach(function(w, i){ if (w >= t.start_week && w <= t.end_week){ (at[i] = at[i] || {})[t.part] = t; } }); });
+    return at;
+  }
+  function textBands(g, ws, ni){
     if (!S.textCol) return '';
-    var list = textsOf(g), parts = TX_PARTS.filter(function(p){ return list.some(function(t){ return t.part === p; }); });
+    var list = textsOf(g), parts = textParts(g), tone = textTone(g);
     if (!list.length && !S.admin) return '';
-    var tone = {}, k = 0;
-    list.forEach(function(t){ if (!(t.title in tone)) tone[t.title] = TX_TONES[k++ % TX_TONES.length]; });
     var rows = parts.map(function(p){
-      var mine = list.filter(function(t){ return t.part === p; });
-      var at = {};
-      mine.forEach(function(t){ ws.forEach(function(w, i){ if (w >= t.start_week && w <= t.end_week) at[i] = t; }); });
-      var band = '<div class="tband">' + months.map(function(mo){
-        return '<div class="sm" style="flex-grow:' + mo.ws.length + '"><div class="cells">' + mo.ws.map(function(i){
-          var t = at[i]; if (!t) return '<span class="tc"></span>';
-          var s0 = !at[i - 1] || at[i - 1] !== t, s1 = !at[i + 1] || at[i + 1] !== t;
-          var tip = mdDot(ws[i]) + ' · ' + t.title;
-          return '<span class="tc on ' + tone[t.title] + (s0 ? ' s0' : '') + (s1 ? ' s1' : '') + (i === ni ? ' nw' : '') + '" title="' + esc(tip) + '"></span>';
-        }).join('') + '</div></div>';
-      }).join('') + '</div>';
-      var chips = mine.map(function(t){
+      var chips = list.filter(function(t){ return t.part === p; }).map(function(t){
         var n = ws.filter(function(w){ return w >= t.start_week && w <= t.end_week; }).length;
         var cur = ni >= 0 && ws[ni] >= t.start_week && ws[ni] <= t.end_week;
         return '<button type="button" class="tchip ' + tone[t.title] + (cur ? ' cur' : '') + (S.admin ? ' ed' : '') + '" data-tx="' + t.id + '"' +
           (t.note ? ' title="' + esc(t.note) + '"' : '') + '><b>' + esc(t.title) + '</b><span class="num">' + mdDot(t.start_week) + ' – ' + mdDot(t.end_week) + ' · ' + n + '주</span>' +
           (cur ? '<i>지금</i>' : '') + (S.admin ? ic('p') : '') + '</button>';
       }).join('');
-      return '<div class="trow"><div class="tl">' + esc(textLabel(p, g)) + '</div>' + band + '<div class="tchips">' + chips + '</div></div>';
+      return '<div class="trow"><div class="tl">' + esc(textLabel(p, g)) + '</div><div class="tchips">' + chips + '</div></div>';
     }).join('');
-    return '<div class="texts"><div class="th"><b>교재 사용 주차</b>' +
+    var order = parts.length > 1 ? '<small>달력 칸 안 ' + parts.map(function(p, k){ return (k ? ' · ' : '') + ['위', '가운데', '아래'][parts.length === 2 && k === 1 ? 2 : k] + ' 줄 = ' + esc(textLabel(p, g)); }).join('') + '</small>' : '';
+    return '<div class="texts"><div class="th"><b>교재 사용 주차</b>' + order +
       (S.admin ? '<button type="button" id="btnAddText">+ 교재 구간 추가</button>' : '') + '</div>' +
       (rows || '<div class="tnone">아직 적어 둔 교재 구간이 없습니다.</div>') + '</div>';
+  }
+  /* 위치 상자 달력 — 달마다 한 줄, 그 달의 수요일 주가 칸(4~5칸) */
+  function monthCal(g, ws, ni, exIdx, now, mob){
+    var months = [], mk = {};
+    ws.forEach(function(w, i){ var d = parse(w), key = d.getFullYear() + '-' + d.getMonth(); if (!mk[key]){ mk[key] = { y: d.getFullYear(), m: d.getMonth() + 1, ws: [] }; months.push(mk[key]); } mk[key].ws.push(i); });
+    var at = textAt(g, ws), parts = textParts(g), tone = textTone(g);
+    return '<div class="mcal">' + months.map(function(mo){
+      var cur = mo.ws.indexOf(ni) >= 0;
+      var cells = mo.ws.map(function(i, j){
+        var w = ws[i], x = exIdx[i], cls = i === ni ? 'now' : (ni >= 0 && i < ni) ? (x ? 'px' : 'p') : (x ? 'fx' : '');
+        if (ni < 0 && w < now) cls = x ? 'px' : 'p';
+        var here = at[i] || {}, tip = mdLong(w).replace(/ \(.\)$/, '') + ' · ' + (i + 1) + '주차' + (x ? ' · ' + x + ' 대비' : '');
+        var bars = parts.map(function(p){
+          var t = here[p]; if (!t) return '<i class="tb e"></i>';
+          tip += ' · ' + textLabel(p, g) + ' ' + t.title;
+          var prev = (at[i - 1] || {})[p], show = j === 0 || prev !== t || i === ni;
+          return '<i class="tb ' + tone[t.title] + '">' + (show ? esc(t.title) : '') + '</i>';
+        }).join('');
+        return '<button type="button" class="wk ' + cls + '" data-jump="' + w + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+          '<span class="wt"><b class="num">' + mdDot(w) + '</b><small>' + (i + 1) + '주' + (i === ni ? ' · 이번 주' : '') + '</small></span>' +
+          (x && (i === 0 || exIdx[i - 1] !== x) ? '<span class="xt">' + x + ' 대비</span>' : '') +
+          (parts.length ? '<span class="tbs">' + bars + '</span>' : '') + '</button>';
+      });
+      while (cells.length < 5) cells.push('<span class="wkx"></span>');
+      return '<div class="mrow' + (cur ? ' cur' : '') + '"><div class="ml"><b>' + mo.m + (mob ? '' : '월') + '</b><small>' + mo.y + '</small></div>' + cells.join('') + '</div>';
+    }).join('') + '</div>';
   }
   function renderGrade(first){
     var g = S.grade, ws = weeksOfYear(S.year), now = nowWeek(), ni = ws.indexOf(now), na = hasNa(g);
@@ -629,18 +660,9 @@
       (S.admin ? '<span class="ahint">' + ic('p') + '원장님 계정 · 줄을 누르면 고칠 수 있어요</span>' : '') + '</div>';
     /* 위치 상자 + 57주 띠 */
     var exIdx = {}; blocks.forEach(function(b){ for (var k = b.startIdx; k <= b.endIdx; k++) exIdx[k] = b.name; });
-    var months = [], mk = {};
-    ws.forEach(function(w, i){ var d = parse(w), key = d.getFullYear() + '-' + d.getMonth(); if (!mk[key]){ mk[key] = { m: d.getMonth() + 1, ws: [] }; months.push(mk[key]); } mk[key].ws.push(i); });
-    var strip = '<div class="strip">' + months.map(function(mo){
-      return '<div class="sm" style="flex-grow:' + mo.ws.length + '"><div class="cells">' + mo.ws.map(function(i){
-        var w = ws[i], x = exIdx[i], cls = i === ni ? 'now' : (ni >= 0 && i < ni) ? (x ? 'px' : 'p') : (x ? 'fx' : '');
-        if (ni < 0 && w < now) cls = x ? 'px' : 'p';
-        var tip = mdLong(w).replace(/ \(.\)$/, '') + ' · ' + (i + 1) + '주차' + (x ? ' · ' + x + ' 대비' : '');
-        return '<button type="button" class="' + cls + '" data-jump="' + w + '" title="' + tip + '" aria-label="' + tip + '"></button>';
-      }).join('') + '</div><div class="ml">' + mo.m + (mob ? '' : '월') + '</div></div>';
-    }).join('') + '</div>';
-    var legend = '<div class="legend"><span><i style="background:#c9d6ce"></i>지난 주</span><span><i style="background:#3a4d45"></i>이번 주</span>' +
-      '<span><i style="background:#eef0ec;box-shadow:inset 0 0 0 1px #dfe4df"></i>앞으로</span><span><i style="background:#e7aab4"></i>내신 대비</span></div>';
+    var strip = monthCal(g, ws, ni, exIdx, now, mob);
+    var legend = '<div class="legend"><span><i style="background:#e3eae5"></i>지난 주</span><span><i style="background:#3a4d45"></i>이번 주</span>' +
+      '<span><i style="background:#f4f6f2;box-shadow:inset 0 0 0 1px #dfe4df"></i>앞으로</span><span><i style="background:#f6dfe1"></i>내신 대비</span></div>';
     var nextSeen = false;
     var flow = blocks.length ? '<div class="flow">' + blocks.map(function(b){
       var st, cls = '';
@@ -653,7 +675,7 @@
     var pos = '<div class="box pos"><div class="top">' +
       (ni >= 0 ? '<span class="big num">' + (ni + 1) + '</span><span class="of num">/ ' + ws.length + '주</span><span class="msg">' + posMsg(blocks, now, ws) + '</span>'
                : '<span class="msg">이번 주는 ' + S.year + ' 커리큘럼 기간 밖이에요</span>') +
-      (mob ? '' : legend) + '</div>' + strip + (mob ? legend : '') + textBands(g, ws, months, ni) + flow + '</div>';
+      (mob ? '' : legend) + '</div>' + strip + (mob ? legend : '') + textBands(g, ws, ni) + flow + '</div>';
     /* 목록 */
     var exStart = {}, exEnd = {};
     blocks.forEach(function(b){ exStart[b.start] = b; exEnd[b.end] = b; });

@@ -113,8 +113,10 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.pos');
   ok(await txt(pg, '.pos .big') === '48' && /\/ 57주/.test(await txt(pg, '.pos')), '위치 상자 48 / 57주');
   ok(/2학기 기말고사 대비까지 1주 남았어요 · 11.4부터/.test(await txt(pg, '.pos .msg')), '다음 내신 대비까지 남은 주');
-  ok((await pg.$$('.strip button')).length === 57 && (await pg.$$('.strip button.now')).length === 1, '57주 띠 · 이번 주 칸 하나');
-  ok((await pg.$$('.strip button.fx')).length === 2 && (await pg.$$('.strip button.px')).length === 1, '앞으로 내신 2칸 · 지난 내신 1칸');
+  ok((await pg.$$('.mcal .wk')).length === 57 && (await pg.$$('.mcal .wk.now')).length === 1, '달력 57주 칸 · 이번 주 칸 하나');
+  ok((await pg.$$('.mcal .mrow')).length === 13 && await pg.$$eval('.mcal .mrow', rs => rs.every(r => r.querySelectorAll('.wk').length >= 4 && r.querySelectorAll('.wk').length <= 5)), '달마다 한 줄(13줄) · 한 줄에 4~5주');
+  ok(/10월/.test(await txt(pg, '.mrow.cur .ml')) && /이번 주/.test(await txt(pg, '.mrow.cur .wk.now')), '이번 주가 든 달 줄 표시');
+  ok((await pg.$$('.mcal .wk.fx')).length === 2 && (await pg.$$('.mcal .wk.px')).length === 1, '앞으로 내신 2칸 · 지난 내신 1칸');
   ok(/2학기 중간 9.2 – 9.2끝남/.test(await txt(pg, '.flow')) && /2학기 기말 11.4 – 11.11.*1주 뒤/.test(await txt(pg, '.flow')), '시험 흐름 꼬리표');
   ok(await pg.$('.yr.now[data-w="2026-10-28"] .ntag') && await pg.$('.yr.past[data-w="2026-10-21"]'), '이번 주 줄·지난 주 줄');
   ok(/2학기 기말고사 대비\s*11.4 – 11.11 · 2주/.test((await pg.$$eval('.exh', a => a.map(e => e.textContent))).join('|')) && await pg.$('.yr.ex.last[data-w="2026-11-11"]'), '내신 대비 묶음 머리 띠·마지막 줄');
@@ -159,8 +161,10 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   if (!(await pg.$('#gpills button.on[data-g="고1"]'))) await pg.click('#gpills button[data-g="고1"]');
   const rows = await pg.$$('.texts .trow');
   ok(rows.length === 2 && /가 · 독서/.test(await rows[0].textContent()), '고1 교재 띠 두 줄(가·나)');
-  ok((await rows[0].$$('.tc.on')).length === 20 + 19, '가 줄 칠한 칸 = 독서 01 20주 + 독서 02 19주');
-  ok(await pg.$$eval('.trow', rs => rs.every(r => r.querySelectorAll('.tc').length === document.querySelectorAll('.strip .cells button').length)), '띠 칸 수 = 57주 띠 칸 수(위아래 칸 맞춤)');
+  ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.tb'); return b.length === 2 && !b[0].classList.contains('e'); }).length) === 20 + 19, '달력 칸 위 줄(가) = 독서 01 20주 + 독서 02 19주');
+  ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.tb'); return b.length === 2 && !b[1].classList.contains('e'); }).length) === 16, '달력 칸 아래 줄(나) = 문학 02 16주');
+  ok(/독서 02/.test(await txt(pg, '.mcal .wk[data-jump="2026-07-01"] .tb')) && (await txt(pg, '.mcal .wk[data-jump="2026-07-08"] .tb')).trim() === '' && /독서 01/.test(await txt(pg, '.mcal .wk[data-jump="2026-01-07"]')), '교재 이름은 시작 주와 달 첫 칸에만');
+  ok(/위 줄 = 가/.test(await txt(pg, '.texts .th')), '위·아래 줄 안내');
   const chip = await txt(pg, '.tchip.cur');
   ok(/독서 02/.test(chip) && /7\.1 – 11\.4 · 19주/.test(chip) && /지금/.test(chip), '지금 쓰는 교재 꼬리표 — 독서 02 · 7.1 – 11.4 · 19주 · 지금');
   ok(await pg.$eval('.tchip.cur', e => e.title) === '내신 대비 주 포함', '메모는 마우스를 올리면');
