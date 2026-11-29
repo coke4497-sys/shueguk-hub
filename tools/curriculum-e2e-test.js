@@ -118,13 +118,15 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   ok(/10월/.test(await txt(pg, '.mrow.cur .ml')) && /이번 주/.test(await txt(pg, '.mrow.cur .wk.now')), '이번 주가 든 달 줄 표시');
   ok((await pg.$$('.mcal .wk.fx')).length === 2 && (await pg.$$('.mcal .wk.px')).length === 1, '앞으로 내신 2칸 · 지난 내신 1칸');
   ok(/2학기 중간 9.2 – 9.2끝남/.test(await txt(pg, '.flow')) && /2학기 기말 11.4 – 11.11.*1주 뒤/.test(await txt(pg, '.flow')), '시험 흐름 꼬리표');
-  ok(await pg.$('.yr.now[data-w="2026-10-28"] .ntag') && await pg.$('.yr.past[data-w="2026-10-21"]'), '이번 주 줄·지난 주 줄');
-  ok(/2학기 기말고사 대비\s*11.4 – 11.11 · 2주/.test((await pg.$$eval('.exh', a => a.map(e => e.textContent))).join('|')) && await pg.$('.yr.ex.last[data-w="2026-11-11"]'), '내신 대비 묶음 머리 띠·마지막 줄');
-  const top = await pg.$eval('#ylist', b => { const r = document.getElementById('w2026-10-28').getBoundingClientRect(), br = b.getBoundingClientRect(); return r.top - br.top; });
-  ok(top > 60 && top < 260, '처음 열면 이번 주가 목록 위쪽(' + Math.round(top) + 'px)');
-  ok(!(await pg.$('.yr.ed')) && !(await pg.$('.pen')) && !(await pg.$('.ahint')), '선생님은 고치기 없음');
+  ok(!(await pg.$('#ylist')) && !(await pg.$('.yr')), '주 목록 없음(달력만)');
+
+  await pg.click('.mcal .wk[data-jump="2026-10-28"]');
+  ok(!(await pg.$eval('#dlgBack', e => e.hidden)) && /10월 28일/.test(await txt(pg, '#dlgTitle')) && /이번 주/.test(await txt(pg, '#dlgSub')) && await pg.$('.dlg.vw .wv') && await pg.$eval('#dlgSave', e => e.hidden) && await txt(pg, '#dlgCancel') === '닫기', '칸을 누르면 그 주 크게 보기(선생님은 닫기만)');
+  await pg.click('#dlgCancel');
+
+  ok(!(await pg.$('.ahint')), '선생님은 고치기 없음');
   await pg.click('#gpills button[data-g="중2"]');
-  ok(await pg.$('.ch.cols3') && !/나 수업/.test(await txt(pg, '.ch')), '중2는 나 수업 열 없음');
+  ok(await pg.$$eval('.mcal .wk', ws => ws.every(w => w.querySelectorAll('.wp').length <= 1)), '중2는 나 수업 없음');
   await pg.click('#tabs button[data-t=books]'); await pg.waitForSelector('.bt');
   const sc = await pg.$$eval('.bt .sn', a => a.map(e => e.childNodes[0].textContent));
   ok(JSON.stringify(sc) === '["능곡고","화정고"]', '편제표 학교 순서: ' + sc);
@@ -146,8 +148,8 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   await pg.click('#mtog button[data-m="수업"]');
   ok((await pg.$$('.mc')).length === 3 && /가 수업/.test(await txt(pg, '.mc')), '수업 묶음(가·나·메모)');
   ok(await pg.evaluate(() => localStorage.getItem('cur_mmode')) === '수업', '마지막 보기 기억');
-  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.ycards');
-  ok(await pg.$('.yc.now') && (await pg.$$('.exm')).length >= 1, '주 카드·내신 묶음 띠');
+  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.mcal');
+  ok(await pg.$('.mcal .wk.now') && !(await pg.$('.ycards')), '휴대폰도 달력만');
   await pg.click('#tabs button[data-t=books]'); await pg.waitForSelector('#spills');
   await pg.click('#spills button[data-s="화정고"]');
   ok(/화정고/.test(await txt(pg, '.scard .st')) && (await pg.$$('.srow')).length === 6 && (await pg.$$('.scard .yh')).length === 3 && (await pg.$$('.srow.now')).length === 3, '학교 알약 → 학년 묶음 · 학기 여섯 줄 · 지금 학기 줄');
@@ -161,12 +163,12 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   if (!(await pg.$('#gpills button.on[data-g="고1"]'))) await pg.click('#gpills button[data-g="고1"]');
   const rows = await pg.$$('.texts .trow');
   ok(rows.length === 2 && /가 · 독서/.test(await rows[0].textContent()), '고1 교재 띠 두 줄(가·나)');
-  ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.tb'); return b.length === 2 && !b[0].classList.contains('e'); }).length) === 20 + 19 - 2, '달력 칸 위 줄(가) = 독서 01 20주 + 독서 02 19주 − 그 안의 내신 대비 2주');
-  ok(await pg.$$eval('.mcal .wk.fx, .mcal .wk.px', ws => ws.length === 3 && ws.every(w => [...w.querySelectorAll('.tb')].every(b => b.classList.contains('e')))), '내신 대비 주에는 교재 줄을 그리지 않음');
-  ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.tb'); return b.length === 2 && !b[1].classList.contains('e'); }).length) === 16 - 1, '달력 칸 아래 줄(나) = 문학 02 16주 − 그 안의 내신 대비 1주');
-  ok(/독서 02/.test(await txt(pg, '.mcal .wk[data-jump="2026-07-01"] .tb')) && (await txt(pg, '.mcal .wk[data-jump="2026-07-08"] .tb')).trim() === '' && /독서 01/.test(await txt(pg, '.mcal .wk[data-jump="2026-01-07"]')), '교재 이름은 시작 주와 달 첫 칸에만');
-  ok(/위 줄 = 가/.test(await txt(pg, '.texts .th')), '위·아래 줄 안내');
-  ok(await pg.$$eval('.mcal .wk .ttl span', ss => ss.length >= 2 && ss.every(x => /^[가나]/.test(x.textContent))) && !(await pg.$$eval('.mcal .wk.fx .ttl, .mcal .wk.px .ttl', ss => ss.some(x => /대비 \d+주차|마무리/.test(x.textContent)))), '달력 칸에 그 주 수업 제목(가·나) · 내신 대비 문구는 뺌');
+  ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.wp'); return b[0] && b[0].querySelector('.tb:not(.e)'); }).length) === 20 + 19 - 2, '가 알약 = 독서 01 20주 + 독서 02 19주 − 그 안의 내신 대비 2주');
+  ok(await pg.$$eval('.mcal .wk.fx, .mcal .wk.px', ws => ws.length === 3 && ws.every(w => !w.querySelector('.wp') && /대비/.test(w.querySelector('.xt').textContent))), '내신 대비 주는 대비 꼬리표만(교재·수업 내용 없음)');
+  ok(await pg.$$eval('.mcal .wk', ws => ws.filter(w => { const b = w.querySelectorAll('.wp'); return b.length === 2 && b[1].querySelector('.tb:not(.e)'); }).length) === 16 - 1, '나 알약 = 문학 02 16주 − 그 안의 내신 대비 1주');
+  ok(/독서 02/.test(await txt(pg, '.mcal .wk[data-jump="2026-07-01"] .tb')) && /독서 02/.test(await txt(pg, '.mcal .wk[data-jump="2026-07-08"] .tb')), '교재 알약은 칸마다 이름');
+  ok(/교재 알약 아래/.test(await txt(pg, '.texts .th')), '알약 안내');
+  ok(await pg.$$eval('.mcal .wk .wp .wl', ss => ss.length >= 2) && await pg.$$eval('.mcal .wk', ws => ws.some(w => { const p = w.querySelector('.wp'); return p && p.querySelector('.wl') && p.firstElementChild.classList.contains('tb'); })), '칸 안 교재 알약 아래에 수업 내용');
   const chip = await txt(pg, '.tchip.cur');
   ok(/독서 02/.test(chip) && /7\.1 – 11\.4 · 19주/.test(chip) && /지금/.test(chip), '지금 쓰는 교재 꼬리표 — 독서 02 · 7.1 – 11.4 · 19주 · 지금');
   ok(await pg.$eval('.tchip.cur', e => e.title) === '내신 대비 주 포함', '메모는 마우스를 올리면');
@@ -204,9 +206,9 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
 
   console.log('[원장님 계정]');
   T = await run('admin'); pg = T.pg;
-  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.yr.ed');
-  ok(await pg.$('.ahint') && await pg.$('.yr .pen'), '원장님 안내·연필');
-  await pg.click('.yr[data-w="2026-11-18"]');
+  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.mcal');
+  ok(await pg.$('.ahint'), '원장님 안내');
+  await pg.click('.mcal .wk[data-jump="2026-11-18"]'); ok(await txt(pg, '#dlgSave') === '고치기', '보기 창에 [고치기]'); await pg.click('#dlgSave');
   ok(!(await pg.$eval('#dlgBack', e => e.hidden)) && /11월 18일 \(수\) 수업 고치기/.test(await txt(pg, '#dlgTitle')) && /고1 · 51주차/.test(await txt(pg, '#dlgSub')), '고치기 창 머리');
   ok((await pg.$$('#xp button')).length === 5 && await txt(pg, '#xp button.on') === '없음', '내신 대비 주 알약 다섯(지금 없음)');
   await pg.click('#xp button[data-x="2학기 기말"]');
@@ -217,7 +219,7 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   await pg.click('#dlgSave'); await pg.waitForTimeout(200);
   const c = T.calls.find(x => x[0] === 'set');
   ok(c && c[1].p_week === '2026-11-18' && c[1].p_grade === '고1' && c[1].p_exam === '2학기 기말' && /교과서 본문/.test(c[1].p_ga), 'curriculum_set 본문(p_exam 포함)');
-  ok(await pg.$eval('#dlgBack', e => e.hidden) && await pg.$('.yr.ex[data-w="2026-11-18"]') && /11.4 – 11.18 · 3주/.test((await pg.$$eval('.exh', a => a.map(e => e.textContent))).join('|')), '저장 뒤 내신 묶음이 3주로');
+  ok(await pg.$eval('#dlgBack', e => e.hidden) && await pg.$('.mcal .wk.fx[data-jump="2026-11-18"]'), '저장 뒤 11.18도 내신 대비 칸');
   await pg.click('#tabs button[data-t=books]'); await pg.waitForSelector('.bt .ed');
   await pg.click('.bt .ed[data-s="화정고"][data-t="2-2"]');
   await pg.fill('#f_publisher', '비상(이관규) 개정'); await pg.click('#dlgSave'); await pg.waitForTimeout(200);
@@ -233,15 +235,15 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
 
   console.log('[저장 실패 · exam 열 없는 DB]');
   T = await run('admin', { failSave: true }); pg = T.pg;
-  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.yr.ed');
-  await pg.click('.yr[data-w="2026-11-25"]'); await pg.fill('#f_ga', 'x'); await pg.click('#dlgSave'); await pg.waitForTimeout(200);
+  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.mcal');
+  await pg.click('.mcal .wk[data-jump="2026-11-25"]'); await pg.click('#dlgSave'); await pg.fill('#f_ga', 'x'); await pg.click('#dlgSave'); await pg.waitForTimeout(200);
   ok(!(await pg.$eval('#dlgBack', e => e.hidden)) && /저장하지 못했습니다/.test(await txt(pg, '#dlgErr')) && await txt(pg, '#dlgSave') === '저장', '실패하면 창은 그대로·오류 표시');
   await T.close();
   T = await run('admin', { noExam: true }); pg = T.pg;
   ok((await pg.$$('.cmp .xt')).length === 0, 'exam 열이 없으면 글로 짐작 — 이번 주 글에는 고사 대비가 없어 꼬리표 없음');
-  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.yr.ed');
-  ok(await pg.$('.yr.ex[data-w="2026-11-04"]') && await pg.$('.yr.ex[data-w="2026-09-02"]'), '‘기말고사 대비’ 글로 내신 묶음');
-  await pg.click('.yr[data-w="2026-11-25"]');
+  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.mcal');
+  ok(await pg.$('.mcal .wk.fx[data-jump="2026-11-04"]') && await pg.$('.mcal .wk.px[data-jump="2026-09-02"]'), '‘기말고사 대비’ 글로 내신 대비 칸');
+  await pg.click('.mcal .wk[data-jump="2026-11-25"]'); await pg.click('#dlgSave');
   ok(!(await pg.$('#xp')), 'exam 열이 없으면 내신 대비 알약 숨김');
   await pg.fill('#f_ga', 'y'); await pg.click('#dlgSave'); await pg.waitForTimeout(200);
   ok(!('p_exam' in T.calls.find(x => x[0] === 'set')[1]), 'p_exam 없이 저장');
