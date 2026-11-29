@@ -88,7 +88,6 @@
   .blk .n{font-family:"Do Hyeon",sans-serif;font-size:.9rem;white-space:nowrap;}
   .blk .s{color:var(--cap);font-size:.7rem;}
   .blk.over .n{color:var(--lateInk);}
-  .blk.tgt{outline:2px dashed var(--lavInk);}
   .chips{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px;}
   .chip{border:0;background:rgba(255,255,255,.78);border-radius:4px;padding:0 5px;font-size:.74rem;cursor:pointer;color:var(--ink);}
   .chip.sel{background:#5A4A6A;color:#fff;}
@@ -114,8 +113,31 @@
   .blk .seat{margin-left:4px;vertical-align:1px;}
   .wk-mini.tbd{background:transparent;border:1px dashed #B9C6C0;cursor:default;}
   .wk-mini.tbd b,.wk-mini.tbd small{color:var(--cap);}
-  .bar{position:sticky;top:0;z-index:5;background:#5A4A6A;color:#fff;border-radius:12px;padding:9px 14px;margin-bottom:10px;font-size:.9rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
-  .bar button{border:0;border-radius:8px;padding:4px 10px;background:#fff;color:#5A4A6A;cursor:pointer;}
+  /* 학생 이동 — 슈국 스케쥴 timetable.html 과 같은 이동 바·창(2026-11-29 원장님 "완전히 동일하게 — 어차피 거기로 합칠 것") */
+  .movebar{display:none;position:sticky;top:0;z-index:30;background:var(--accent);color:#fff;
+    border-radius:12px;padding:10px 14px;margin:8px 0;align-items:center;gap:10px;}
+  .movebar.on{display:flex;}
+  .movebar b{font-family:"Gowun Batang",serif;}
+  .movebar .sp{flex:1;}
+  .movebar button{font:inherit;font-size:.85rem;background:rgba(255,255,255,.16);color:#fff;
+    border:1px solid rgba(255,255,255,.45);border-radius:9px;padding:5px 12px;cursor:pointer;}
+  body.moving .blk.tgt{outline:2px dashed #628C83;outline-offset:1px;cursor:pointer;}
+  body.moving .blk.tgt:hover{outline-style:solid;background-image:linear-gradient(rgba(98,140,131,.12),rgba(98,140,131,.12));}
+  body.moving .blk .chip{pointer-events:none;}
+  body.moving .blk .chip.sel{pointer-events:auto;}
+  .modal-bg{position:fixed;inset:0;background:rgba(42,51,47,.45);display:none;z-index:50;align-items:center;justify-content:center;padding:16px;}
+  .modal-bg.on{display:flex;}
+  .modal{background:#fff;border-radius:16px;max-width:430px;width:100%;padding:20px;max-height:82vh;overflow:auto;}
+  .modal h3{font-family:"Gowun Batang",serif;color:var(--accent);margin:0 0 4px;font-size:1.05rem;}
+  .modal .mdesc{font-size:.85rem;color:#65726B;margin:0 0 10px;}
+  .modal textarea{width:100%;font:inherit;font-size:.92rem;border:1.5px solid #D7E3DD;border-radius:10px;padding:8px 10px;margin-top:6px;min-height:54px;resize:vertical;}
+  .modal .mbtns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+  .modal .mbtns button{flex:1 1 auto;min-width:96px;white-space:nowrap;font:inherit;font-size:.95rem;border-radius:10px;padding:10px 12px;cursor:pointer;border:1px solid #D7E3DD;background:#fff;color:var(--ink);}
+  .modal .mbtns .primary{background:#628C83;border-color:#628C83;color:#fff;}
+  .modal .subnote{font-size:.76rem;color:#65726B;margin-top:8px;}
+  .pick-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:46vh;overflow:auto;}
+  .pick-list button{font:inherit;font-size:.84rem;background:#fff;border:1px solid #D7E3DD;border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left;}
+  .pick-list button .seat{margin-left:6px;}
   .empty-note{color:var(--cap);font-size:.86rem;padding:6px 0;}
   /* 보기 탭 — 슈국 스케쥴 [오늘][주차별][전체] */
   .vtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;}
@@ -155,11 +177,16 @@
       <div class="memo" id="memo"></div>
       <div class="legend"><span><i style="background:#FBE1C2"></i>입학예정(입학 테스트 전) — 인원에는 넣어 셉니다</span><span><i style="background:#fff;outline:1px solid #ccc"></i>재원생·신입</span><span>(이름) = 퇴원 예정</span><span><span class="seat ok">여석 n</span> 정원까지 남은 자리(정원 9명 · 이수경T 반 15명)</span><span><span class="seat full">마감</span> 정원이 찼음 — 카드 색도 조금 진하게</span></div>
     </div>
-    <div id="selbar"></div>
+    <div class="movebar" id="movebar">
+      <span>이동 중 — <b id="mv-name"></b> <span id="mv-from" style="font-size:.82rem;opacity:.85;"></span></span>
+      <span class="sp"></span>
+      <button type="button" id="mv-cancel">취소</button>
+    </div>
     <div class="sheet" id="sheet"></div>
   </div>
 </main>
 <div id="toast"></div>
+<div class="modal-bg" id="modal"><div class="modal" id="modal-box"></div></div>
 <script>
 (function(){
   'use strict';
@@ -203,12 +230,12 @@
   function endMins(c){ var s = mins(c.start), e = mins(c.end); if (!c.end) return s + 90; if (e <= s) e += 12 * 60; return e; }
   function hm(m){ var h = Math.floor(m / 60), mm = m % 60; var hh = h > 12 ? h - 12 : h; return hh + ':' + (mm < 10 ? '0' : '') + mm; }
   function tname(t){ return (FULL[t] || t) + 'T'; }
-  // 본원 고3 반 표시 이름(2026-11-29 원장님 "고3 확인(정규 독서), 고3 진도(정규 문학)") — 저장된 이름은 그대로, 마우스를 올리면 원래 이름
+  // 본원 고3 반 표시 이름(2026-11-29 원장님 "고3 확인(정규 독서), 고3 진도(정규 문학)" → 반명 규정 "고3 화정A(정규 문학)") — 저장된 이름은 그대로, 마우스를 올리면 원래 이름
   function showName(c){
     if (c.center === '본원' && c.grade === '고3'){
       if (c.part === '독서') return '고3 확인(정규 독서)';
-      // 문학 반은 원래 이름의 학교를 뒤에(같은 날 원장님 "문학반 이름 뒤에 학교 이름은 남겨주세요") — '고3 화수A(창비 화언)' → '… 화수A'
-      if (c.part === '문학'){ var m = String(c.name || '').match(/^고3\s*([^\s(]+)\s*\(/); return '고3 진도(정규 문학)' + (m && m[1] !== '문학' ? ' ' + m[1] : ''); }
+      // 문학 반 = '고3 학교반(정규 문학)' — '고3 화수A(창비 화언)' → '고3 화수A(정규 문학)', 학교가 없는 반은 '고3 진도(정규 문학)'
+      if (c.part === '문학'){ var m = String(c.name || '').match(/^고3\s*([^\s(]+)\s*\(/); return m && m[1] !== '문학' ? '고3 ' + m[1] + '(정규 문학)' : '고3 진도(정규 문학)'; }
     }
     return c.name || '';
   }
@@ -307,8 +334,9 @@
       }).join('') : '찾는 학생이 없습니다.';
     } else $('res').innerHTML = '';
     var selRow = SEL && ROWS.filter(function(r){ return r.student === SEL; })[0];
-    $('selbar').innerHTML = selRow ? '<div class="bar"><b>' + esc(SEL) + '</b> 선택 — 옮길 반을 누르세요(가·문학 자리는 가·문학·수업 반으로, 나·독서 자리는 나·독서 반으로). 점선 카드가 옮길 수 있는 반이에요. 다른 요일 반으로 옮기려면 날짜·요일을 바꿔 주세요. <button type="button" id="selx">취소</button></div>' : '';
-    if (selRow) $('selx').onclick = function(){ SEL = ''; render(); };
+    document.body.classList.toggle('moving', !!selRow);
+    $('movebar').classList.toggle('on', !!selRow);
+    if (selRow){ $('mv-name').textContent = SEL; $('mv-from').textContent = (MV && MV.fromLabel ? MV.fromLabel + ' 에서' : ''); }
     var cls = CLS.filter(visible);
     var days = DAYS.filter(function(d){ return d !== '월' && d !== '화' || cls.some(function(c){ return c.day === d; }); });
     if (ZDAY && days.indexOf(ZDAY) < 0) ZDAY = '';
@@ -443,28 +471,70 @@
       L.mine.forEach(function(x){
         var r1 = Math.round((mins(x.start) - lo) / 30) + 2, r2 = Math.round((endMins(x) - lo) / 30) + 2;
         var k = count(ctx, x.id);
-        var tgt = ctx.selRow && ((GA[x.part] && ctx.selRow.ga !== x.id) || (!GA[x.part] && ctx.selRow.na !== x.id));
+        var tgt = ctx.selRow && MV && x.id !== MV.fromId;   // 슈국 스케쥴처럼 처음 반만 빼고 모든 반이 옮길 자리
         var w = 100 / L.n;
         g += '<div class="blk ' + colorOf(x) + (k.n > capOf(ctx, x) ? ' over' : '') + (k.n >= capOf(ctx, x) ? ' full' : '') + (ctx.hits[x.id] ? ' hit' : '') + (tgt ? ' tgt' : '') + '" data-span="' + (r2 - r1) + '" data-cls="' + esc(x.id) + '" title="' + esc(tipOf(x)) + '" style="grid-row:' + r1 + '/' + r2 + ';grid-column:' + (i + 2) + ';width:calc(' + w + '% - 4px);margin-left:calc(' + (w * x._lane) + '% + 2px)">' +
           '<div class="h"><b>' + esc(showName(x)) + '</b><span class="n">' + k.n + (k.gone ? '<small>(−' + k.gone + ')</small>' : '') + '명</span></div>' +
           '<div class="s">' + esc(x.start + '~' + (x.end || '')) + ' · ' + esc(x.part) + seatHtml(ctx, x, k.n) + '</div>' +
           '<div class="chips">' + k.ms.map(function(rw){
-            return '<button type="button" class="chip' + (rw.student === SEL ? ' sel' : '') + (ctx.lv[rw.student] ? ' lv' : '') + (ctx.pd[rw.student] ? ' pd' : '') + '" data-stu="' + esc(rw.student) + '" title="' + esc([rw.school, ctx.pd[rw.student] ? '입학예정 · ' + ctx.pd[rw.student] : '', ctx.nt[rw.student]].filter(Boolean).join(' · ')) + '">' + esc(ctx.lv[rw.student] ? '(' + rw.student + ')' : rw.student) + '</button>';
+            return '<button type="button" class="chip' + (rw.student === SEL ? ' sel' : '') + (ctx.lv[rw.student] ? ' lv' : '') + (ctx.pd[rw.student] ? ' pd' : '') + '" data-stu="' + esc(rw.student) + '" data-cid="' + esc(x.id) + '" title="' + esc([rw.school, ctx.pd[rw.student] ? '입학예정 · ' + ctx.pd[rw.student] : '', ctx.nt[rw.student]].filter(Boolean).join(' · ')) + '">' + esc(ctx.lv[rw.student] ? '(' + rw.student + ')' : rw.student) + '</button>';
           }).join('') + '</div></div>';
       });
     });
     return g + '</div>';
   }
 
+  /* ── 학생 이동 — timetable.html onBlockClick·openMovePicker·openMoveModal·submitMove 와 같은 흐름 ──
+   * 이름을 누르면 이동 바 + 같은 종류 반 고르기 창 → 반을 고르거나(창) 시간표에서 반을 직접 누르면 확인 창 → [이동] */
+  var MV = null;
+  function byIdC(id){ return CLS.filter(function(x){ return x.id === id; })[0]; }
+  function labelOf(c){ return showName(c) + ' (' + c.day + c.start + ' ' + tname(c.teacher) + ')'; }
+  function slotOf(c){ return GA[c.part] ? 'ga' : 'na'; }
+  function kindKey(c){ return (c.grade || '') + '|' + slotOf(c); }   // 같은 종류 = 같은 학년·같은 자리(가·문학·수업 / 나·독서)
+  function openModal(html){ $('modal-box').innerHTML = html; $('modal').classList.add('on'); }
+  function closeModal(){ $('modal').classList.remove('on'); }
+  function startMove(nm, cid){
+    var c = byIdC(cid); if (!c) return;
+    SEL = nm; MV = { name: nm, fromId: cid, fromLabel: labelOf(c) };
+    render(); openMovePicker(c);
+  }
+  function cancelMove(){ SEL = ''; MV = null; closeModal(); render(); }
+  function openMovePicker(fromC){
+    var lv = leave(), mem = members(), cap = (CFG && CFG.cap) || 15, ctx = { lv: lv, mem: mem, pd: pend(), cap: cap };
+    var k = kindKey(fromC);
+    var cands = CLS.filter(function(x){ return x.id !== fromC.id && kindKey(x) === k; })
+      .sort(function(a, b){ return DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || mins(a.start) - mins(b.start) || cenIdx(a.center) - cenIdx(b.center); });
+    openModal(
+      '<h3>학생 이동 — ' + esc(MV.name) + '</h3>' +
+      '<p class="mdesc">' + esc(MV.fromLabel) + ' 에서 이동. 같은 종류(<b>' + esc((fromC.grade || '') + ' ' + (slotOf(fromC) === 'ga' ? '가·문학·수업' : '나·독서')) + '</b>) 반:</p>' +
+      (cands.length ? '<div class="pick-list">' + cands.map(function(x){
+        var n = count(ctx, x.id).n;
+        return '<button type="button" data-mv-to="' + esc(x.id) + '"><b>' + esc(showName(x)) + '</b> · ' + esc(x.day + x.start + '~' + (x.end || '')) + ' · ' + esc(tname(x.teacher)) + ' (' + esc(x.center) + ') · ' + n + '명' + seatHtml(ctx, x, n) + '</button>';
+      }).join('') + '</div>' : '<p class="subnote">같은 종류의 다른 반이 없어요.</p>') +
+      '<p class="subnote">다른 종류의 반으로 옮기려면 아래 버튼으로 창을 닫고, 시간표에서 옮길 반을 직접 누르세요.</p>' +
+      '<div class="mbtns"><button type="button" data-mv-x>이동 취소</button><button type="button" data-mv-close>시간표에서 직접 선택</button></div>');
+  }
+  function openMoveModal(target){
+    if (!MV) return;
+    var from = byIdC(MV.fromId), r = ROWS.filter(function(x){ return x.student === MV.name; })[0];
+    var key = slotOf(target), other = from && slotOf(from) !== key;
+    openModal(
+      '<h3>학생 이동 (계획)</h3>' +
+      '<p class="mdesc"><b>' + esc(MV.name) + '</b><br>' + esc(MV.fromLabel) + '<br>→ ' + esc(labelOf(target)) + '</p>' +
+      '<p class="mdesc">2027 계획 안에서 반이 바뀝니다. 실제 시간표·출석·학생 페이지는 그대로예요.' +
+      (other ? '<br><b>종류가 다른 반이라 이 학생의 ' + (key === 'ga' ? '가·문학·수업' : '나·독서') + ' 자리(' + esc(r && r[key] && byIdC(r[key]) ? labelOf(byIdC(r[key])) : '없음') + ')가 바뀝니다.</b>' : '') + '</p>' +
+      '<div class="mbtns"><button type="button" data-mv-close>취소</button><button type="button" class="primary" data-mv-go="' + esc(target.id) + '">이동</button></div>');
+  }
   function moveTo(cid){
-    var r = ROWS.filter(function(x){ return x.student === SEL; })[0], c = CLS.filter(function(x){ return x.id === cid; })[0];
+    var r = ROWS.filter(function(x){ return x.student === SEL; })[0], c = byIdC(cid);
+    closeModal();
     if (!r || !c) return;
-    var key = GA[c.part] ? 'ga' : 'na';
-    if (r[key] === cid){ SEL = ''; render(); return; }
+    var key = slotOf(c);
+    if (r[key] === cid){ cancelMove(); return; }
     var body = {}; body[key] = cid; body.author = ME || '원장님'; body.updated_at = new Date().toISOString();
     api('/tt_plan_students?id=eq.' + r.id, { method: 'PATCH', body: JSON.stringify(body), prefer: 'return=representation' }).then(function(d){
       if (!d || !d.length) throw new Error('저장된 줄이 없습니다');
-      r[key] = cid; toast(SEL + ' → ' + tname(c.teacher) + ' ' + c.part + ' ' + c.day + ' ' + c.start + '로 옮겼습니다'); SEL = ''; drawFilters(); render();
+      r[key] = cid; toast(SEL + ' 이동 완료 → ' + labelOf(c)); SEL = ''; MV = null; drawFilters(); render();
     }).catch(function(e){ toast('저장하지 못했습니다 — ' + e.message); });
   }
 
@@ -478,8 +548,14 @@
   }
 
   document.addEventListener('click', function(ev){
-    var s = ev.target.closest('[data-stu]'); if (s){ ev.stopPropagation(); var nm = s.getAttribute('data-stu'); SEL = SEL === nm ? '' : nm; render(); return; }
-    var c = ev.target.closest('[data-cls]'); if (c){ if (SEL) moveTo(c.getAttribute('data-cls')); return; }
+    if (ev.target.closest('[data-mv-x]')){ cancelMove(); return; }
+    if (ev.target.closest('[data-mv-close]')){ closeModal(); return; }
+    var mt = ev.target.closest('[data-mv-to]'); if (mt){ var tc = byIdC(mt.getAttribute('data-mv-to')); if (tc) openMoveModal(tc); return; }
+    var mg = ev.target.closest('[data-mv-go]'); if (mg){ moveTo(mg.getAttribute('data-mv-go')); return; }
+    if (ev.target.id === 'modal'){ closeModal(); return; }
+    if (ev.target.id === 'mv-cancel'){ cancelMove(); return; }
+    var s = ev.target.closest('[data-stu]'); if (s){ ev.stopPropagation(); var nm = s.getAttribute('data-stu'); if (SEL === nm) cancelMove(); else if (!SEL) startMove(nm, s.getAttribute('data-cid')); return; }
+    var c = ev.target.closest('[data-cls]'); if (c){ if (SEL && MV && c.getAttribute('data-cls') !== MV.fromId){ var tg = byIdC(c.getAttribute('data-cls')); if (tg) openMoveModal(tg); } return; }
     var vt = ev.target.closest('[data-mode]'); if (vt){ MODE = vt.getAttribute('data-mode'); render(); return; }
     var g = ev.target.closest('[data-go]'); if (g){
       var gd = g.getAttribute('data-go');
@@ -500,7 +576,7 @@
   $('copy').onclick = copyTable;
   $('reload').onclick = function(){ load(); };
   document.addEventListener('change', function(ev){ if (ev.target.id === 'dpick' && ev.target.value){ DATE = ev.target.value < START ? START : ev.target.value; render(); } });
-  document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && SEL){ SEL = ''; render(); } });
+  document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape'){ if ($('modal').classList.contains('on')) closeModal(); else if (SEL) cancelMove(); } });
 
   TeacherAuth.ready.then(function(ctx){
     var p = ctx.profile;
