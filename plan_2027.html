@@ -203,6 +203,15 @@
   function endMins(c){ var s = mins(c.start), e = mins(c.end); if (!c.end) return s + 90; if (e <= s) e += 12 * 60; return e; }
   function hm(m){ var h = Math.floor(m / 60), mm = m % 60; var hh = h > 12 ? h - 12 : h; return hh + ':' + (mm < 10 ? '0' : '') + mm; }
   function tname(t){ return (FULL[t] || t) + 'T'; }
+  // 본원 고3 반 표시 이름(2026-11-29 원장님 "고3 확인(정규 독서), 고3 진도(정규 문학)") — 저장된 이름은 그대로, 마우스를 올리면 원래 이름
+  function showName(c){
+    if (c.center === '본원' && c.grade === '고3'){
+      if (c.part === '독서') return '고3 확인(정규 독서)';
+      if (c.part === '문학') return '고3 진도(정규 문학)';
+    }
+    return c.name || '';
+  }
+  function tipOf(c){ return [showName(c) !== c.name ? c.name : '', c.from || ''].filter(Boolean).join(' · '); }
   function colorOf(c){
     var n = String(c.name || '');
     var base = /^고1/.test(n) ? 'c-g1' : /^고2/.test(n) ? 'c-g2' : /^고3/.test(n) ? 'c-g3' : /정리정독/.test(n) ? 'c-mid' : 'c-etc';
@@ -382,8 +391,8 @@
       });
       function miniHtml(c, d){ var hh = '';
         var k = count(ctx, c.id);
-        hh += '<button type="button" class="wk-mini ' + colorOf(c) + (k.n >= capOf(ctx, c) ? ' full' : '') + (ctx.hits[c.id] ? ' hit' : '') + '" ' + DK + '="' + esc(d) + '" title="' + esc(c.from || '') + '">' +
-          '<b>' + seatHtml(ctx, c, k.n) + '<span class="tt">' + esc(tname(c.teacher)) + '</span> ' + esc(c.name) + '</b>' +
+        hh += '<button type="button" class="wk-mini ' + colorOf(c) + (k.n >= capOf(ctx, c) ? ' full' : '') + (ctx.hits[c.id] ? ' hit' : '') + '" ' + DK + '="' + esc(d) + '" title="' + esc(tipOf(c)) + '">' +
+          '<b>' + seatHtml(ctx, c, k.n) + '<span class="tt">' + esc(tname(c.teacher)) + '</span> ' + esc(showName(c)) + '</b>' +
           '<small>' + esc(c.start + '~' + (c.end || '')) + ' · ' + esc(c.part) + ' · ' + k.n + '명' + (k.gone ? ' (−' + k.gone + ')' : '') + '</small>' + (k.pd ? '<small class="pdn">입학예정 ' + k.pd + '명 포함</small>' : '') + '</button>';
         return hh; }
       var n = list.length;
@@ -435,8 +444,8 @@
         var k = count(ctx, x.id);
         var tgt = ctx.selRow && ((GA[x.part] && ctx.selRow.ga !== x.id) || (!GA[x.part] && ctx.selRow.na !== x.id));
         var w = 100 / L.n;
-        g += '<div class="blk ' + colorOf(x) + (k.n > capOf(ctx, x) ? ' over' : '') + (k.n >= capOf(ctx, x) ? ' full' : '') + (ctx.hits[x.id] ? ' hit' : '') + (tgt ? ' tgt' : '') + '" data-span="' + (r2 - r1) + '" data-cls="' + esc(x.id) + '" title="' + esc(x.from || '') + '" style="grid-row:' + r1 + '/' + r2 + ';grid-column:' + (i + 2) + ';width:calc(' + w + '% - 4px);margin-left:calc(' + (w * x._lane) + '% + 2px)">' +
-          '<div class="h"><b>' + esc(x.name) + '</b><span class="n">' + k.n + (k.gone ? '<small>(−' + k.gone + ')</small>' : '') + '명</span></div>' +
+        g += '<div class="blk ' + colorOf(x) + (k.n > capOf(ctx, x) ? ' over' : '') + (k.n >= capOf(ctx, x) ? ' full' : '') + (ctx.hits[x.id] ? ' hit' : '') + (tgt ? ' tgt' : '') + '" data-span="' + (r2 - r1) + '" data-cls="' + esc(x.id) + '" title="' + esc(tipOf(x)) + '" style="grid-row:' + r1 + '/' + r2 + ';grid-column:' + (i + 2) + ';width:calc(' + w + '% - 4px);margin-left:calc(' + (w * x._lane) + '% + 2px)">' +
+          '<div class="h"><b>' + esc(showName(x)) + '</b><span class="n">' + k.n + (k.gone ? '<small>(−' + k.gone + ')</small>' : '') + '명</span></div>' +
           '<div class="s">' + esc(x.start + '~' + (x.end || '')) + ' · ' + esc(x.part) + seatHtml(ctx, x, k.n) + '</div>' +
           '<div class="chips">' + k.ms.map(function(rw){
             return '<button type="button" class="chip' + (rw.student === SEL ? ' sel' : '') + (ctx.lv[rw.student] ? ' lv' : '') + (ctx.pd[rw.student] ? ' pd' : '') + '" data-stu="' + esc(rw.student) + '" title="' + esc([rw.school, ctx.pd[rw.student] ? '입학예정 · ' + ctx.pd[rw.student] : '', ctx.nt[rw.student]].filter(Boolean).join(' · ')) + '">' + esc(ctx.lv[rw.student] ? '(' + rw.student + ')' : rw.student) + '</button>';
@@ -462,7 +471,7 @@
     var lv = leave(), mem = members(), out = [['센터','선생님','구분','요일','시간','반','인원','학생'].join('\t')];
     CLS.slice().sort(function(a, b){ return cenIdx(a.center) - cenIdx(b.center) || tIdx(a.center, a.teacher) - tIdx(b.center, b.teacher) || DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || mins(a.start) - mins(b.start); }).forEach(function(x){
       var ms = (mem[x.id] || []).map(function(r){ return lv[r.student] ? '(' + r.student + ')' : r.student; });
-      out.push([x.center, tname(x.teacher), x.part, x.day, x.start + '~' + (x.end || ''), x.name, ms.filter(function(s){ return s[0] !== '('; }).length, ms.join(' ')].join('\t'));
+      out.push([x.center, tname(x.teacher), x.part, x.day, x.start + '~' + (x.end || ''), showName(x), ms.filter(function(s){ return s[0] !== '('; }).length, ms.join(' ')].join('\t'));
     });
     navigator.clipboard.writeText(out.join('\n')).then(function(){ toast('표를 복사했습니다 — 구글 시트에 붙여 넣으세요'); }, function(){ toast('복사하지 못했습니다'); });
   }
