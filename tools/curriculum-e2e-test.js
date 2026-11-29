@@ -29,6 +29,13 @@ const BOOKS = [
   { year: 2026, level: '고등', school: '능곡고', ord: 1, term: '', subject: '', publisher: '', note: '학교 메모' },
   { year: 2026, level: '중등', school: '화정중', ord: 1, term: '3학년', subject: '국어', publisher: '천재(박영목)', note: '2015개정' }
 ];
+const TX = (id, grade, part, title, start_week, end_week, note = '') => ({ id, year: 2026, grade, part, title, start_week, end_week, note, updated_by_name: '글에서 짐작' });
+const TEXTS = [
+  TX(1, '고1', '가', '독서 01', '2025-12-24', '2026-05-06'),
+  TX(2, '고1', '가', '독서 02', '2026-07-01', '2026-11-04', '내신 대비 주 포함'),
+  TX(3, '고1', '나', '문학 02', '2026-07-01', '2026-10-14'),
+  TX(4, '고2', '가', '독서 02', '2026-03-04', '2026-10-14')
+];
 async function run(role, opt = {}){
   const server = http.createServer((req, res) => {
     const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
@@ -45,6 +52,7 @@ async function run(role, opt = {}){
   let weeks = JSON.parse(JSON.stringify(WEEKS));
   if (opt.noExam) weeks = weeks.map(r => { const o = Object.assign({}, r); delete o.exam; return o; });
   const books = JSON.parse(JSON.stringify(BOOKS));
+  let texts = JSON.parse(JSON.stringify(TEXTS)), nextId = 10;
   await ctx.route('**/*', async route => {
     const req = route.request(), url = req.url();
     const json = (obj, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(obj) });
@@ -55,6 +63,13 @@ async function run(role, opt = {}){
     if (p.startsWith('/rest/v1/teacher_accounts')) return json([{ user_id: '11111111-1111-1111-1111-111111111111', login_id: role === 'admin' ? 'admin' : 'eunji', display_name: role === 'admin' ? '이수경' : '이은지', role, active: true }]);
     if (p.startsWith('/rest/v1/curriculum_weeks')) return json(weeks);
     if (p.startsWith('/rest/v1/curriculum_books')) return json(books);
+    if (p.startsWith('/rest/v1/curriculum_texts')) return opt.noText ? json({ code: 'PGRST205', message: 'Could not find the table' }, 404) : json(texts);
+    if (p.startsWith('/rest/v1/rpc/curriculum_text_set')){
+      const b = JSON.parse(req.postData()); calls.push(['text', b]);
+      if (b.p_del){ const r = texts.find(t => t.id === b.p_id); texts = texts.filter(t => t.id !== b.p_id); return json(r); }
+      const r = { id: b.p_id || nextId++, year: b.p_year, grade: b.p_grade, part: b.p_part, title: b.p_title.trim(), start_week: b.p_start, end_week: b.p_end, note: b.p_note, updated_by_name: '이수경' };
+      texts = texts.filter(t => t.id !== r.id).concat([r]); return json(r);
+    }
     if (p.startsWith('/rest/v1/rpc/curriculum_set')){
       const b = JSON.parse(req.postData()); calls.push(['set', b]);
       if (opt.failSave) return json({ message: 'boom' }, 500);
@@ -132,6 +147,49 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   ok(/화정고/.test(await txt(pg, '.scard .st')) && (await pg.$$('.srow')).length === 6, '학교 알약 → 학기 여섯 줄');
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '휴대폰 가로 넘침 없음');
   ok(T.perr() === 0, '페이지 오류 없음');
+  await T.close();
+
+  console.log('[교재 사용 주차]');
+  T = await run('teacher'); pg = T.pg;
+  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.texts');
+  if (!(await pg.$('#gpills button.on[data-g="고1"]'))) await pg.click('#gpills button[data-g="고1"]');
+  const rows = await pg.$$('.texts .trow');
+  ok(rows.length === 2 && /가 · 독서/.test(await rows[0].textContent()), '고1 교재 띠 두 줄(가·나)');
+  ok((await rows[0].$$('.tc.on')).length === 20 + 19, '가 줄 칠한 칸 = 독서 01 20주 + 독서 02 19주');
+  ok(await pg.$$eval('.trow', rs => rs.every(r => r.querySelectorAll('.tc').length === document.querySelectorAll('.strip .cells button').length)), '띠 칸 수 = 57주 띠 칸 수(위아래 칸 맞춤)');
+  const chip = await txt(pg, '.tchip.cur');
+  ok(/독서 02/.test(chip) && /7\.1 – 11\.4 · 19주/.test(chip) && /지금/.test(chip), '지금 쓰는 교재 꼬리표 — 독서 02 · 7.1 – 11.4 · 19주 · 지금');
+  ok(await pg.$eval('.tchip.cur', e => e.title) === '내신 대비 주 포함', '메모는 마우스를 올리면');
+  ok(!(await pg.$('#btnAddText')) && !(await pg.$('.tchip.ed')), '선생님은 고칠 수 없음');
+  if (process.env.SHOT) await (await pg.$('.pos')).screenshot({ path: path.join(process.env.SHOT, 'cur-texts.png') });
+  await pg.click('#gpills button[data-g="중2"]');
+  ok(!(await pg.$('.texts')), '교재 구간이 없는 학년은 띠 없음');
+  ok(T.perr() === 0, '페이지 오류 없음');
+  await T.close();
+  T = await run('admin'); pg = T.pg;
+  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.texts');
+  if (!(await pg.$('#gpills button.on[data-g="고1"]'))) await pg.click('#gpills button[data-g="고1"]');
+  await pg.click('#btnAddText');
+  ok(/교재 구간 추가/.test(await txt(pg, '#dlgTitle')) && (await pg.$$('#f_part option')).length === 3, '추가 창 — 수업 고르기(가·나·가·나)');
+  await pg.click('#dlgSave'); await pg.waitForTimeout(100);
+  ok(/교재 이름을 적어/.test(await txt(pg, '#dlgErr')), '이름이 비면 막음');
+  await pg.selectOption('#f_part', '나'); await pg.fill('#f_title', 'EBS 수능특강 문학');
+  await pg.selectOption('#f_start', '2026-11-11'); await pg.selectOption('#f_end', '2026-11-04');
+  await pg.click('#dlgSave'); await pg.waitForTimeout(100);
+  ok(/끝 주가 시작 주보다/.test(await txt(pg, '#dlgErr')) && !T.calls.some(x => x[0] === 'text'), '끝 주가 앞서면 막음(서버 안 부름)');
+  await pg.selectOption('#f_end', '2026-12-09'); await pg.click('#dlgSave'); await pg.waitForTimeout(200);
+  const tc = T.calls.find(x => x[0] === 'text');
+  ok(tc && tc[1].p_id === null && tc[1].p_grade === '고1' && tc[1].p_part === '나' && tc[1].p_start === '2026-11-11' && tc[1].p_end === '2026-12-09' && tc[1].p_del === false, 'curriculum_text_set 본문(새 줄)');
+  ok(/EBS 수능특강 문학/.test(await txt(pg, '.texts')), '저장 뒤 띠에 보임');
+  await pg.click('.tchip.ed[data-tx="3"]');
+  ok(/문학 02 고치기/.test(await txt(pg, '#dlgTitle')) && await pg.$('#f_del'), '꼬리표를 누르면 고치기 창(지우기 칸)');
+  await pg.check('#f_del'); await pg.click('#dlgSave'); await pg.waitForTimeout(200);
+  ok(T.calls.some(x => x[0] === 'text' && x[1].p_id === 3 && x[1].p_del === true) && !/문학 02/.test(await txt(pg, '.texts')), '지우기');
+  ok(T.perr() === 0, '페이지 오류 없음');
+  await T.close();
+  T = await run('teacher', { noText: true }); pg = T.pg;
+  await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.pos');
+  ok(!(await pg.$('.texts')) && T.perr() === 0, '표가 없는 DB(202611290001 전)면 띠만 숨김');
   await T.close();
 
   console.log('[원장님 계정]');
