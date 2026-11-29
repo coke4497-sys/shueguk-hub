@@ -1920,7 +1920,8 @@ function bookletDoc(teacher){
   bookletRun(d, teacher, function(){ return coverPage(d, teacher); });
   if(window.shuegukActivity) shuegukActivity(''+SFN+'', '중철 책자 인쇄', d.title, selCount()+(teacher?' · 교사용':''), false);
 }
-function bookletRun(d, teacher, mkCover){
+function bookletRun(d, teacher, mkCover, opt){
+  var C=!!(opt&&opt.collect);   // wkly shueguk 이 부를 때 — 표지·뒤표지·4의 배수·인쇄 없이 쪽 HTML 만 돌려준다
   var M=$('#bkm'), pages=[], content=[], body;
   M.innerHTML='';
   var newPage=function(){ var p=document.createElement('div'); p.className='bpage'; p.innerHTML='<div class="bbody"></div><div class="bno"></div>'; M.appendChild(p); pages.push(p); content.push(p); return p.firstChild; };
@@ -1937,15 +1938,16 @@ function bookletRun(d, teacher, mkCover){
       return waitImgs(el).then(function(){ if(over(body) && body.children.length > (content.length===start?fixed+1:1)){ el.remove(); body=newPage(); body.appendChild(el); } });
     }); }, Promise.resolve());
   };
-  waitFonts().then(function(){
-    var cv=mkCover(); M.appendChild(cv); pages.push(cv);
+  return waitFonts().then(function(){
+    if(!C){ var cv=mkCover(); M.appendChild(cv); pages.push(cv); }
     body=newPage(); body.insertAdjacentHTML('beforeend', d.head);
     return flow(d.blocks, body.children.length, 1);
   }).then(function(){
-    if(!teacher) return;
+    if(!teacher || (C && !d.keyBlocks.length)) return;
     body=newPage(); body.insertAdjacentHTML('beforeend', d.keyHead);
     return flow(d.keyBlocks, body.children.length, content.length);
   }).then(function(){
+    if(C){ var out=pages.map(function(p){return p.outerHTML}); M.innerHTML=''; return waitImgs(M).then(function(){ return out; }); }
     while((pages.length+1)%4) newPage();
     var bk=backPage(); M.appendChild(bk); pages.push(bk);
     pages.forEach(function(p,i){ var n=p.querySelector('.bno'); if(n) n.innerHTML=p.firstChild.children.length?'<span>이수경국어 · '+SFN+'</span><span class="fl">Shueguk<b>'+(i+1)+'</b></span>':''; });   // 바닥글(2026-11-25 원장님 — 워크북 지침: 왼쪽 '이수경국어 · …', 오른쪽 'Shueguk 쪽 번호')
@@ -1957,7 +1959,7 @@ function bookletRun(d, teacher, mkCover){
     setPage(PAGE_BK);
     document.title=(d.title+' 중철 책자'+(teacher?' (교사용)':'')).replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
     return waitImgs($('#print'));
-  }).then(function(){ setTimeout(function(){ window.print(); },80); });
+  }).then(function(r){ if(C) return r; setTimeout(function(){ window.print(); },80); });
 }
 
 /* ── H WORK 출제 ── */
@@ -2447,6 +2449,29 @@ drawSel(); loadHw();
 
 window.__printDoc=printDoc; window.__unitBooklet=unitBooklet; window.__S=S; window.__SEL=function(){return SEL};
 loadList();
+</script>
+<script>
+/* ══ wkly shueguk 이 부르는 입구 (2026-11-29 원장님 "슈핏과 H WORK 출제를 이용한 주간 학습지") ══
+ * wkly.html 이 이 화면을 보이지 않는 iframe 으로 열어 저장한 문제지를 쪽(인쇄)·H WORK 문항으로 받아 간다.
+ * 조판은 이 화면 책자(bookletRun)와 똑같다 — 표지·뒤표지·쪽 번호는 wkly 가 붙인다. */
+window.SFEMBED={
+  kind:'r', subject:SUBJ, sfn:SFN,
+  pages:function(paper, opt){ opt=opt||{};
+    return rdEntries((paper.seq&&paper.seq.length)?paper.seq:paper.ids).then(function(r){
+      if(!r.out.length) return {pages:[], cls:'bk pr study', n:0, miss:r.miss};
+      var P=selSecParts(!!opt.teacher, true, r.out);
+      var d={title:paper.title, head:opt.head||'', blocks:P.blocks, keyHead:'<div class="bkhead"><h3>'+esc(opt.keyTitle||'정답과 해설')+'</h3></div>', keyBlocks:P.key};
+      return bookletRun(d, !!opt.teacher, null, {collect:true}).then(function(pages){ return {pages:pages, cls:'bk pr study', n:selQ(r.out).length, miss:r.miss}; });
+    });
+  },
+  hwRows:function(paper){
+    return rdEntries((paper.seq&&paper.seq.length)?paper.seq:paper.ids).then(function(r){
+      return selQ(r.out).map(function(x){ var k=hwKind(x.it);
+        return {ref:'rd'+x.id, rid:x.id, html:srcItem(x.it,x.imgs), pid:'rd:'+hstr(x.pkey)+':'+x.pkey.slice(0,40), pas:srcPassage(x), item:k.item, type:k.type,
+                ans:String(k.ans||''), essay:String(k.essay||''), src:x.srcname+' · '+x.title+' · '+x.tag, expl:String(x.it.expl||'')}; });
+    });
+  }
+};
 </script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
 <script src="assets/shufit-upload.js"></script>

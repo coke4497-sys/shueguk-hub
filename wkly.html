@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="assets/teacher-auth.js" data-mode="protected"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wkly shueguk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style id="wkBase">
+/* wkly shueguk — 슈국 주간 학습지 (2026-11-29 원장님 "슈핏과 H WORK 출제를 이용한 주간 학습지 wkly shueguk")
+ * 한 호 = 문학 수업교재 · 독서 수업교재 · DAY01~07. 칸마다 저장한 Shuefit 문제지와 어휘 주차를 담는다(리포트 097 wkly_issues).
+ * 인쇄 = Shuefit 화면을 보이지 않는 iframe 으로 열어(SFEMBED) 그 화면 책자와 똑같이 조판한 쪽을 받아 한 권으로 묶는다.
+ * H WORK = DAY마다 과제 하나('wkly shueguk 고1 3호 · DAY03') — 문제 원문은 hwork_src_items(068 길). */
+@font-face{font-family:'Sacramento';src:url('assets/fonts/Sacramento-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}
+:root{ --ink:#2b3a33; --ink2:#54655c; --muted:#7a8a82; --line:#dde5e0; --paper:#e4efea;
+  --pu:#4a3f63; --lav:#EDE4F4; --lav-ink:#5A4A6A; --mint:#8db8ad; --mint-d:#3d675d; --mint-bg:#e3f0ec; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Gowun Dodum',sans-serif;word-break:keep-all}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 16px 70px}
+.back{display:inline-block;background:#fff;border-radius:999px;padding:6px 14px;color:var(--ink2);text-decoration:none;font-size:13px}
+.hd{margin:14px 0 16px}
+.hd .brand{font-family:'Sacramento',cursive;font-size:30px;color:#5f9488;line-height:1.4}
+.hd h1{margin:0;font-family:'Gowun Batang',serif;font-size:28px}
+.hd p{margin:4px 0 0;color:var(--ink2);font-size:14px}
+.card{background:#fff;border-radius:18px;padding:18px 20px;margin-bottom:14px}
+.card h2{font-family:'Do Hyeon';font-weight:400;font-size:19px;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 small{font-family:'Gowun Dodum';font-size:12.5px;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{border:0;border-radius:999px;padding:7px 14px;background:#f1f4f1;color:var(--ink2);font:inherit;font-size:14px;cursor:pointer}
+.pill.on{background:var(--pu);color:#fff}
+.btn{border:0;border-radius:12px;padding:9px 16px;font:inherit;font-size:14px;cursor:pointer;background:var(--lav);color:var(--lav-ink)}
+.btn:hover{background:#E3D7EE}
+.btn.main{background:var(--pu);color:#fff}
+.btn.mint{background:var(--mint-bg);color:var(--mint-d)}
+.btn.sm{padding:5px 11px;font-size:12.5px;border-radius:999px}
+.btn:disabled{opacity:.45;cursor:default}
+input,select{border:1px solid #dfe5e1;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fafbf9;color:var(--ink)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2)}
+.issues{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.iss{border:0;border-radius:12px;padding:8px 12px;background:#f6f7f4;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.iss b{font-family:'Do Hyeon';font-weight:400;font-size:16px;margin-right:4px}
+.iss small{display:block;color:var(--muted);font-size:11.5px}
+.iss.on{background:var(--pu);color:#fff}.iss.on small{color:#d9d2e8}
+.empty{color:var(--muted);font-size:13.5px;padding:6px 0}
+.meta{display:grid;grid-template-columns:90px 160px minmax(0,1fr) 170px 160px;gap:10px;align-items:end}
+.meta input{min-width:0;width:100%}
+@media (max-width:760px){ .meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }
+.cur{margin-top:12px;background:#f6f7f4;border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink2);white-space:pre-line}
+.cur b{color:var(--ink)}
+.slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){ .slots{grid-template-columns:minmax(0,1fr)} }
+.slot{background:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.slot.book{background:#fbfaf3}
+.slot .sh{display:flex;gap:8px;align-items:center}
+.slot .sh .k{font-family:'Do Hyeon';font-size:15px;color:#fff;background:var(--mint);border-radius:8px;padding:2px 8px;flex:none}
+.slot.book .sh .k{background:#c9b98a}
+.slot .sh input{flex:1;min-width:0;font-family:'Gowun Batang';font-weight:700;font-size:15px;border-color:transparent;background:transparent;padding:4px 6px}
+.slot .sh input:focus{border-color:#dfe5e1;background:#fafbf9}
+.its{display:flex;flex-direction:column;gap:4px}
+.it{display:flex;gap:6px;align-items:center;background:#f6f7f4;border-radius:10px;padding:6px 8px;font-size:13px}
+.it .b{flex:none;font-size:11.5px;border-radius:999px;padding:1px 8px}
+.b.g{background:#EDE4F4;color:#5A4A6A}.b.r{background:#e3f0ec;color:#3d675d}.b.v{background:#F7ECC4;color:#806423}
+.it .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .t small{color:var(--muted);margin-left:4px}
+.it button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 3px}
+.it.miss{background:#fbeeea}
+.add{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.add select{max-width:100%;font-size:13px;padding:6px 8px}
+.add .ap{flex:1;min-width:0;width:100%}
+.hwl{font-size:12.5px;color:var(--ink2);display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px dashed #e1e8e4;padding-top:7px}
+.hwl .ok{background:#e3f0ec;color:#3d675d;border-radius:999px;padding:1px 9px}
+.hwl .old{background:#F7ECC4;color:#806423;border-radius:999px;padding:1px 9px}
+.bar{position:sticky;bottom:0;background:rgba(228,239,234,.96);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:5}
+.bar .msg{flex:1;min-width:200px}
+.msg{font-size:13px;white-space:pre-line;color:var(--ink2)}
+.msg.ok{color:#2F7A57}.msg.bad{color:#B0525D}
+.dirty{color:#B0525D;font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b3a33;color:#fff;border-radius:999px;padding:10px 18px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.show{opacity:1}
+#engines iframe{position:fixed;left:-30000px;top:0;width:1300px;height:900px;border:0}
+#vm{position:absolute;left:-99999px;top:0}
+#wkprint{display:none}
+body.printing .wrap,body.printing .toast{display:none}
+body.printing{background:#fff}
+body.printing #wkprint{display:block}
+@media print{ body{background:#fff} .wrap,.toast,#vm{display:none!important} #wkprint{display:block!important} }
+.wkpg{width:210mm;height:297mm;overflow:hidden;break-after:page;page-break-after:always;position:relative;background:#fff}
+.wkpg:last-child{break-after:auto;page-break-after:auto}
+.wkpg #print{display:block!important;margin:0;padding:0}
+.wkpg .sheet{break-after:auto!important}
+/* DAY 머리 — Shuefit 화면(iframe)에도 같은 규칙을 넣어 재고 그린 높이가 같게 한다 */
+</style>
+<style id="wkHead">
+.wkh{column-span:all;display:flex;align-items:center;gap:3mm;margin:0 0 4mm;padding:0 0 2.4mm;border-bottom:.4mm solid #8db8ad;font-family:'Gowun Dodum',sans-serif}
+.wkh .d{flex:none;font-family:'Do Hyeon',sans-serif;font-size:15pt;line-height:1;color:#fff;background:#8db8ad;border-radius:1.6mm;padding:1.6mm 2.6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wkh b{font-family:'Gowun Batang',serif;font-size:14pt;font-weight:700;color:#24443d;line-height:1.3}
+.wkh .s{margin-left:auto;text-align:right;font-size:8.5pt;color:#3d675d;line-height:1.5}
+.wkh .s .lg{display:block;font-family:'Sacramento',cursive;font-size:15pt;color:#5f9488;line-height:1.3}
+.wkh.sub{border-bottom-width:.25mm;margin-bottom:3mm}
+.wkh.sub .d{font-size:11pt;padding:1.2mm 2mm}
+.wkh.sub b{font-size:11.5pt}
+</style>
+<style id="wkVoca">
+/* 어휘 쪽(이 화면이 직접 조판) — Shuefit 책자와 같은 쪽 틀 */
+.wkv{font-family:'Gowun Dodum',sans-serif;color:#24443d;font-size:9.6pt;line-height:1.62}
+.wkv .bpage{width:210mm;height:297mm;padding:13mm 12mm 9mm;display:flex;flex-direction:column;background:#fff;overflow:hidden}
+.wkv .bbody{flex:1;min-height:0;column-count:2;column-gap:7mm;column-rule:.25mm solid #e1ece9;column-fill:auto;overflow:hidden}
+.wkv .bno{flex:none;display:flex;justify-content:space-between;align-items:center;border-top:.3mm solid #c3dcd5;margin-top:1.5mm;padding-top:1mm;height:6.5mm;font-size:8pt;color:#3d675d}
+.wkv .bno:empty{border-top:0}
+.wkv .bno .fl{font-family:'Sacramento',cursive;font-size:13pt;color:#5f9488;line-height:1}.wkv .bno .fl b{font-family:'Gowun Dodum';font-weight:400;font-size:8.5pt;color:#24443d;margin-left:1.5mm}
+.wkv .vsec{column-span:all;font-family:'Gowun Batang',serif;font-weight:700;font-size:10.5pt;margin:1mm 0 2.5mm;padding-bottom:1mm;border-bottom:.25mm solid #c3dcd5}
+.wkv .vq{break-inside:avoid;margin:0 0 4.2mm;font-family:'Gowun Batang',serif}
+.wkv .vq .no{display:inline-block;min-width:6.2mm;text-align:center;background:#8db8ad;color:#fff;font-family:'Gowun Dodum';font-size:8.5pt;border-radius:1mm;padding:.2mm 1mm;margin-right:1.6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wkv .vq .cho{display:inline-block;font-family:'Gowun Dodum';background:#f4f9f7;border:.25mm solid #c3dcd5;border-radius:1mm;padding:0 1.6mm;margin-right:1.4mm}
+.wkv .vq .ex{color:#3d675d;font-size:9pt;margin-top:.8mm}
+.wkv .vq .bx{background:#f4f9f7;border:.25mm solid #c3dcd5;border-radius:2mm;padding:1.6mm 2.4mm;margin:1.2mm 0;font-family:'Gowun Dodum';font-size:9pt}
+.wkv .vq .op{margin:.6mm 0 0 2mm}
+.wkv .vq .ln{display:block;margin-top:1.4mm;border-bottom:.25mm solid #9bb;height:5mm;width:60%}
+.wkv .vq .ox{margin-left:2mm;color:#3d675d}
+.wkv .vk{break-inside:avoid;margin:0 0 2.6mm;font-size:9pt}
+.wkv .vk b{color:#3d675d;font-weight:400;margin-right:1.5mm}
+.wkv .vw{break-inside:avoid;margin:0 0 3.4mm;padding-bottom:2mm;border-bottom:.2mm dotted #c3dcd5}
+.wkv .vw .w{font-family:'Gowun Batang',serif;font-weight:700;font-size:11pt}
+.wkv .vw .h{font-size:8.5pt;color:#3d675d;margin-left:1.5mm}
+.wkv .vw .m{margin-top:.6mm}
+.wkv .vw .e{font-size:8.8pt;color:#54655c;margin-top:.6mm}
+/* 표지·뒤표지 */
+.wkc{width:210mm;height:297mm;position:relative;font-family:'Gowun Dodum',sans-serif;color:#24443d;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}
+.wkc .top{height:150mm;background:#e3efeb;padding:16mm 16mm 0;position:relative}
+.wkc .lg{font-family:'Sacramento',cursive;font-size:30pt;color:#5f9488;line-height:1.4}
+.wkc .wk{font-family:'Do Hyeon',sans-serif;font-size:13pt;color:#3d675d;letter-spacing:.06em}
+.wkc .tt{font-family:'Gowun Batang',serif;font-weight:700;font-size:34pt;line-height:1.25;margin-top:14mm}
+.wkc .sb{font-size:12pt;margin-top:4mm;color:#3d675d}
+.wkc .tg{display:inline-block;background:#fff;border-radius:99mm;padding:1.2mm 4mm;font-size:10pt;margin-top:6mm}
+.wkc .sk{position:absolute;right:14mm;bottom:-14mm;width:58mm}
+.wkc .bot{padding:22mm 16mm 0}
+.wkc .bot h4{font-family:'Gowun Batang',serif;font-size:12pt;margin:0 0 4mm}
+.wkc .ls{display:grid;grid-template-columns:1fr 1fr;gap:2.4mm 6mm;font-size:10pt}
+.wkc .ls div{border-bottom:.25mm solid #e1ece9;padding-bottom:1.6mm;display:flex;gap:2mm}
+.wkc .ls i{font-style:normal;color:#3d675d;font-family:'Do Hyeon';flex:none;min-width:14mm}
+.wkc .nm{position:absolute;left:16mm;right:16mm;bottom:16mm;display:flex;gap:8mm;font-size:10.5pt;border-top:.3mm solid #c3dcd5;padding-top:4mm}
+.wkc .nm div{flex:1}
+.wkc.back{background:#e3efeb;display:flex;align-items:center;justify-content:center;text-align:center}
+.wkc.back img{width:54mm;display:block;margin:0 auto 8mm}
+.wkc.back b{font-family:'Sacramento',cursive;font-weight:400;font-size:34pt;color:#5f9488;line-height:1.4}
+.wkc.back div{font-size:11pt;color:#3d675d}
+</style>
+<style id="pageStyle"></style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="study.html">← 학습 관리</a>
+  <div class="hd">
+    <div class="brand">wkly shueguk</div>
+    <h1>슈국 주간 학습지</h1>
+    <p>Shuefit에 저장한 문제지와 어휘 주차를 DAY마다 담아 한 권으로 인쇄하고, DAY마다 H WORK 과제 하나로 냅니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>1 학년 · 호 고르기 <small id="yearNote"></small></h2>
+    <div class="row">
+      <select id="year"></select>
+      <span id="grades" class="row"></span>
+      <button class="btn mint" id="newIss" type="button">+ 새 호 만들기</button>
+    </div>
+    <div class="issues" id="issues"></div>
+  </div>
+
+  <div id="editor" hidden>
+    <div class="card">
+      <h2>2 이 호의 정보 <span class="dirty" id="dirty"></span></h2>
+      <div class="meta">
+        <label class="f">호<input id="no" type="number" min="1" max="99"></label>
+        <label class="f">주 (수요일)<input id="week" type="date"></label>
+        <label class="f">제목<input id="title" maxlength="80"></label>
+        <label class="f">출제 선생님<input id="teacher" maxlength="40"></label>
+        <label class="f">인쇄 학교 (선택)<input id="school" maxlength="30" placeholder="예) 화정고1"></label>
+      </div>
+      <div class="cur" id="cur" hidden></div>
+    </div>
+    <div class="slots" id="slots"></div>
+    <div class="bar">
+      <button class="btn main" id="save" type="button">이 호 저장</button>
+      <button class="btn" id="prS" type="button">학생용 책자 인쇄</button>
+      <button class="btn" id="prT" type="button">교사용 책자 인쇄</button>
+      <button class="btn mint" id="hwAll" type="button">DAY 모두 H WORK 출제</button>
+      <a class="btn sm" id="asgLink" target="_blank" rel="noopener">H WORK 배정하기 ↗</a>
+      <button class="btn sm" id="del" type="button">이 호 지우기</button>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</div>
+<div id="engines"></div>
+<div id="vm" class="wkv" aria-hidden="true"></div>
+<div id="wkprint"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+var SB='https://bangdbhqpphqqdwcledg.supabase.co', SB_KEY='sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT';
+var H_API='https://script.google.com/macros/s/AKfycbyrc0j6EmVLrlfZeSchetAcEzWPEFAEV1RHStr6ZTJPDJeH6pcvRDemfWU64puojmSDPg/exec';
+var VOCA='https://coke4497-sys.github.io/shueguk-voca/data/';
+var HW_ASSIGN='https://coke4497-sys.github.io/shueguk-h-work/hwork_assign.html';
+function $(s){ return document.querySelector(s); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+function toast(m){ var t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(function(){t.classList.remove('show')},2600); }
+function msg(k,t){ var m=$('#msg'); m.className='msg '+(k||''); m.textContent=t||''; }
+function sb(path){ return fetch(SB+'/rest/v1'+path,{headers:{apikey:SB_KEY}}).then(function(r){ if(!r.ok) return r.text().then(function(t){ throw new Error(path.split('?')[0]+' '+r.status+' '+t.slice(0,140)); }); return r.json(); }); }
+function sbw(path, method, body, prefer){
+  return fetch(SB+'/rest/v1'+path,{method:method,headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:prefer||'return=minimal'},body:body==null?undefined:JSON.stringify(body)})
+    .then(function(r){ if(!r.ok) return r.text().then(function(t){ throw new Error(path.split('?')[0]+' '+r.status+' '+t.slice(0,140)); }); return r.text().then(function(t){ return t?JSON.parse(t):null; }); });
+}
+
+/* ── 칸 — 정하신 구성(2026-11-29 원장님). 수업교재 두 칸은 인쇄만, DAY 칸은 H WORK 과제 하나씩 ── */
+var SLOT_DEF=[
+  {key:'b1', k:'교재', label:'문학 수업교재', book:true},
+  {key:'b2', k:'교재', label:'독서 수업교재', book:true},
+  {key:'d1', k:'DAY01', label:'문학 수업교재 복습'},
+  {key:'d2', k:'DAY02', label:'독서 수업교재 복습'},
+  {key:'d3', k:'DAY03', label:'문학 + 독서'},
+  {key:'d4', k:'DAY04', label:'문학 + 독서'},
+  {key:'d5', k:'DAY05', label:'독서 + 어휘'},
+  {key:'d6', k:'DAY06', label:'문학 + 독서'},
+  {key:'d7', k:'DAY07', label:'문학 + 문법'}];
+var SUBJ_SK={'독서':'','문학':'lit','화법':'speech','작문':'writing'};
+var KINDS=[['g','문법'],['r:독서','독서'],['r:문학','문학'],['r:화법','화법'],['r:작문','작문'],['v','어휘']];
+var GRADES=['고1','고2','고3','중1','중2','중3'];
+var VCODE={'중1':'m1','중2':'m2','중3':'m3','고1':'h1','고2':'h2','고3':'h3'};
+var VWEEKS={h1:30};
+
+var ME='', YEAR=0, GRADE='고1', LIST=[], ISS=null, DIRTY=false, PAPERS={g:[], r:[]}, PAPERS_OK=false, SCHOOLS=[], ALLHW=null;
+
+function slotDef(key){ return SLOT_DEF.filter(function(s){return s.key===key})[0]; }
+function blankSlots(){ return SLOT_DEF.map(function(s){ return {key:s.key, label:s.label, items:[]}; }); }
+function normSlots(sl){ var by={}; (sl||[]).forEach(function(s){ by[s.key]=s; });
+  return SLOT_DEF.map(function(d){ var s=by[d.key]||{}; return {key:d.key, label:s.label!=null?s.label:d.label, items:(s.items||[]).slice()}; }); }
+function dayName(s){ var d=slotDef(s.key); return d.book?d.label:d.k; }
+function issTitle(i){ return i.title||('wkly shueguk '+i.grade+' '+i.no+'호'); }
+function hwCode(i, s){ return 'wkly shueguk '+i.grade+' '+i.no+'호 · '+slotDef(s.key).k; }
+function nextYear(){ var d=new Date(Date.now()+9*3600000); return d.getUTCMonth()>=2?d.getUTCFullYear()+1:d.getUTCFullYear(); }
+function mdw(ymd){ var m=String(ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return ''; var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3])); return Number(m[2])+'/'+Number(m[3])+' ('+'일월화수목금토'[d.getUTCDay()]+')'; }
+function addDays(ymd,n){ var m=String(ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return ''; var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]+n)); return d.toISOString().slice(0,10); }
+function setDirty(v){ DIRTY=v; $('#dirty').textContent=v?'저장하지 않은 고침이 있어요':''; }
+
+/* ── 처음 ── */
+function boot(){
+  var y=nextYear(); YEAR=Number(sessionStorage.getItem('wk_year'))||y; GRADE=sessionStorage.getItem('wk_grade')||'고1';
+  $('#year').innerHTML=[y-1,y,y+1].map(function(v){ return '<option value="'+v+'"'+(v===YEAR?' selected':'')+'>'+v+'학년도</option>'; }).join('');
+  $('#grades').innerHTML=GRADES.map(function(g){ return '<button type="button" class="pill'+(g===GRADE?' on':'')+'" data-g="'+g+'">'+g+'</button>'; }).join('');
+  loadList();
+  Promise.all([
+    sb('/shufit_papers?select=id,teacher,title,ids,updated_at&order=updated_at.desc&limit=3000').catch(function(){return null}),
+    sb('/shufit_reading_papers?select=id,subject,teacher,title,ids,seq,updated_at&order=updated_at.desc&limit=3000').catch(function(){return null}),
+    sb('/students?select=school,enrolled&limit=5000').catch(function(){return []})
+  ]).then(function(r){
+    PAPERS.g=r[0]||[]; PAPERS.r=r[1]||[]; PAPERS_OK=!!(r[0]&&r[1]);
+    SCHOOLS=Array.from(new Set((r[2]||[]).filter(function(s){return !/퇴원|휴원|졸업|아웃/.test(s.enrolled||'')}).map(function(s){return (s.school||'').trim()}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b,'ko')});
+    if(ISS) drawSlots();
+  });
+  try{ if(window.TeacherAuth&&TeacherAuth.ready) TeacherAuth.ready.then(function(c){ ME=(c&&c.profile&&c.profile.display_name)||''; if(ISS&&!$('#teacher').value){ $('#teacher').value=ME; } }).catch(function(){}); }catch(e){}
+}
+$('#year').onchange=function(){ YEAR=Number(this.value); sessionStorage.setItem('wk_year',YEAR); ISS=null; $('#editor').hidden=true; loadList(); };
+$('#grades').onclick=function(e){ var b=e.target.closest('[data-g]'); if(!b) return; if(DIRTY&&!confirm('저장하지 않은 고침이 있습니다. 다른 학년으로 갈까요?')) return;
+  GRADE=b.dataset.g; sessionStorage.setItem('wk_grade',GRADE); [].forEach.call($('#grades').children,function(x){ x.classList.toggle('on',x===b); }); ISS=null; setDirty(false); $('#editor').hidden=true; loadList(); };
+function loadList(){
+  $('#issues').innerHTML='<div class="empty">불러오는 중…</div>';
+  return sb('/wkly_issues?select=*&year=eq.'+YEAR+'&grade=eq.'+encodeURIComponent(GRADE)+'&order=no').then(function(r){ LIST=r; drawList(); })
+    .catch(function(e){ $('#issues').innerHTML='<div class="empty">호 목록을 읽지 못했습니다. ('+esc(e.message)+')<br>데이터베이스 097 적용 전이면 이 화면을 쓸 수 없어요.</div>'; });
+}
+function drawList(){
+  $('#yearNote').textContent=YEAR+'학년도 '+GRADE+' · '+LIST.length+'호';
+  $('#issues').innerHTML=LIST.length?LIST.map(function(i){
+    var nd=normSlots(i.slots).filter(function(s){return s.items.length}).length, nh=Object.keys(i.hw||{}).length;
+    return '<button type="button" class="iss'+(ISS&&ISS.id===i.id?' on':'')+'" data-id="'+i.id+'"><b>'+i.no+'호</b>'+(i.week?mdw(i.week)+' 주':'주 미정')+'<small>칸 '+nd+' / 9 · H WORK '+nh+'</small></button>';
+  }).join(''):'<div class="empty">아직 만든 호가 없습니다. [+ 새 호 만들기]를 눌러 주세요.</div>';
+}
+$('#issues').onclick=function(e){ var b=e.target.closest('[data-id]'); if(!b) return; if(DIRTY&&!confirm('저장하지 않은 고침이 있습니다. 다른 호를 열까요?')) return;
+  var i=LIST.filter(function(x){return String(x.id)===b.dataset.id})[0]; if(i) openIss(JSON.parse(JSON.stringify(i))); };
+$('#newIss').onclick=function(){
+  if(DIRTY&&!confirm('저장하지 않은 고침이 있습니다. 새 호를 만들까요?')) return;
+  var last=LIST[LIST.length-1];
+  openIss({id:null, year:YEAR, grade:GRADE, no:last?last.no+1:1, week:last&&last.week?addDays(last.week,7):'', title:'', slots:blankSlots(), hw:{}, teacher:ME, school:''});
+  setDirty(true);
+};
+function openIss(i){
+  i.slots=normSlots(i.slots); i.hw=i.hw||{}; ISS=i; $('#editor').hidden=false;
+  $('#no').value=i.no; $('#week').value=i.week||''; $('#title').value=i.title||''; $('#title').placeholder=issTitle({grade:i.grade,no:i.no});
+  $('#teacher').value=i.teacher||ME; $('#school').value=i.school||'';
+  $('#asgLink').href=HW_ASSIGN+($('#teacher').value?'?t='+encodeURIComponent($('#teacher').value):'');
+  $('#del').hidden=!i.id; setDirty(!i.id); msg('',''); drawList(); drawSlots(); drawCur();
+}
+['#no','#week','#title','#teacher','#school'].forEach(function(id){ $(id).addEventListener('input',function(){ if(!ISS) return;
+  ISS.no=Number($('#no').value)||ISS.no; ISS.week=$('#week').value||null; ISS.title=$('#title').value.trim(); ISS.teacher=$('#teacher').value.trim(); ISS.school=$('#school').value.trim();
+  $('#title').placeholder=issTitle({grade:ISS.grade,no:ISS.no}); $('#asgLink').href=HW_ASSIGN+(ISS.teacher?'?t='+encodeURIComponent(ISS.teacher):''); setDirty(true);
+  if(id==='#week') drawCur(); }); });
+
+/* 그 주 커리큘럼(전체 커리큘럼 메뉴) — 무엇을 담을지 보며 고르게 */
+function drawCur(){
+  var c=$('#cur'); if(!ISS||!ISS.week){ c.hidden=true; return; }
+  sb('/curriculum_weeks?select=ga,na,note,exam&year=eq.'+ISS.year+'&grade=eq.'+encodeURIComponent(ISS.grade)+'&week=eq.'+ISS.week).then(function(r){
+    var w=r[0]; c.hidden=false;
+    c.innerHTML=w?('<b>'+mdw(ISS.week)+' 주 커리큘럼</b>'+(w.exam?' · '+esc(w.exam)+' 대비':'')+'\n가 수업  '+esc(w.ga||'—')+(w.na?'\n나 수업  '+esc(w.na):'')+(w.note?'\n메모  '+esc(w.note):''))
+      :'<b>'+mdw(ISS.week)+'</b> 주는 전체 커리큘럼에 기록이 없습니다. 수요일 날짜인지 확인해 주세요.';
+  }).catch(function(){ c.hidden=true; });
+}
+
+/* ── 칸 그리기 · 담기 ── */
+function paperOf(it){
+  if(it.kind==='g') return PAPERS.g.filter(function(p){return p.id===it.paper})[0];
+  if(it.kind==='r') return PAPERS.r.filter(function(p){return p.id===it.paper})[0];
+  return null;
+}
+function itLabel(it){
+  if(it.kind==='v') return {b:'v', k:'어휘', t:it.title||(it.code+' '+it.week+'주차'), n:it.mode==='study'?'개념 정리':'테스트'};
+  var p=paperOf(it), q=p?((p.seq&&p.seq.length?p.seq:p.ids)||[]).length:0;
+  return {b:it.kind, k:it.kind==='g'?'문법':it.subject, t:p?p.title:(it.title||'(지워진 문제지)'), n:p?(q+'개'):'', miss:PAPERS_OK&&!p};
+}
+function drawSlots(){
+  if(!ISS) return;
+  $('#slots').innerHTML=ISS.slots.map(function(s,si){
+    var d=slotDef(s.key), hw=ISS.hw[s.key];
+    return '<div class="slot'+(d.book?' book':'')+'" data-si="'+si+'"><div class="sh"><span class="k">'+esc(d.k)+'</span><input data-lb="'+si+'" value="'+esc(s.label)+'" maxlength="40"></div>'
+      +'<div class="its">'+(s.items.length?s.items.map(function(it,ii){ var L=itLabel(it);
+          return '<div class="it'+(L.miss?' miss':'')+'"><span class="b '+L.b+'">'+esc(L.k)+'</span><span class="t" title="'+esc(L.t)+'">'+esc(L.t)+'<small>'+esc(L.n)+(L.miss?' · 문제지를 찾을 수 없어요':'')+'</small></span>'
+            +'<button type="button" data-mv="-1" data-ii="'+ii+'" title="위로">▲</button><button type="button" data-mv="1" data-ii="'+ii+'" title="아래로">▼</button><button type="button" data-rm="'+ii+'" title="빼기">×</button></div>'; }).join('')
+        :'<div class="empty">'+(d.book?'학습 자료(작품 정리·문단별 정리 등)를 담은 문제지를 넣어 주세요. 인쇄만 합니다.':'문제지나 어휘 주차를 담아 주세요.')+'</div>')+'</div>'
+      +addHtml(si)
+      +(d.book?'':'<div class="hwl">'+(hw?'<span class="'+(hwFresh(s)?'ok':'old')+'">H WORK '+(hwFresh(s)?'출제함':'출제 뒤 고침 — 다시 출제')+'</span>'+esc(hw.code)+' · '+hw.n+'문항':'H WORK 아직 안 냄')
+        +' <button type="button" class="btn sm" data-hw="'+si+'"'+(s.items.length?'':' disabled')+'>'+(hw?'다시 출제':'이 DAY H WORK 출제')+'</button></div>')+'</div>';
+  }).join('');
+}
+function hwSig(s){ return s.items.map(function(it){ return it.kind+':'+(it.paper||it.code+'-'+it.week+'-'+it.mode); }).join(','); }
+function hwFresh(s){ var h=ISS.hw[s.key]; return !!h && h.sig===hwSig(s); }
+function addHtml(si){
+  var k=(ADDK[si]||'g');
+  var h='<div class="add"><select data-ak="'+si+'">'+KINDS.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===k?' selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select>';
+  if(k==='v'){
+    var code=VCODE[ISS.grade]||'h1', n=VWEEKS[code]||28;
+    h+='<select data-vw="'+si+'">'+Array.from({length:n},function(_,i){return '<option value="'+(i+1)+'">'+(i+1)+'주차</option>'}).join('')+'</select>'
+      +'<select data-vm="'+si+'"><option value="test">테스트 문항</option><option value="study">개념 정리</option></select>';
+  } else {
+    var ps=papersFor(k), mine=ps.filter(function(p){return !ISS.teacher||p.teacher===ISS.teacher});
+    var opt=function(p){ return '<option value="'+p.id+'">'+esc(p.title)+(ISS.teacher&&p.teacher===ISS.teacher?'':' · '+esc(p.teacher))+'</option>'; };
+    h+='<select class="ap" data-ap="'+si+'"><option value="">— 저장한 문제지 고르기 ('+ps.length+') —</option>'
+      +(mine.length?'<optgroup label="내 문제지">'+mine.map(opt).join('')+'</optgroup>':'')
+      +(ps.length>mine.length?'<optgroup label="다른 선생님 문제지">'+ps.filter(function(p){return mine.indexOf(p)<0}).map(opt).join('')+'</optgroup>':'')+'</select>';
+  }
+  return h+'<button type="button" class="btn sm mint" data-add="'+si+'">담기</button></div>';
+}
+var ADDK={};
+function papersFor(k){ if(k==='g') return PAPERS.g; var s=k.split(':')[1]; return PAPERS.r.filter(function(p){ return (p.subject||'독서')===s; }); }
+$('#slots').addEventListener('change',function(e){
+  var t=e.target;
+  if(t.dataset.ak!=null){ ADDK[t.dataset.ak]=t.value; drawSlots(); return; }
+});
+$('#slots').addEventListener('input',function(e){ var t=e.target; if(t.dataset.lb!=null){ ISS.slots[Number(t.dataset.lb)].label=t.value; setDirty(true); } });
+$('#slots').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  var sl=b.closest('[data-si]'); if(!sl) return; var s=ISS.slots[Number(sl.dataset.si)];
+  if(b.dataset.rm!=null){ s.items.splice(Number(b.dataset.rm),1); setDirty(true); drawSlots(); return; }
+  if(b.dataset.mv!=null){ var i=Number(b.dataset.ii), j=i+Number(b.dataset.mv); if(j<0||j>=s.items.length) return; var x=s.items[i]; s.items[i]=s.items[j]; s.items[j]=x; setDirty(true); drawSlots(); return; }
+  if(b.dataset.hw!=null){ hwDays([s]); return; }
+  if(b.dataset.add!=null){
+    var si=b.dataset.add, k=ADDK[si]||'g';
+    if(k==='v'){
+      var code=VCODE[ISS.grade]||'h1', wk=Number(sl.querySelector('[data-vw]').value), mode=sl.querySelector('[data-vm]').value;
+      b.disabled=true;
+      vocaData(code,wk).then(function(d){ s.items.push({kind:'v', code:code, week:wk, mode:mode, title:ISS.grade+' '+wk+'주차 어휘'+(d.title?' · '+d.title:'')}); setDirty(true); drawSlots(); })
+        .catch(function(){ b.disabled=false; toast('그 주차 어휘 자료가 없습니다'); });
+      return;
+    }
+    var id=Number(sl.querySelector('[data-ap]').value); if(!id){ toast('문제지를 골라 주세요'); return; }
+    var p=papersFor(k).filter(function(x){return x.id===id})[0]; if(!p) return;
+    s.items.push(k==='g'?{kind:'g', paper:id, title:p.title}:{kind:'r', subject:k.split(':')[1], paper:id, title:p.title});
+    setDirty(true); drawSlots();
+  }
+});
+
+/* ── 저장 ── */
+function issRow(){
+  return {year:ISS.year, grade:ISS.grade, no:ISS.no, week:ISS.week||null, title:ISS.title||'', slots:ISS.slots, hw:ISS.hw||{}, teacher:ISS.teacher||'', school:ISS.school||'', updated_by_name:ME||ISS.teacher||''};
+}
+function saveIss(quiet){
+  if(!ISS) return Promise.resolve(false);
+  if(!(ISS.no>=1&&ISS.no<=99)){ toast('호 번호를 1~99로 적어 주세요'); return Promise.resolve(false); }
+  var clash=LIST.filter(function(x){ return x.no===ISS.no && x.id!==ISS.id; })[0];
+  if(clash){ toast(ISS.grade+' '+ISS.no+'호가 이미 있습니다. 호 번호를 바꿔 주세요'); return Promise.resolve(false); }
+  var p=ISS.id?sbw('/wkly_issues?id=eq.'+ISS.id,'PATCH',issRow(),'return=representation'):sbw('/wkly_issues','POST',[issRow()],'return=representation');
+  return p.then(function(r){ var row=r&&r[0]; if(row){ ISS.id=row.id; }
+    setDirty(false); $('#del').hidden=false; if(!quiet) msg('ok','저장했습니다 — '+issTitle(ISS));
+    return loadList().then(function(){ return true; });
+  }).catch(function(e){ msg('bad','저장하지 못했습니다. ('+e.message+')'); return false; });
+}
+$('#save').onclick=function(){ saveIss(false); };
+$('#del').onclick=function(){
+  if(!ISS||!ISS.id) return;
+  if(!confirm(issTitle(ISS)+'을(를) 지울까요?\n이미 낸 H WORK 과제는 지우지 않습니다.')) return;
+  sbw('/wkly_issues?id=eq.'+ISS.id,'DELETE').then(function(){ ISS=null; setDirty(false); $('#editor').hidden=true; toast('지웠어요'); loadList(); })
+    .catch(function(e){ toast('지우지 못했습니다: '+e.message); });
+};
+window.addEventListener('beforeunload',function(e){ if(DIRTY){ e.preventDefault(); e.returnValue=''; } });
+
+/* ── 어휘 자료(어휘 테스트 data — 같은 사이트) ── */
+var VCACHE={};
+function vocaData(code, wk){ var k=code+'-'+wk; if(VCACHE[k]) return Promise.resolve(VCACHE[k]);
+  return fetch(VOCA+k+'.json').then(function(r){ if(!r.ok) throw new Error('없음'); return r.json(); }).then(function(d){ VCACHE[k]=d; return d; }); }
+var CIRC='①②③④⑤⑥';
+function vqHtml(q, n, teacher){
+  var h='<div class="vq"><span class="no">'+String(n).padStart(2,'0')+'</span>'+(q.chosung?'<span class="cho">'+esc(q.chosung)+'</span>':'')+esc(q.stem);
+  if(q.boxki&&q.boxki.length) h+='<div class="bx">&lt;보기&gt; '+q.boxki.map(esc).join(' · ')+'</div>';
+  if(q.example) h+='<div class="ex">'+esc(q.example)+'</div>';
+  if(q.type==='choice') h+=(q.options||[]).map(function(o,i){ return '<div class="op">'+CIRC[i]+' '+esc(o)+'</div>'; }).join('');
+  else if(q.type==='ox') h+='<span class="ox">( O / X )</span>';
+  else h+='<span class="ln"></span>';
+  return h+'</div>';
+}
+function vAns(q){ return q.type==='choice'?(CIRC[Number(q.answer)-1]||q.answer):String(q.answer); }
+function vocaBlocks(d, mode, teacher){
+  var B=[], K=[];
+  if(mode==='study'){
+    var st=d.study||{};
+    [['vocab','필수 어휘'],['concept','필수 개념'],['idiom','한자성어']].forEach(function(t){ var ls=st[t[0]]||[]; if(!ls.length) return;
+      B.push('<div class="vsec">'+t[1]+' · '+ls.length+'개</div>');
+      ls.forEach(function(w){ B.push('<div class="vw"><span class="w">'+esc(w.word)+'</span>'+(w.hanja?'<span class="h">'+esc(w.hanja)+'</span>':'')+'<div class="m">'+esc(w.meaning||'')+'</div>'+(w.example?'<div class="e">'+esc(w.example)+'</div>':'')+'</div>'); }); });
+    return {blocks:B, key:K};
+  }
+  (d.questions||[]).forEach(function(q,i){
+    if(q.section) B.push('<div class="vsec">'+esc(q.section)+'</div>');
+    B.push(vqHtml(q,i+1,teacher));
+    if(teacher) K.push('<div class="vk"><b>'+String(i+1).padStart(2,'0')+'</b>'+esc(vAns(q))+(q.explanation?' — '+esc(q.explanation):'')+'</div>');
+  });
+  return {blocks:B, key:K};
+}
+function waitImgs(el){ return Promise.all([].slice.call(el.querySelectorAll('img')).map(function(i){ return i.complete?0:new Promise(function(r){i.onload=i.onerror=r}); })); }
+/* 어휘 쪽 — Shuefit 책자 bookletRun 과 같은 흘려 넣기(2단, 넘치면 새 쪽) */
+function vocaPages(it, head, teacher, keyTitle){
+  return vocaData(it.code,it.week).then(function(d){
+    var P=vocaBlocks(d, it.mode, teacher), M=$('#vm'), pages=[], body;
+    M.innerHTML='';
+    var newPage=function(){ var p=document.createElement('div'); p.className='bpage'; p.innerHTML='<div class="bbody"></div><div class="bno"></div>'; M.appendChild(p); pages.push(p); return p.firstChild; };
+    var over=function(b){ return b.scrollWidth > b.clientWidth+2; };
+    var tmp=document.createElement('div');
+    var flow=function(list){ list.forEach(function(h){ tmp.innerHTML=h; var el=tmp.firstElementChild; body.appendChild(el);
+      if(over(body) && body.children.length>1){ el.remove(); body=newPage(); body.appendChild(el); } }); };
+    body=newPage(); body.insertAdjacentHTML('beforeend', head); flow(P.blocks);
+    if(teacher && P.key.length){ body=newPage(); body.insertAdjacentHTML('beforeend','<div class="vsec">'+esc(keyTitle)+'</div>'); flow(P.key); }
+    var out=pages.map(function(p){return p.outerHTML}); M.innerHTML=''; return out;
+  });
+}
+
+/* ── Shuefit 화면 엔진 — 보이지 않는 iframe 으로 열어 그 화면의 조판(SFEMBED)을 그대로 쓴다 ── */
+var ENG={};
+function engKey(it){ return it.kind==='g'?'g':'r'+(SUBJ_SK[it.subject]||''); }
+function engine(key){
+  if(ENG[key]) return ENG[key].p;
+  var url=key==='g'?'shufit_grammar.html?embed=1':'shufit_reading.html?embed=1'+(key.length>1?'&s='+key.slice(1):'');
+  var f=document.createElement('iframe'); f.src=url; f.setAttribute('aria-hidden','true'); f.tabIndex=-1; $('#engines').appendChild(f);
+  var e={f:f}; ENG[key]=e;
+  e.p=new Promise(function(res, rej){
+    var t0=Date.now();
+    var tick=function(){
+      var w=null; try{ w=f.contentWindow; }catch(x){}
+      if(w && w.SFEMBED && w.document.readyState==='complete'){
+        try{ var st=w.document.createElement('style'); st.textContent=$('#wkHead').textContent; w.document.head.appendChild(st); }catch(x){}
+        (w.document.fonts&&w.document.fonts.ready||Promise.resolve()).then(function(){
+          e.w=w; e.css=scopeCss(w.document, '.wk-'+key); e.font=bodyFont(w); res(e); });
+        return;
+      }
+      if(Date.now()-t0>45000){ rej(new Error((key==='g'?'Shuefit 문법':'Shuefit '+(key.slice(1)||'독서'))+' 화면을 열지 못했습니다')); return; }
+      setTimeout(tick,250);
+    };
+    f.onload=function(){ setTimeout(tick,100); };
+  });
+  return e.p;
+}
+function bodyFont(w){ var cs=w.getComputedStyle(w.document.body); return ['font-family','font-size','line-height','color','word-break'].map(function(k){ return k+':'+cs.getPropertyValue(k); }).join(';'); }
+/* 그 화면의 CSS 를 '.wk-키' 아래로 묶어 이 화면에 싣는다 — #print 아이디는 그대로(쪽마다 다시 씀), #bkm 은 재는 칸이라 뺀다, body·html 규칙은 뺀다 */
+function scopeCss(doc, scope){
+  var fix=function(sel){ return sel.split(',').map(function(p){ p=p.trim(); if(!p||/#bkm|#exm/.test(p)) return null;
+      p=p.replace(/^html(?:[.:\[][^\s>+~]*)?\s*(?:>\s*)?/,'').replace(/^body(?:[.:\[][^\s>+~]*)?\s*(?:>\s*)?/,'');
+      if(!p||/^(html|body)\b/.test(p)) return null;
+      if(/^:root\b/.test(p)) return scope+p.slice(5);
+      return scope+' '+p; }).filter(Boolean).join(','); };
+  var walk=function(rules){ var s=''; for(var i=0;i<rules.length;i++){ var r=rules[i];
+      if(r.type===1){ var x=fix(r.selectorText); if(x) s+=x+'{'+r.style.cssText+'}'; }
+      else if(r.type===4){ var a=walk(r.cssRules); if(a) s+='@media '+r.conditionText+'{'+a+'}'; }
+      else if(r.type===12){ var b=walk(r.cssRules); if(b) s+='@supports '+r.conditionText+'{'+b+'}'; }
+      else if(r.type===5||r.type===7) s+=r.cssText; }
+    return s; };
+  var out='';
+  [].forEach.call(doc.styleSheets,function(sh){ if(sh.ownerNode&&sh.ownerNode.id==='pageStyle') return; var rs; try{ rs=sh.cssRules; }catch(x){ return; } if(rs) out+=walk(rs); });
+  return out;
+}
+
+/* ── 인쇄 — 표지 + 칸마다 쪽 + 빈 쪽 + 뒤표지(4의 배수) ── */
+function headHtml(s, first, it){
+  var d=slotDef(s.key), lab=s.label||d.label;
+  if(!first){ var L=itLabel(it); return '<div class="wkh sub"><span class="d">'+esc(d.k)+'</span><b>'+esc(L.t)+'</b></div>'; }
+  return '<div class="wkh"><span class="d">'+esc(d.k)+'</span><b>'+esc(d.book?lab:lab)+'</b><span class="s"><span class="lg">wkly shueguk</span>'+esc(ISS.grade+' '+ISS.no+'호')+(ISS.week?' · '+esc(mdw(ISS.week))+' 주':'')+'</span></div>';
+}
+function coverHtml(teacher, slots){
+  var dot=ISS.week?mdw(ISS.week)+' 주':'';
+  return '<div class="wkc"><div class="top"><div class="lg">Shueguk</div><div class="wk">WKLY SHUEGUK · 슈국 주간 학습지</div>'
+    +'<div class="tt">'+esc(ISS.grade)+' '+ISS.no+'호</div><div class="sb">'+esc(ISS.title&&ISS.title!==issTitle({grade:ISS.grade,no:ISS.no})?ISS.title:'이번 주 학습지')+(dot?' · '+esc(dot):'')+'</div>'
+    +'<div class="tg">'+(teacher?'교사용 · 정답과 해설':'학생용')+'</div><img class="sk" src="assets/sk-study.png" alt=""></div>'
+    +'<div class="bot"><h4>이번 호에 담긴 것</h4><div class="ls">'+slots.map(function(s){ var d=slotDef(s.key); return '<div><i>'+esc(d.book?'교재':d.k)+'</i>'+esc(s.label||d.label)+'</div>'; }).join('')+'</div></div>'
+    +'<div class="nm"><div>학교 '+esc(ISS.school||'')+'</div><div>이름</div></div></div>';
+}
+function backHtml(){ return '<div class="wkc back"><div><img src="assets/sk-cheer.png" alt=""><b>Shueguk</b><div>이수경국어 · wkly shueguk</div><div>다르게 하기의 힘</div></div></div>'; }
+var CSS_DONE={};
+function buildBook(teacher){
+  var slots=ISS.slots.filter(function(s){return s.items.length});
+  if(!slots.length){ toast('칸에 문제지를 먼저 담아 주세요'); return Promise.resolve(null); }
+  var pages=[], bad=[];
+  var chain=Promise.resolve();
+  slots.forEach(function(s){ s.items.forEach(function(it, ii){ chain=chain.then(function(){
+    var head=headHtml(s, ii===0, it), keyT=(slotDef(s.key).book?s.label:slotDef(s.key).k)+' · 정답과 해설';
+    msg('','책자를 만드는 중… '+slotDef(s.key).k+' · '+itLabel(it).t);
+    if(it.kind==='v') return vocaPages(it, head, teacher, keyT).then(function(ps){ ps.forEach(function(h){ pages.push('<div class="wkv">'+h+'</div>'); }); });
+    var p=paperOf(it); if(!p){ bad.push(slotDef(s.key).k+' · '+itLabel(it).t); return; }
+    var key=engKey(it);
+    return engine(key).then(function(e){
+      if(!CSS_DONE[key]){ var st=document.createElement('style'); st.textContent=e.css; document.head.appendChild(st); CSS_DONE[key]=1; }
+      return e.w.SFEMBED.pages({ids:p.ids, seq:p.seq, title:p.title}, {teacher:teacher, head:head, keyTitle:keyT}).then(function(r){
+        if(r.miss) bad.push(slotDef(s.key).k+' · '+p.title+' (문항 '+r.miss+'개를 찾지 못함)');
+        r.pages.forEach(function(h){ pages.push('<div class="wk-'+key+'" style="'+e.font+'"><div id="print" class="'+esc(r.cls)+'"><div class="sheet">'+h+'</div></div></div>'); });
+      });
+    });
+  }); }); });
+  return chain.then(function(){ return {pages:pages, bad:bad, slots:slots}; });
+}
+function printBook(teacher){
+  if(!ISS) return;
+  var btns=[$('#prS'),$('#prT')]; btns.forEach(function(b){ b.disabled=true; });
+  buildBook(teacher).then(function(R){
+    if(!R) return;
+    var all=['<div class="wkpg">'+coverHtml(teacher, R.slots)+'</div>'].concat(R.pages.map(function(h){ return '<div class="wkpg">'+h+'</div>'; }));
+    while((all.length+1)%4) all.push('<div class="wkpg"><div class="wkv"><div class="bpage"><div class="bbody"></div><div class="bno"></div></div></div></div>');
+    all.push('<div class="wkpg">'+backHtml()+'</div>');
+    var P=$('#wkprint'); P.innerHTML=all.join('');
+    [].forEach.call(P.querySelectorAll('.wkpg'),function(pg,i){ var n=pg.querySelector('.bno'), b=pg.querySelector('.bbody');
+      if(n) n.innerHTML=b&&b.children.length?'<span>이수경국어 · wkly shueguk</span><span class="fl">Shueguk<b>'+(i+1)+'</b></span>':''; });
+    document.getElementById('pageStyle').textContent='@page{size:A4;margin:0}';
+    document.body.classList.add('printing');
+    document.title=(issTitle(ISS)+(teacher?' (교사용)':'')).replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
+    msg(R.bad.length?'bad':'ok','표지 포함 A4 '+all.length+'쪽 책자를 만들었습니다.'+(R.bad.length?'\n빠진 것: '+R.bad.join(', '):''));
+    return Promise.all([waitImgs(P), document.fonts?document.fonts.ready:0]).then(function(){ setTimeout(function(){ window.print(); },120); });
+  }).catch(function(e){ msg('bad','책자를 만들지 못했습니다. ('+e.message+')'); })
+    .then(function(){ btns.forEach(function(b){ b.disabled=false; }); });
+}
+window.addEventListener('afterprint',function(){ document.body.classList.remove('printing'); $('#wkprint').innerHTML=''; document.title='wkly shueguk'; });
+$('#prS').onclick=function(){ printBook(false); };
+$('#prT').onclick=function(){ printBook(true); };
+
+/* ── H WORK — DAY마다 과제 하나. 문제 원문은 hwork_src_items(교재 과제와 같은 길) ── */
+function vocaRows(it){
+  if(it.mode==='study') return Promise.resolve([]);
+  return vocaData(it.code,it.week).then(function(d){ return (d.questions||[]).map(function(q){
+    var h='<div class="stem">'+(q.section?'<small>'+esc(q.section)+'</small><br>':'')+(q.chosung?'<b>['+esc(q.chosung)+']</b> ':'')+esc(q.stem)+'</div>';
+    if(q.boxki&&q.boxki.length) h+='<div class="bogi"><span class="bl">보 기</span>'+q.boxki.map(esc).join(' · ')+'</div>';
+    if(q.example) h+='<div>'+esc(q.example)+'</div>';
+    if(q.type==='choice') h+='<div class="qb">'+(q.options||[]).map(function(o,i){ return '<div class="ch"><span class="cn">'+CIRC[i]+'</span> '+esc(o)+'</div>'; }).join('')+'</div>';
+    var item=q.type==='choice'?{type:'choice5', ans:String(q.answer)}:q.type==='ox'?{type:'ox', ans:String(q.answer).trim().toUpperCase()}:{type:'text', ans:String(q.answer)};
+    return {ref:'v'+it.code+'-'+it.week+'-'+q.num, html:h, pid:'', pas:'', item:item, type:q.type==='choice'?'5지':q.type==='ox'?'OX':'단답', ans:vAns(q), essay:'',
+            src:'어휘 '+(it.title||''), expl:String(q.explanation||'')};
+  }); });
+}
+function dayRows(s){
+  var all=[], chain=Promise.resolve();
+  s.items.forEach(function(it){ chain=chain.then(function(){
+    if(it.kind==='v') return vocaRows(it).then(function(r){ all=all.concat(r); });
+    var p=paperOf(it); if(!p) throw new Error(itLabel(it).t+' 문제지를 찾지 못했습니다');
+    return engine(engKey(it)).then(function(e){ return e.w.SFEMBED.hwRows({ids:p.ids, seq:p.seq, title:p.title}); }).then(function(r){ all=all.concat(r); });
+  }); });
+  return chain.then(function(){ return all; });
+}
+function loadAllHw(){ if(ALLHW) return Promise.resolve(ALLHW); return sb('/hwork_homeworks?select=teacher,code&limit=10000').then(function(r){ ALLHW=r; return r; }); }
+function saveDayHw(s, teacher){
+  var code=hwCode(ISS, s);
+  return Promise.all([dayRows(s), loadAllHw()]).then(function(r){
+    var rows=r[0];
+    if(!rows.length) throw new Error(slotDef(s.key).k+'에 H WORK로 낼 문항이 없습니다(학습 자료·개념 정리는 출제되지 않아요)');
+    if(rows.length>300) throw new Error(slotDef(s.key).k+' 문항이 300개를 넘습니다');
+    var other=ALLHW.filter(function(h){return h.code===code && h.teacher!==teacher})[0];
+    if(other) throw new Error('「'+code+'」는 '+other.teacher+' 선생님 과제 이름과 같습니다');
+    var same=ALLHW.filter(function(h){return h.code===code && h.teacher===teacher})[0];
+    var pre=same?sb('/hwork_submissions?select=id&teacher=eq.'+encodeURIComponent(teacher)+'&code=eq.'+encodeURIComponent(code)+'&limit=1000').catch(function(){return []}).then(function(x){
+      return !x.length || confirm('「'+code+'」은(는) 이미 학생 '+x.length+'명이 제출한 과제입니다. 문항을 바꾸면 지난 제출과 번호가 어긋납니다.\n그래도 다시 낼까요?'); }):Promise.resolve(true);
+    return pre.then(function(go){
+      if(!go) return false;
+      var data={teacher:teacher, code:code, count:rows.length, schools:SCHOOLS, items:{}, src:'wkly', wkly:{year:ISS.year, grade:ISS.grade, no:ISS.no, slot:s.key}};
+      var pas={}, src=rows.map(function(x,i){ data.items[i+1]=x.item; if(x.pid&&!pas[x.pid]) pas[x.pid]=x.pas;
+        return {code:code, no:i+1, qid:x.ref, book:'wkly shueguk', html:x.html, pid:x.pid||'', type:x.type, ans:String(x.ans||''), essay:String(x.essay||''), src:x.src||'', err:false, active:true, expl:String(x.expl||''), wrong:''}; });
+      var pa=Object.keys(pas).map(function(k){return {pid:k, html:pas[k]}});
+      return (pa.length?sbw('/hwork_src_passages?on_conflict=pid','POST',pa,'resolution=merge-duplicates,return=minimal'):Promise.resolve())
+        .then(function(){ return sbw('/hwork_src_items?code=eq.'+encodeURIComponent(code),'DELETE'); })
+        .then(function(){ return sbw('/hwork_src_items','POST',src); })
+        .then(function(){ return fetch(H_API,{method:'POST',body:JSON.stringify({action:'saveHomework',data:data})}).then(function(x){return x.json()}); })
+        .then(function(j){ if(!j||!j.ok) throw new Error(j&&j.error||'H WORK 저장 실패');
+          return sbw('/hwork_homeworks?on_conflict=teacher,code','POST',[{teacher:teacher,code:code,data:data}],'resolution=merge-duplicates,return=minimal'); })
+        .then(function(){ if(!same) ALLHW.push({teacher:teacher, code:code}); ISS.hw[s.key]={teacher:teacher, code:code, n:rows.length, sig:hwSig(s), at:new Date().toISOString()}; return true; });
+    });
+  });
+}
+function hwDays(list){
+  var teacher=$('#teacher').value.trim();
+  if(!teacher){ toast('출제 선생님을 적어 주세요'); $('#teacher').focus(); return; }
+  list=list.filter(function(s){ return !slotDef(s.key).book && s.items.length; });
+  if(!list.length){ toast('문제지를 담은 DAY가 없습니다'); return; }
+  if(!confirm('H WORK 과제 '+list.length+'개를 냅니다.\n출제 선생님: '+teacher+'\n'+list.map(function(s){return '· '+hwCode(ISS,s)}).join('\n'))) return;
+  var done=[], chain=(ISS.id&&!DIRTY)?Promise.resolve(true):saveIss(true);
+  $('#hwAll').disabled=true;
+  list.forEach(function(s,i){ chain=chain.then(function(ok){ if(!ok) return false;
+    msg('','H WORK 출제 중… ('+(i+1)+' / '+list.length+') '+hwCode(ISS,s));
+    return saveDayHw(s, teacher).then(function(r){ if(r) done.push(s); return r; }); }); });
+  chain.then(function(ok){ return done.length?saveIss(true).then(function(){ return ok; }):ok; })
+    .then(function(ok){
+      drawSlots();
+      if(ok){ msg('ok','H WORK 과제 '+done.length+'개를 냈습니다.\n'+done.map(function(s){return '· '+hwCode(ISS,s)+' ('+ISS.hw[s.key].n+'문항)'}).join('\n')+'\n[H WORK 배정하기]에서 학생이나 진도반에 배정해 주세요.');
+        if(window.shuegukActivity) shuegukActivity('wkly shueguk','H WORK 출제',issTitle(ISS),done.map(function(s){return slotDef(s.key).k}).join(', '),false); }
+      else if(done.length) msg('bad',done.length+'개까지 내고 멈췄습니다. 다시 누르면 같은 이름으로 덮어씁니다.');
+    })
+    .catch(function(e){ drawSlots(); msg('bad','출제하지 못했습니다. ('+e.message+')'+(done.length?'\n이미 낸 과제: '+done.map(function(s){return slotDef(s.key).k}).join(', '):'')); })
+    .then(function(){ $('#hwAll').disabled=false; });
+}
+$('#hwAll').onclick=function(){ if(ISS) hwDays(ISS.slots); };
+
+boot();
+</script>
+<script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
+</body>
+</html>
