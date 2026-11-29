@@ -217,6 +217,14 @@
 - 허브 H WORK 메뉴의 [질문함] 카드는 뺐다(답장은 H WORK `hwork_result.html`). **적용 상태: 2026-11-17 072 적용, hwork-ask·msg-push·closhu 배포 완료.** 검증: `deno test -A supabase/functions/msg-push/test.ts`.
 - **업무 카드에서 그 학생 제출 페이지로**(같은 날 원장님 "슈톡 업무진행에서 그 학생이 질문한 제출 페이지로 이동할 수 있도록"): messenger.html `hwUrl`/`hwGo` — 할 일 글 끝의 `hwork_result.html?sid=&q=` 주소를 찾아 카드 제목 아래 연보라 **[제출 페이지 열기 ↗]**(`.hwgo`, 새 탭 — 그 문항이 열린 채로)를 대기·완료 줄 모두에, 내 업무 기록 줄에는 '제출 페이지 열기' 링크. DB 변경 없음.
 
+## wkly shueguk — 주간 학습지 wkly.html (2026-11-29 원장님 "슈핏과 hwork출제를 이용한 주간 학습지 wkly shueguk", 리포트 097)
+원장님 결정: **새 화면 하나** · **DAY 칸에는 Shuefit에 저장한 문제지를 불러와 담는다**(고르는 화면을 새로 만들지 않음 — 문항은 지금처럼 Shuefit 문법·독서·문학 화면에서 골라 문제지로 저장) · **수업교재 칸 = Shuefit 학습 자료 문제지(인쇄만)** · **H WORK = DAY마다 과제 하나** · **어휘 = 어휘 테스트 자료(shueguk-voca data)**.
+- 입구: 학습 관리 Shuefit 묶음 [wkly shueguk] 타일. 표 `wkly_issues`(year·grade·no 유일 — week 수요일·title·slots·hw·teacher·school, 교사 전용).
+- 한 호 = 칸 9개(`SLOT_DEF`): 문학 수업교재 · 독서 수업교재(인쇄만) · DAY01 문학 수업교재 복습 · DAY02 독서 수업교재 복습 · DAY03·04·06 문학 + 독서 · DAY05 독서 + 어휘 · DAY07 문학 + 문법(앞서 원장님이 정한 구성 — 칸 이름은 고칠 수 있음). 칸 = 담은 것 목록 {kind 'g'(문법 문제지 shufit_papers) | 'r'(독서·문학·화법·작문 문제지 shufit_reading_papers, subject) | 'v'(어휘 code h1·week·mode test/study)}. 주를 고르면 그 주 전체 커리큘럼(가·나 수업)을 위에 보여 준다.
+- **인쇄 = Shuefit 화면을 보이지 않는 iframe 으로 열어 그 화면 조판을 그대로 받는다**: shufit_reading.html·shufit_grammar.html 끝의 `window.SFEMBED`(`pages(paper, {teacher, head, keyTitle})` = 그 화면 `bookletRun(…, {collect:true})`가 표지·뒤표지·4의 배수·인쇄 없이 쪽 HTML만 돌려줌 · `hwRows(paper)` = H WORK 문제 원문 줄). wkly 는 그 화면 CSS 를 `.wk-<엔진>` 아래로 묶어 싣고(`scopeCss` — `#print` 아이디는 쪽마다 그대로, `#bkm`·`#exm`·body·html 규칙은 뺌, :root → 묶음), 쪽마다 `<div class="wk-r"><div id="print" class="…"><div class="sheet">`로 싼다. DAY 머리 `.wkh`(DAY 번호 민트 상자 + 칸 이름 + 'wkly shueguk 고1 3호 · 12/16 주')는 iframe 에도 같은 CSS 를 넣어 재는 높이가 같다. 어휘 쪽은 wkly 가 직접 흘려 넣는다(`vocaPages`, 같은 쪽 틀). 책 = wkly 표지 + 칸 차례대로 쪽 + 빈 쪽 + 뒤표지(4의 배수), 바닥글 '이수경국어 · wkly shueguk / Shueguk 쪽 번호'. 교사용은 문제지마다 뒤에 'DAY03 · 정답과 해설'. **Shuefit 책자 조판(bookletRun·selSecParts·docParts)을 고치면 wkly 인쇄도 같이 바뀐다** — SFEMBED 의 모양을 바꾸지 말 것.
+- **H WORK** = DAY마다 'wkly shueguk 고1 3호 · DAY03'(수업교재 칸은 내지 않음, 학습 자료·개념 정리는 빠짐). 문제 원문은 hwork_src_items·hwork_src_passages(068 길 — 문법 문항은 `<div class="gq">`로 싸서 pid 'gb:…'), data.src 'wkly'·data.wkly {year,grade,no,slot}. 어휘: short → text, ox, choice → choice5. 낸 기록은 호의 hw {d3:{teacher,code,n,sig,at}} — 담은 것이 바뀌면 '출제 뒤 고침 — 다시 출제'. 배정은 [H WORK 배정하기 ↗](아직 진도반 한 번에 배정은 없음).
+- 검증: `LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/wkly-e2e.js [캡처 폴더]`(40건 — github.io 주소를 이 컨테이너 저장소 파일로 돌려 같은 출처로 열고 실제 Shuefit 화면을 엔진으로 씀) + reading-e2e(180)·shufit-e2e(181).
+
 ## 슈핏 공통 원칙 — 문법·독서·문학 통일 (2026-11-19 원장님 "슈핏 문법, 독서, 문학 모두 통일된 형식으로")
 ### Shuefit 인쇄 조판 지침 (2026-11-25 원장님 확정 — 샘플을 보고 하나씩 고름, 독서·문학·화법·작문 공통)
 인쇄 = 학습지(A4 2단)·중철 책자·문제지 묶음 책자·'이 단원 모두 인쇄'. 시험지 A/B형(학교 지필고사 양식)은 이 지침에서 뺀다.
