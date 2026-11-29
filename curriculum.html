@@ -414,7 +414,9 @@
       if (!S.years.length) S.years = [+now.slice(0, 4)];
       if (!S.year){
         var hit = S.years.filter(function(y){ return inYear(y, now) && S.weeks.some(function(r){ return r.year === y; }); });
-        S.year = hit.length ? hit[0] : S.years[S.years.length - 1];
+        /* 12월은 두 해가 겹친다 — 새 해의 첫 기록 주가 왔으면 새 해(2027 = 2026-12-16부터) */
+        var started = hit.filter(function(y){ return S.weeks.some(function(r){ return r.year === y && r.week <= now; }); });
+        S.year = started.length ? started[started.length - 1] : (hit.length ? hit[0] : S.years[S.years.length - 1]);
       }
       S.week = clampWeek(now);
       var sel = $('year');
