@@ -204,24 +204,43 @@
   .exm{ background:var(--pk); color:var(--pkt); border-radius:12px; padding:9px 14px; display:flex; align-items:center; gap:8px; font-size:13.5px; }
   .exm b{ font-family:var(--fT); font-weight:700; }
 
-  /* 편제표 */
-  .bt{ display:grid; overflow:hidden; }
-  .bt > div{ padding:12px 14px 14px; border-top:1px solid var(--line); border-left:1px solid var(--line); display:flex; flex-direction:column; gap:6px; min-width:0; }
-  .bt > .c0{ border-left:none; }
-  .bt > .r0{ border-top:none; }
-  .bt .hd{ font-size:13.5px; color:var(--sub); flex-direction:row; align-items:center; gap:6px; padding:14px 14px 10px; }
-  .bt .hg{ font-family:var(--fD); font-size:19px; color:var(--ink); padding:16px 14px 0; border-top:none; }
-  .bt .hs{ border-top:none; }
-  .bt .sn{ font-family:var(--fT); font-weight:700; font-size:16px; color:var(--ink); }
-  .bt .sn small{ font-family:var(--fB); font-weight:400; font-size:12px; color:var(--note); }
-  .now-t{ font-size:11.5px; color:var(--g9); background:var(--g1); border-radius:999px; padding:1px 8px; }
-  .sj{ font-size:14.5px; color:var(--ink); }
-  .pb{ align-self:flex-start; font-size:12.5px; color:var(--pub); background:var(--g1); border-radius:999px; padding:2px 9px; }
-  .bn{ font-size:12.5px; color:var(--note); word-break:keep-all; }
+  /* 편제표 — 2026-11-29 원장님 시안 A(다듬은 학교별 표): 과목은 열 머리, 칸에는 출판사, 지금 학기는 열 바탕 */
+  .bwrap{ padding:4px 8px 0; overflow-x:auto; }
+  .bt{ width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; }
+  .bt th.hsc{ width:112px; }
+  .bt th, .bt td{ text-align:left; vertical-align:top; padding:12px 14px; border-bottom:1px solid var(--line); }
+  .bt thead th{ border-bottom:none; padding-top:0; padding-bottom:0; }
+  .bt .hg th{ font-family:var(--fD); font-weight:400; font-size:18px; color:var(--ink); padding:18px 14px 4px; }
+  .bt .hg th.grp{ border-bottom:2px solid #e2e7e3; }
+  .bt .hg th.hsc{ vertical-align:bottom; padding-bottom:12px; font-family:var(--fB); font-size:13px; color:var(--sub); border-bottom:1px solid #e2e7e3; }
+  .bt .ht th{ padding:8px 14px 12px; border-bottom:1px solid #e2e7e3; }
+  .bt .ht th b{ display:block; font-size:12.5px; font-weight:400; color:var(--sub); }
+  .bt .ht th span{ font-family:var(--fT); font-weight:700; font-size:15px; color:var(--ink); }
+  .bt .now{ background:#f3f7f4; }
+  .bt thead .now{ background:#eaf1ec; }
+  .bt td.sn{ font-family:var(--fT); font-weight:700; font-size:15.5px; color:var(--ink); white-space:nowrap; width:96px; }
+  .bt td.sn sup{ font-family:var(--fB); font-weight:400; color:var(--note); font-size:12px; margin-left:2px; }
+  .bt tbody tr:hover td{ background:#fafcfa; }
+  .bt tbody tr:hover td.now{ background:#eef4f0; }
+  .bt tbody tr:last-child td{ border-bottom:none; }
+  .bt .cell{ display:flex; flex-direction:column; gap:6px; align-items:flex-start; min-height:22px; }
+  .bt.mid .cell{ flex-direction:row; flex-wrap:wrap; align-items:center; gap:6px 10px; }
   .bt .ed{ cursor:pointer; }
-  .bt .ed:hover{ background:#f8faf8; }
-  .bt .mid{ flex-direction:row; flex-wrap:wrap; align-items:center; gap:6px 8px; }
-  .bt .mid .pb{ align-self:center; }
+  .bt .add{ color:#b7c2bb; font-size:13px; }
+  .bt td.ed:hover .add{ color:var(--g6); }
+  .bfoot{ display:flex; flex-direction:column; gap:4px; padding:12px 18px 16px; border-top:1px solid var(--line); font-size:12.5px; color:var(--sub); }
+  .bfoot b{ color:var(--note); font-weight:400; }
+  .bfoot .sw{ display:inline-block; width:12px; height:12px; border-radius:3px; background:#eaf1ec; vertical-align:-1px; margin-right:5px; }
+  .sj{ font-size:14px; color:var(--ink); font-weight:700; }
+  .pair{ display:flex; align-items:center; gap:8px; }
+  .pair > b{ font-size:12.5px; font-weight:400; color:var(--sub); min-width:28px; }
+  .pb{ display:inline-flex; align-items:center; gap:6px; font-size:13.5px; color:var(--pt); background:var(--pc); border-radius:8px; padding:3px 9px; white-space:nowrap; }
+  .pb i{ font-style:normal; font-size:12px; opacity:.85; }
+  .pb.p0{ --pc:#ebe8f1; --pt:#5e5872; } .pb.p1{ --pc:#e4ece7; --pt:#4a6253; } .pb.p2{ --pc:#e4e9ef; --pt:#516173; } .pb.p3{ --pc:#f1e8e1; --pt:#6f5847; }
+  .pb.p4{ --pc:#efeadb; --pt:#675c40; } .pb.p5{ --pc:#f0e5e7; --pt:#6f5459; } .pb.p6{ --pc:#e1ebea; --pt:#4a6362; } .pb.p7{ --pc:#eceeeb; --pt:#5a625d; }
+  .bn{ font-size:12.5px; color:var(--sub); line-height:1.45; word-break:keep-all; }
+  .bn.chg{ font-size:11.5px; color:#7d5a60; background:#f5eeef; border-radius:999px; padding:1px 8px; }
+  .now-t{ font-size:11px; color:#fff; background:var(--g6); border-radius:999px; padding:1px 8px; }
 
   .spills{ display:flex; gap:8px; flex-wrap:wrap; }
   .spills button{ height:40px; padding:0 16px; border:none; border-radius:999px; background:rgba(255,255,255,.7); color:var(--ink2); font-size:15px; }
@@ -235,8 +254,10 @@
   .srow:last-child{ border-bottom:none; }
   .srow .tm{ display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
   .srow .tm b{ font-family:var(--fD); font-weight:400; font-size:17px; color:var(--ink); }
-  .srow .ct{ display:flex; flex-direction:column; gap:5px; }
-  .srow .ct .sj{ font-size:15px; }
+  .srow .ct{ display:flex; flex-direction:column; gap:5px; align-items:flex-start; }
+  .srow .ct .sj{ font-size:14.5px; }
+  .scard .yh{ font-family:var(--fD); font-weight:400; font-size:15px; color:var(--g6); padding:12px 0 0; }
+  .srow.now{ background:#f3f7f4; margin:0 -18px; padding:12px 18px; }
   .srow .ct .bn{ font-size:13px; }
   .srow.ed{ cursor:pointer; }
   .srow .pe{ color:var(--g6); padding-top:4px; }
@@ -700,42 +721,76 @@
       (S.admin ? '<span class="ahint">' + ic('p') + '원장님 계정 · 칸을 누르면 고칠 수 있어요<button type="button" id="btnAddSchool">학교 추가</button></span>' : '') + '</div>';
     if (!schools.length){ $('view').innerHTML = '<div style="display:flex;flex-direction:column;gap:18px">' + bar + '<div class="box empty">' + level + ' 편제표가 없습니다.</div></div>'; return; }
     var isNowT = function(t){ return high && +t.slice(-1) === sem; };
-    var cellIn = function(c){
+    /* 칸에 쓰인 과목 중 가장 많은 것 = 열 머리 과목(다른 과목만 칸에 적는다) */
+    var major = function(t){ var o = {}, k; rows.forEach(function(r){ if (r.term === t && r.subject) o[r.subject] = (o[r.subject] || 0) + 1; });
+      k = Object.keys(o).sort(function(a, b){ return o[b] - o[a]; }); return k[0] || ''; };
+    var used = terms.filter(function(t){ return S.admin || mob || rows.some(function(r){ return r.term === t && (r.subject || r.publisher || r.note); }); });
+    var majors = {}; used.forEach(function(t){ majors[t] = high ? major(t) : ''; });
+    var hidden = terms.filter(function(t){ return used.indexOf(t) < 0; });
+    var cellIn = function(c, t){
       if (!c) return '';
-      if (high) return (c.subject ? '<span class="sj">' + esc(c.subject) + '</span>' : '') + (c.publisher ? '<span class="pb">' + esc(c.publisher) + '</span>' : '') + (c.note ? '<span class="bn">' + esc(c.note) + '</span>' : '');
-      return (c.publisher ? '<span class="pb">' + esc(c.publisher) + '</span>' : '') + (c.note ? '<span class="bn">' + esc(c.note) + '</span>' : '');
+      var h = '', parts = splitBooks(c.subject, c.publisher), m = mob ? null : majors[t];
+      parts.forEach(function(x){
+        var pb = x.pub ? pubPill(x.pub) : (x.sub || parts.length > 1 ? '<span class="bn">출판사 미정</span>' : '');
+        if (parts.length > 1) h += '<span class="pair"><b>' + esc(x.sub) + '</b>' + pb + '</span>';
+        else h += (high && x.sub && x.sub !== m ? '<span class="sj">' + esc(x.sub) + '</span>' : '') + pb;
+      });
+      return h + bookNote(c.note);
     };
     var html;
     if (!mob){
-      var ed = S.admin ? ' ed' : '';
-      html = '<div class="box bt" style="grid-template-columns:112px repeat(' + terms.length + ',minmax(0,1fr))">';
+      var ed = S.admin ? ' ed' : '', memos = [];
+      html = '<div class="box"><div class="bwrap"><table class="bt' + (high ? '' : ' mid') + '"><thead><tr class="hg"><th class="hsc"' + (high ? ' rowspan="2"' : '') + '>학교</th>';
       if (high){
-        html += '<div class="c0 r0 hg" style="grid-row:span 2;justify-content:flex-end;font-family:var(--fB);font-size:13.5px;color:var(--sub);padding-bottom:10px">학교</div>';
-        ['1학년', '2학년', '3학년'].forEach(function(y){ html += '<div class="r0 hg" style="grid-column:span 2">' + y + '</div>'; });
-        terms.forEach(function(t){ html += '<div class="hd hs">' + (t.slice(-1) + '학기') + (isNowT(t) ? '<span class="now-t">지금</span>' : '') + '</div>'; });
-      } else {
-        html += '<div class="c0 r0 hd" style="padding-top:16px">학교</div>';
-        terms.forEach(function(t){ html += '<div class="r0 hg" style="padding-bottom:12px">' + t + '</div>'; });
-      }
+        ['1', '2', '3'].forEach(function(y){ var n = used.filter(function(t){ return t[0] === y; }).length; if (n) html += '<th class="grp" colspan="' + n + '">' + y + '학년</th>'; });
+        html += '</tr><tr class="ht">' + used.map(function(t){ return '<th' + (isNowT(t) ? ' class="now"' : '') + '><b>' + t.slice(-1) + '학기</b><span>' + esc(majors[t]) + '</span></th>'; }).join('');
+      } else html += used.map(function(t){ return '<th class="grp">' + t + '</th>'; }).join('');
+      html += '</tr></thead><tbody>';
       schools.forEach(function(s){
-        var memo = cellOf(s, '');
-        html += '<div class="c0 sn' + ed + '" data-s="' + esc(s) + '" data-t="">' + esc(s) + (memo && memo.note ? '<small>' + esc(memo.note) + '</small>' : '') + '</div>';
-        terms.forEach(function(t){ html += '<div class="' + (high ? '' : 'mid') + ed + '" data-s="' + esc(s) + '" data-t="' + t + '">' + cellIn(cellOf(s, t)) + '</div>'; });
+        var memo = cellOf(s, ''), mk = '';
+        if (memo && memo.note){ memos.push([s, memo.note]); mk = '<sup>※' + memos.length + '</sup>'; }
+        html += '<tr><td class="sn' + ed + '" data-s="' + esc(s) + '" data-t="">' + esc(s) + mk + '</td>';
+        used.forEach(function(t){
+          var inner = cellIn(cellOf(s, t), t);
+          html += '<td class="' + (isNowT(t) ? 'now' : '') + ed + '" data-s="' + esc(s) + '" data-t="' + t + '"><div class="cell">' + (inner || (S.admin ? '<span class="add">+ 채우기</span>' : '')) + '</div></td>';
+        });
+        html += '</tr>';
       });
-      html += '</div>';
+      html += '</tbody></table></div><div class="bfoot">' + memos.map(function(m, i){ return '<span><b>※' + (i + 1) + '</b> ' + esc(m[0]) + ' — ' + esc(m[1]) + '</span>'; }).join('') +
+        '<span>' + (high ? '<i class="sw"></i>옅은 초록 열 = 지금 학기(' + sem + '학기). ' : '') + (hidden.length ? hidden.join('·') + '은 정해진 교과서가 없어 열을 접었습니다. ' : '') +
+        '같은 출판사는 같은 색이에요.' + (S.admin ? ' 학교 이름을 누르면 학교 메모를 고칩니다.' : '') + '</span></div></div>';
     } else {
       if (schools.indexOf(S.school) < 0) S.school = schools[0];
-      var s = S.school, memo = cellOf(s, '');
+      var s = S.school, memo = cellOf(s, ''), lastY = '';
       html = '<div class="spills" id="spills">' + schools.map(function(x){ return '<button type="button" data-s="' + esc(x) + '"' + (x === s ? ' class="on"' : '') + '>' + esc(x) + '</button>'; }).join('') + '</div>' +
         '<div class="scard"><div class="st' + (S.admin ? ' ed' : '') + '" data-s="' + esc(s) + '" data-t=""' + (S.admin ? ' style="cursor:pointer"' : '') + '><b>' + esc(s) + '</b><span>' + level + ' · ' + (high ? '학기별' : '학년별') + '</span></div>' +
-        (memo && memo.note ? '<div class="smemo">' + esc(memo.note) + '</div>' : '') +
+        (memo && memo.note ? '<div class="smemo">※ ' + esc(memo.note) + '</div>' : '') +
         terms.map(function(t){
-          var c = cellOf(s, t);
-          return '<div class="srow' + (S.admin ? ' ed' : '') + '" data-s="' + esc(s) + '" data-t="' + t + '"><div class="tm"><b>' + t + '</b>' + (isNowT(t) ? '<span class="now-t">지금</span>' : '') + '</div>' +
-            '<div class="ct">' + (cellIn(c) || '<span class="nil">—</span>') + '</div><span class="pe">' + (S.admin ? ic('p') : '') + '</span></div>';
+          var c = cellOf(s, t), yh = '';
+          if (high && t[0] !== lastY){ lastY = t[0]; yh = '<div class="yh">' + t[0] + '학년</div>'; }
+          return yh + '<div class="srow' + (isNowT(t) ? ' now' : '') + (S.admin ? ' ed' : '') + '" data-s="' + esc(s) + '" data-t="' + t + '"><div class="tm"><b>' + (high ? t.slice(-1) + '학기' : t) + '</b>' + (isNowT(t) ? '<span class="now-t">지금</span>' : '') + '</div>' +
+            '<div class="ct">' + (cellIn(c, t) || '<span class="nil">—</span>') + '</div><span class="pe">' + (S.admin ? ic('p') : '') + '</span></div>';
         }).join('') + '</div>';
     }
     $('view').innerHTML = '<div style="display:flex;flex-direction:column;gap:' + (mob ? 12 : 18) + 'px">' + bar + html + '</div>';
+  }
+  /* '화작/언매' + '천재(박)/비상(이)' → 두 권, 그 밖은 한 권 */
+  function splitBooks(sub, pub){
+    var ss = String(sub || '').split('/'), pp = String(pub || '').split('/');
+    if (ss.length > 1 && pp.length === ss.length) return ss.map(function(x, i){ return { sub: x.trim(), pub: pp[i].trim() }; });
+    return [{ sub: String(sub || '').trim(), pub: String(pub || '').trim() }];
+  }
+  var PUB_TONES = ['비상', '천재', '창비', '해냄에듀', '미래엔', '지학사', '동아출판', '상문연구사'];
+  function pubPill(p){
+    var m = p.match(/^([^(]+)\((.+)\)$/), b = (m ? m[1] : p).trim(), i = PUB_TONES.indexOf(b.split(/[:\s]/)[0]);
+    return '<span class="pb p' + (i < 0 ? 7 : i) + '">' + esc(b) + (m ? '<i>' + esc(m[2]) + '</i>' : '') + '</span>';
+  }
+  function bookNote(n){
+    n = String(n || '').trim(); if (!n) return '';
+    if (/^선택과목\(출판사명\)$/.test(n)) return '<span class="bn">+ 선택과목 미정</span>';
+    if (/변경|개정/.test(n) && n.length <= 14) return '<span class="bn chg">' + esc(n) + '</span>';
+    if (/\(.+\)/.test(n)) return '<span class="bn">+ 선택 ' + esc(n) + '</span>';
+    return '<span class="bn">' + esc(n) + '</span>';
   }
 
   /* ── 고치기 창(원장님만) ── */
