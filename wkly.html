@@ -61,7 +61,10 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--in
 .its{display:flex;flex-direction:column;gap:4px}
 .it{display:flex;gap:6px;align-items:center;background:#f6f7f4;border-radius:10px;padding:6px 8px;font-size:13px}
 .it .b{flex:none;font-size:11.5px;border-radius:999px;padding:1px 8px}
-.b.g{background:#EDE4F4;color:#5A4A6A}.b.r{background:#e3f0ec;color:#3d675d}.b.v{background:#F7ECC4;color:#806423}
+.b.g{background:#EDE4F4;color:#5A4A6A}.b.r{background:#e3f0ec;color:#3d675d}.b.v{background:#F7ECC4;color:#806423}.b.f{background:#F6E1DC;color:#8a4a3e}
+.it.fi{flex-wrap:wrap}.it .pg{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px}.it .pg input{width:74px;font-size:12px;padding:3px 6px}.it .pg input.bad{border-color:#d9485f;background:#fff4f4}
+.add .fnote{flex-basis:100%;font-size:12px;color:var(--muted)}.add input[type=file]{flex:1;min-width:0;font-size:12.5px}
+.wkf{width:210mm;height:297mm;display:flex;flex-direction:column;background:#fff;padding:5mm 5mm 0}.wkf .bbody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.wkf img{max-width:100%;max-height:100%;object-fit:contain;display:block}.wkf .bno{flex:none;display:flex;justify-content:space-between;align-items:center;border-top:.3mm solid #c3dcd5;margin:1mm 7mm 0;padding-top:1mm;height:7mm;font-size:8pt;color:#3d675d;font-family:'Gowun Dodum',sans-serif}.wkf .bno .fl{font-family:'Sacramento',cursive;font-size:13pt;color:#5f9488;line-height:1}.wkf .bno .fl b{font-family:'Gowun Dodum';font-weight:400;font-size:8.5pt;color:#24443d;margin-left:1.5mm}
 .it .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .it .t small{color:var(--muted);margin-left:4px}
 .it button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 3px}
@@ -227,7 +230,7 @@ var SLOT_DEF=[
   {key:'d6', k:'DAY06', label:'문학 + 독서'},
   {key:'d7', k:'DAY07', label:'문학 + 문법'}];
 var SUBJ_SK={'독서':'','문학':'lit','화법':'speech','작문':'writing'};
-var KINDS=[['g','문법'],['r:독서','독서'],['r:문학','문학'],['r:화법','화법'],['r:작문','작문'],['v','어휘']];
+var KINDS=[['g','문법'],['r:독서','독서'],['r:문학','문학'],['r:화법','화법'],['r:작문','작문'],['v','어휘'],['f','PDF 파일']];
 var GRADES=['고1','고2','고3','중1','중2','중3'];
 var VCODE={'중1':'m1','중2':'m2','중3':'m3','고1':'h1','고2':'h2','고3':'h3'};
 var VWEEKS={h1:30};
@@ -318,6 +321,7 @@ function paperOf(it){
 }
 function itLabel(it){
   if(it.kind==='v') return {b:'v', k:'어휘', t:it.title||(it.code+' '+it.week+'주차'), n:it.mode==='study'?'개념 정리':'테스트'};
+  if(it.kind==='f') return {b:'f', k:'PDF', t:it.title||it.name||'PDF', n:it.n+'쪽'};
   var p=paperOf(it), q=p?((p.seq&&p.seq.length?p.seq:p.ids)||[]).length:0;
   return {b:it.kind, k:it.kind==='g'?'문법':it.subject, t:p?p.title:(it.title||'(지워진 문제지)'), n:p?(q+'개'):'', miss:PAPERS_OK&&!p};
 }
@@ -327,19 +331,24 @@ function drawSlots(){
     var d=slotDef(s.key), hw=ISS.hw[s.key];
     return '<div class="slot'+(d.book?' book':'')+'" data-si="'+si+'"><div class="sh"><span class="k">'+esc(d.k)+'</span><input data-lb="'+si+'" value="'+esc(s.label)+'" maxlength="40"></div>'
       +'<div class="its">'+(s.items.length?s.items.map(function(it,ii){ var L=itLabel(it);
-          return '<div class="it'+(L.miss?' miss':'')+'"><span class="b '+L.b+'">'+esc(L.k)+'</span><span class="t" title="'+esc(L.t)+'">'+esc(L.t)+'<small>'+esc(L.n)+(L.miss?' · 문제지를 찾을 수 없어요':'')+'</small></span>'
+          return '<div class="it'+(L.miss?' miss':'')+(it.kind==='f'?' fi':'')+'"><span class="b '+L.b+'">'+esc(L.k)+'</span><span class="t" title="'+esc(L.t)+'">'+esc(L.t)+'<small>'+esc(L.n)+(L.miss?' · 문제지를 찾을 수 없어요':'')+'</small></span>'
+            +(it.kind==='f'?'<label class="pg">학생용 <input data-fs="'+ii+'" value="'+esc(it.stu||'')+'" placeholder="1-'+it.n+'"></label><label class="pg">교사용 <input data-ft="'+ii+'" value="'+esc(it.tch||'')+'" placeholder="1-'+it.n+'"></label>':'')
             +'<button type="button" data-mv="-1" data-ii="'+ii+'" title="위로">▲</button><button type="button" data-mv="1" data-ii="'+ii+'" title="아래로">▼</button><button type="button" data-rm="'+ii+'" title="빼기">×</button></div>'; }).join('')
-        :'<div class="empty">'+(d.book?'학습 자료(작품 정리·문단별 정리 등)를 담은 문제지를 넣어 주세요. 인쇄만 합니다.':'문제지나 어휘 주차를 담아 주세요.')+'</div>')+'</div>'
+        :'<div class="empty">'+(d.book?'학습 자료를 담은 문제지나 교재 PDF 파일을 넣어 주세요. 인쇄만 합니다.':'문제지나 어휘 주차를 담아 주세요.')+'</div>')+'</div>'
       +addHtml(si)
       +(d.book?'':'<div class="hwl">'+(hw?'<span class="'+(hwFresh(s)?'ok':'old')+'">H WORK '+(hwFresh(s)?'출제함':'출제 뒤 고침 — 다시 출제')+'</span>'+esc(hw.code)+' · '+hw.n+'문항':'H WORK 아직 안 냄')
         +(hw&&hw.asg?' · <span class="ok">'+esc(hw.asg.target)+' 배정</span>':'')+' <button type="button" class="btn sm" data-hw="'+si+'"'+(s.items.length?'':' disabled')+'>'+(hw?'다시 출제':'이 DAY H WORK 출제')+'</button></div>')+'</div>';
   }).join('');
 }
-function hwSig(s){ return s.items.map(function(it){ return it.kind+':'+(it.paper||it.code+'-'+it.week+'-'+it.mode); }).join(','); }
+function hwSig(s){ return s.items.map(function(it){ return it.kind+':'+(it.paper||it.path||it.code+'-'+it.week+'-'+it.mode); }).join(','); }
 function hwFresh(s){ var h=ISS.hw[s.key]; return !!h && h.sig===hwSig(s); }
 function addHtml(si){
   var k=(ADDK[si]||'g');
   var h='<div class="add"><select data-ak="'+si+'">'+KINDS.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===k?' selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select>';
+  if(k==='f'){
+    return h+'<input type="file" accept="application/pdf,.pdf" data-ff="'+si+'"><button type="button" class="btn sm mint" data-add="'+si+'">올리고 담기</button>'
+      +'<div class="fnote">스캔한 교재 PDF를 그대로 넣습니다(50MB까지). 담은 뒤 학생용·교사용으로 찍을 쪽을 적어 주세요(예: 1-16, 비우면 전부).</div></div>';
+  }
   if(k==='v'){
     var code=VCODE[ISS.grade]||'h1', n=VWEEKS[code]||28;
     h+='<select data-vw="'+si+'">'+Array.from({length:n},function(_,i){return '<option value="'+(i+1)+'">'+(i+1)+'주차</option>'}).join('')+'</select>'
@@ -359,7 +368,9 @@ $('#slots').addEventListener('change',function(e){
   var t=e.target;
   if(t.dataset.ak!=null){ ADDK[t.dataset.ak]=t.value; drawSlots(); return; }
 });
-$('#slots').addEventListener('input',function(e){ var t=e.target; if(t.dataset.lb!=null){ ISS.slots[Number(t.dataset.lb)].label=t.value; setDirty(true); } });
+$('#slots').addEventListener('input',function(e){ var t=e.target; if(t.dataset.lb!=null){ ISS.slots[Number(t.dataset.lb)].label=t.value; setDirty(true); return; }
+  if(t.dataset.fs!=null||t.dataset.ft!=null){ var s=ISS.slots[Number(t.closest('[data-si]').dataset.si)], it=s.items[Number(t.dataset.fs!=null?t.dataset.fs:t.dataset.ft)];
+    it[t.dataset.fs!=null?'stu':'tch']=t.value.replace(/\s+/g,''); t.classList.toggle('bad', pageList(t.value, it.n)===null); setDirty(true); } });
 $('#slots').addEventListener('click',function(e){
   var b=e.target.closest('button'); if(!b) return;
   var sl=b.closest('[data-si]'); if(!sl) return; var s=ISS.slots[Number(sl.dataset.si)];
@@ -368,6 +379,21 @@ $('#slots').addEventListener('click',function(e){
   if(b.dataset.hw!=null){ hwDays([s]); return; }
   if(b.dataset.add!=null){
     var si=b.dataset.add, k=ADDK[si]||'g';
+    if(k==='f'){
+      var fl=sl.querySelector('[data-ff]').files[0]; if(!fl){ toast('PDF 파일을 골라 주세요'); return; }
+      if(!/\.pdf$/i.test(fl.name) && fl.type!=='application/pdf'){ toast('PDF 파일만 넣을 수 있어요'); return; }
+      if(fl.size>50*1024*1024){ toast('50MB 넘는 파일은 넣을 수 없어요'); return; }
+      b.disabled=true; b.textContent='올리는 중…';
+      fl.arrayBuffer().then(function(buf){ return pdfOpen(buf.slice(0)).then(function(doc){
+          var path='f/'+rnd(24)+'.pdf';
+          return fetch(SB+'/storage/v1/object/wkly-files/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/pdf','x-upsert':'false'},body:buf})
+            .then(function(r){ if(!r.ok) return r.text().then(function(t){ throw new Error('올리기 '+r.status+' '+t.slice(0,120)); });
+              PDFC[path]=Promise.resolve(doc);
+              s.items.push({kind:'f', path:path, name:fl.name, n:doc.numPages, title:fl.name.replace(/\.pdf$/i,''), stu:'', tch:''}); setDirty(true); drawSlots();
+              toast(doc.numPages+'쪽 PDF를 담았어요. 저장해 주세요'); }); }); })
+        .catch(function(e){ b.disabled=false; b.textContent='올리고 담기'; toast('PDF를 넣지 못했습니다: '+e.message); });
+      return;
+    }
     if(k==='v'){
       var code=VCODE[ISS.grade]||'h1', wk=Number(sl.querySelector('[data-vw]').value), mode=sl.querySelector('[data-vm]').value;
       b.disabled=true;
@@ -454,6 +480,31 @@ function vocaPages(it, head, teacher, keyTitle){
   });
 }
 
+/* ── 교재 PDF(스캔) — 비공개 버킷 wkly-files, pdf.js 로 쪽을 그림으로 그려 A4 한 쪽에 하나씩 ── */
+var PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', PDFL=null, PDFC={};
+function rnd(n){ var a='abcdefghijklmnopqrstuvwxyz0123456789', s=''; var r=new Uint8Array(n); crypto.getRandomValues(r); for(var i=0;i<n;i++) s+=a[r[i]%36]; return s; }
+function pdfLib(){ if(PDFL) return PDFL; PDFL=new Promise(function(res,rej){ var sc=document.createElement('script'); sc.src=PDFJS+'pdf.min.js';
+  sc.onload=function(){ var L=window.pdfjsLib; if(!L) return rej(new Error('pdf.js 없음')); L.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'; res(L); };
+  sc.onerror=function(){ PDFL=null; rej(new Error('PDF 도구를 불러오지 못했습니다')); }; document.head.appendChild(sc); }); return PDFL; }
+function pdfOpen(buf){ return pdfLib().then(function(L){ return L.getDocument({data:new Uint8Array(buf)}).promise; }); }
+function pdfDoc(path){ if(PDFC[path]) return PDFC[path];
+  PDFC[path]=fetch(SB+'/storage/v1/object/authenticated/wkly-files/'+path,{headers:{apikey:SB_KEY}}).then(function(r){ if(!r.ok) throw new Error('PDF 받기 '+r.status); return r.arrayBuffer(); }).then(pdfOpen)
+    .catch(function(e){ delete PDFC[path]; throw e; }); return PDFC[path]; }
+/* '1-16, 18' → [1..16,18]. 비면 전부, 틀리면 null */
+function pageList(v, n){ v=String(v||'').replace(/\s+/g,''); if(!v){ var a=[]; for(var i=1;i<=n;i++) a.push(i); return a; }
+  var out=[]; var ok=v.split(',').every(function(p){ var m=p.match(/^(\d+)(?:[-~](\d+))?$/); if(!m) return false; var a=+m[1], b=m[2]?+m[2]:a; if(a<1||b>n||a>b) return false; for(var i=a;i<=b;i++) out.push(i); return true; });
+  return ok&&out.length?out:null; }
+function pdfPages(it, teacher){
+  var list=pageList(teacher&&it.tch?it.tch:it.stu, it.n); if(!list) return Promise.reject(new Error(it.title+' 쪽 범위를 다시 적어 주세요'));
+  return pdfDoc(it.path).then(function(doc){ var out=[], chain=Promise.resolve();
+    list.forEach(function(no){ chain=chain.then(function(){ return doc.getPage(no).then(function(pg){
+      var v1=pg.getViewport({scale:1}), sc=Math.min(2.2, 1240/v1.width), vp=pg.getViewport({scale:sc});
+      var c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+      var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+      return pg.render({canvasContext:x, viewport:vp}).promise.then(function(){ out.push('<div class="wkf"><div class="bbody"><img src="'+c.toDataURL('image/jpeg',0.86)+'" alt=""></div><div class="bno"></div></div>'); c.width=c.height=0; }); }); }); });
+    return chain.then(function(){ return out; }); });
+}
+
 /* ── Shuefit 화면 엔진 — 보이지 않는 iframe 으로 열어 그 화면의 조판(SFEMBED)을 그대로 쓴다 ── */
 var ENG={};
 function engKey(it){ return it.kind==='g'?'g':'r'+(SUBJ_SK[it.subject]||''); }
@@ -523,6 +574,7 @@ function buildBook(teacher){
     var head=headHtml(s, ii===0, it), keyT=(slotDef(s.key).book?s.label:slotDef(s.key).k)+' · 정답과 해설';
     msg('','책자를 만드는 중… '+slotDef(s.key).k+' · '+itLabel(it).t);
     if(it.kind==='v') return vocaPages(it, head, teacher, keyT).then(function(ps){ ps.forEach(function(h){ pages.push('<div class="wkv">'+h+'</div>'); }); });
+    if(it.kind==='f') return pdfPages(it, teacher).then(function(ps){ pages=pages.concat(ps); }).catch(function(e){ bad.push(slotDef(s.key).k+' · '+itLabel(it).t+' ('+e.message+')'); });
     var p=paperOf(it); if(!p){ bad.push(slotDef(s.key).k+' · '+itLabel(it).t); return; }
     var key=engKey(it);
     return engine(key).then(function(e){
@@ -575,6 +627,7 @@ function dayRows(s){
   var all=[], chain=Promise.resolve();
   s.items.forEach(function(it){ chain=chain.then(function(){
     if(it.kind==='v') return vocaRows(it).then(function(r){ all=all.concat(r); });
+    if(it.kind==='f') return;
     var p=paperOf(it); if(!p) throw new Error(itLabel(it).t+' 문제지를 찾지 못했습니다');
     return engine(engKey(it)).then(function(e){ return e.w.SFEMBED.hwRows({ids:p.ids, seq:p.seq, title:p.title}); }).then(function(r){ all=all.concat(r); });
   }); });

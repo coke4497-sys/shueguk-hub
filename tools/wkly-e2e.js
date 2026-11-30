@@ -1,6 +1,6 @@
 // wkly shueguk(wkly.html) 브라우저 검사 — 가짜 수파베이스, 실제 shufit_reading.html·shufit_grammar.html 을 iframe 엔진으로 씀.
 // github.io 주소를 이 컨테이너의 저장소 파일로 돌려 같은 출처로 연다(iframe 안 SFEMBED 를 부르려면 같은 출처여야 한다).
-// LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/wkly-e2e.js [캡처 폴더]
+// LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) PDFJS_DIR=<pdfjs-dist@3.11.174/build> node tools/wkly-e2e.js [캡처 폴더]
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -30,6 +30,9 @@ const RPAP = [{ id: 7, subject: '독서', teacher: '이선생', title: 'Shuefit 
   { id: 8, subject: '문학', teacher: '이선생', title: 'Shuefit 문학: 가상 시 (2)', ids: [2000, 2001], seq: [2000, 2001], updated_at: '2026-11-28' },
   { id: 9, subject: '문학', teacher: '이선생', title: 'Shuefit 문학: 작품 정리', ids: [], seq: ['m:l1:notes'], updated_at: '2026-11-28' }];
 let ISSUES = [];
+const FILES = {}, stor = [];
+// pdf.js 3.11.174 — PDFJS_DIR=<pdfjs-dist 의 build 폴더> 또는 전역 pdfjs-dist 3.11.174
+const PDFJS_DIR = process.env.PDFJS_DIR || (() => { try { return path.join(path.dirname(require.resolve('pdfjs-dist/package.json', { paths: [process.env.NODE_PATH || '', __dirname] })), 'build'); } catch (e) { return ''; } })();
 const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', note: '', exam: '' }];
 
 (async () => {
@@ -42,6 +45,13 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   await ctx.route('**/*', async route => {
     const req = route.request(), u = req.url(), m = req.method();
     if (/fonts\.(googleapis|gstatic)\.com/.test(u)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    const cdn = u.match(/cdnjs\.cloudflare\.com\/ajax\/libs\/pdf\.js\/3\.11\.174\/(pdf(?:\.worker)?\.min\.js)/);
+    if (cdn) return route.fulfill({ path: path.join(PDFJS_DIR, cdn[1]), contentType: 'application/javascript' });
+    if (/\/storage\/v1\/object\//.test(u)) {
+      const k = u.replace(/^.*\/object\/(authenticated\/)?/, '');
+      if (m === 'POST') { FILES[k] = req.postDataBuffer(); stor.push(k); return route.fulfill({ json: { Key: k } }); }
+      return FILES[k] ? route.fulfill({ status: 200, contentType: 'application/pdf', body: FILES[k] }) : route.fulfill({ status: 404, body: '' });
+    }
     const gh = u.match(/^https:\/\/coke4497-sys\.github\.io\/([^?#]+)/);
     if (gh) { const f = path.join(ROOT, decodeURIComponent(gh[1])); if (fs.existsSync(f) && fs.statSync(f).isFile()) return route.fulfill({ path: f }); return route.fulfill({ status: 404, body: '' }); }
     if (/script\.google\.com/.test(u)) { gas.push(req.postData()); return route.fulfill({ json: { ok: true, result: 'success' } }); }
@@ -198,6 +208,34 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   await pg.reload(); await pg.waitForSelector('#issues .iss');
   await pg.click('#issues .iss'); await pg.waitForSelector('#slots .slot');
   t('다시 열면 담은 것 그대로', await pg.$$eval('[data-si="4"] .it', x => x.length) === 2 && await pg.$$eval('[data-si="8"] .it', x => x.length) === 0);
+
+  // 교재 PDF(스캔)를 수업교재 칸에 — 학생용·교사용 쪽 따로
+  await pg.selectOption('[data-ak="0"]', 'f');
+  await pg.setInputFiles('[data-ff="0"]', path.join(__dirname, 'fixtures', 'wkly-3p.pdf'));
+  await pg.click('[data-add="0"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-si="0"] .it.fi').length === 1, null, { timeout: 60000 });
+  t('PDF 올림 — wkly-files 비공개 버킷', stor.length === 1 && /^wkly-files\/f\/[a-z0-9]{24}\.pdf$/.test(stor[0]), stor);
+  t('PDF 줄 = 3쪽', /3쪽/.test(await pg.textContent('[data-si="0"] .it.fi')));
+  await pg.fill('[data-fs="1"]', '1-2'); await pg.fill('[data-ft="1"]', '1-3');
+  await pg.fill('[data-fs="1"]', '9'); t('없는 쪽은 붉게', await pg.$eval('[data-fs="1"]', e => e.classList.contains('bad')));
+  await pg.fill('[data-fs="1"]', '1-2');
+  await pg.click('#save'); await pg.waitForFunction(() => /저장했습니다/.test(document.querySelector('#msg').textContent));
+  const fit = ISSUES[0].slots[0].items.find(x => x.kind === 'f');
+  t('PDF 항목 저장 — 경로·쪽 수·범위', fit && fit.n === 3 && fit.stu === '1-2' && fit.tch === '1-3' && fit.name === 'wkly-3p.pdf', fit);
+  await pg.reload(); await pg.waitForSelector('#issues .iss'); await pg.click('#issues .iss'); await pg.waitForSelector('#slots .slot');
+  await pg.evaluate(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
+  await pg.click('#prS');
+  await pg.waitForFunction(() => window.__printed >= 1, null, { timeout: 120000 });
+  const F1 = await pg.evaluate(() => ({ n: document.querySelectorAll('#wkprint .wkf').length, img: [...document.querySelectorAll('#wkprint .wkf img')].every(i => /^data:image\/jpeg/.test(i.src) && i.naturalWidth > 600),
+    no: document.querySelector('#wkprint .wkf .bno').textContent, all: document.querySelectorAll('#wkprint .wkpg').length }));
+  t('학생용 = PDF 2쪽(받은 파일로 다시 그림)', F1.n === 2 && F1.img && F1.all % 4 === 0, F1);
+  t('PDF 쪽에도 쪽 번호', /Shueguk/.test(F1.no), F1.no);
+  if (SHOT) { await pg.emulateMedia({ media: 'print' }); await pg.pdf({ path: path.join(SHOT, 'wkly-pdf.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true }); await pg.emulateMedia({ media: 'screen' }); }
+  await pg.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await pg.click('#prT');
+  await pg.waitForFunction(() => window.__printed >= 2, null, { timeout: 120000 });
+  t('교사용 = PDF 3쪽', await pg.evaluate(() => document.querySelectorAll('#wkprint .wkf').length) === 3);
+  await pg.evaluate(() => window.dispatchEvent(new Event('afterprint')));
 
   // 휴대폰 가로 넘침
   await pg.setViewportSize({ width: 390, height: 800 });
