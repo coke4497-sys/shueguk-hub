@@ -685,8 +685,11 @@ var HW_PAGE='https://coke4497-sys.github.io/shueguk-h-work/hwork.html';
 function hwPreview(list){
   list=list.filter(function(s){ return !slotDef(s.key).book && s.items.length; });
   if(!list.length){ toast('문제지를 담은 DAY가 없습니다'); return; }
-  var w=window.open('about:blank','_blank');
-  msg('','학생 화면 미리보기를 만드는 중…');
+  // 빈 탭(about:blank)을 먼저 열면 문항을 모으는 동안(실데이터 수십 초) 하얀 화면만 보이고, 홈 화면 앱 등에서는 나중에 주소를 못 바꿔
+  // 그대로 빈 탭으로 남는다(2026-12-02 원장님 "블랭크가 뜹니다"). 그래서 미리보기 주소를 바로 열고, 그쪽이 '만드는 중'을 보이며 기다린다.
+  var stamp=Date.now(), url=HW_PAGE+'?preview=local&s='+stamp;
+  window.open(url,'_blank');
+  msg('','학생 화면 미리보기를 만드는 중… 새 탭이 열려 있어요. 단원이 많으면 30초쯤 걸립니다.');
   var units=[], chain=Promise.resolve();
   list.forEach(function(s){ chain=chain.then(function(){ return dayUnits(s).then(function(us){ us.forEach(function(u,i){
     var pas={};
@@ -696,11 +699,13 @@ function hwPreview(list){
   }); }); }); });
   chain.then(function(){
     if(!units.length) throw new Error('H WORK로 낼 문항이 없습니다');
-    try{ localStorage.setItem('hw_preview_v1', JSON.stringify({ at:Date.now(), teacher:$('#teacher').value.trim(), title:issTitle(ISS), units:units })); }
+    try{ localStorage.setItem('hw_preview_v1', JSON.stringify({ at:stamp, teacher:$('#teacher').value.trim(), title:issTitle(ISS), units:units })); }
     catch(e){ throw new Error('미리보기 문항이 너무 커서 담지 못했습니다'); }
-    msg('ok','학생 화면 미리보기를 새 탭에 열었습니다 (단원 '+units.length+'개). 제출되지 않고 기록도 남지 않습니다.');
-    if(w) w.location.href=HW_PAGE+'?preview=local'; else window.open(HW_PAGE+'?preview=local','_blank');
-  }).catch(function(e){ if(w) w.close(); msg('bad','미리보기를 만들지 못했습니다. ('+e.message+')'); });
+    msg('ok','학생 화면 미리보기를 만들었습니다 (단원 '+units.length+'개). 새 탭에 보입니다. 제출되지 않고 기록도 남지 않습니다.\n새 탭이 안 보이면 → ');
+    var a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.textContent='미리보기 열기 ↗'; $('#msg').appendChild(a);
+  }).catch(function(e){
+    try{ localStorage.setItem('hw_preview_v1', JSON.stringify({ at:stamp, error:e.message })); }catch(x){}
+    msg('bad','미리보기를 만들지 못했습니다. ('+e.message+')'); });
 }
 $('#hwPv').onclick=function(){ if(ISS) hwPreview(ISS.slots); };
 
