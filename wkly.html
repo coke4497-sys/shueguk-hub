@@ -617,7 +617,7 @@ function dayUnits(s){
     if(it.kind==='v') return vocaRows(it).then(function(r){ if(r.length) units.push({title:'어휘 '+(it.week||'')+'주차', rows:r}); });
     var p=paperOf(it); if(!p) throw new Error(itLabel(it).t+' 문제지를 찾지 못했습니다');
     return engine(engKey(it)).then(function(e){ return e.w.SFEMBED.hwRows({ids:p.ids, seq:p.seq, title:p.title}); }).then(function(r){
-      if(it.kind==='g'){ if(r.length) units.push({title:p.title||'문법', rows:r}); return; }
+      if(it.kind==='g'){ if(r.length) units.push({title:String(p.title||'').split(' · ').pop().replace(/^DAY\d+\s*/,'').trim()||'문법', rows:r}); return; }   // 'WKLY SHUEGUK 고3 1주차 · DAY01 문법' → '문법'(2026-12-02)
       var by={}; r.forEach(function(x){ var k=x.unit||'_'; if(!by[k]){ by[k]={title:x.unitTitle||p.title||'', rows:[]}; units.push(by[k]); } by[k].rows.push(x); });
     });
   }); });
