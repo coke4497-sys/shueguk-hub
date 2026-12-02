@@ -160,6 +160,8 @@ body.printing #wkprint{display:block}
 <body>
 <div class="wrap">
   <a class="back" href="study.html">← 학습 관리</a>
+  <!-- 홈 화면 앱에는 새로고침이 없다 — 옛 화면이 남으면 이 단추로(2026-12-02 아이패드에서 머지 전 화면이 남음). 판 표시는 고칠 때마다 올린다 -->
+  <a class="back" id="reloadBtn" href="#" style="float:right" onclick="location.replace(location.pathname+'?v='+Date.now());return false" title="최신 화면 다시 받기">새로고침 · 12/02c 판</a>
   <div class="hd">
     <div class="brand">wkly shueguk</div>
     <h1>슈국 주간 학습지</h1>
@@ -711,7 +713,7 @@ function hwPreview(list){
   list.forEach(function(s){ chain=chain.then(function(){ return dayUnits(s).then(function(us){ us.forEach(function(u,i){
     var pas={};
     u.rows.forEach(function(x){ if(x.pid&&!pas[x.pid]) pas[x.pid]=x.pas; });
-    units.push({ code:unitCode(s,i,u.title), label:slotDef(s.key).k+' · '+String(i+1).padStart(2,'0')+' '+String(u.title||'').slice(0,16),
+    units.push({ code:unitCode(s,i,u.title), label:slotDef(s.key).k+' · '+String(i+1).padStart(2,'0')+' '+String(u.title||'').slice(0,30),
       passages:pas, rows:u.rows.map(function(x){ return { item:x.item, html:x.html, pid:x.pid||'', expl:String(x.expl||'') }; }) });
   }); }); }); });
   chain.then(function(){
