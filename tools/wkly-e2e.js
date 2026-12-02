@@ -160,6 +160,22 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   if (SHOT) { await pg.emulateMedia({ media: 'print' }); await pg.pdf({ path: path.join(SHOT, 'wkly-teacher.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true }); await pg.emulateMedia({ media: 'screen' }); }
   await pg.evaluate(() => window.dispatchEvent(new Event('afterprint')));
 
+  // 학생 화면 미리보기(출제 전, 2026-12-02) — localStorage 로 H WORK hwork.html?preview=local 을 연다. 출제·기록 없음
+  writes.length = 0; gas.length = 0;
+  const [pv] = await Promise.all([ctx.waitForEvent('page'), pg.click('#hwPv')]);
+  await pv.waitForSelector('.pvans', { timeout: 120000 });
+  const PV = await pv.evaluate(() => ({ band: !!document.querySelector('#pvband'), units: [...document.querySelectorAll('.pvunits a')].map(a => a.textContent), n: document.querySelectorAll('.pvans').length,
+    foot: getComputedStyle(document.getElementById('footer')).display, q: document.querySelectorAll('#qwrap .q').length, ok: document.querySelectorAll('.pvok').length, a1: (document.querySelector('.pvans .a') || {}).textContent, dnd: (document.getElementById('dndBox') || {}).style && document.getElementById('dndBox').style.display }));
+  t('미리보기 — 단원 알약 4개(DAY03 2 · DAY05 · DAY07)', PV.units.length === 4 && /DAY03 · 01/.test(PV.units[0]), PV.units);
+  t('미리보기 — 첫 단원 문항마다 정답 · 정답 버튼 표시 · 제출 숨김 · 방해 금지 건너뜀', PV.band && PV.n === PV.q && PV.q === 2 && PV.ok >= 1 && PV.foot === 'none' && PV.dnd === 'none', PV);
+  t('미리보기는 아무것도 쓰지 않음', writes.length === 0 && gas.filter(Boolean).length === 0, writes.map(w => w.tb));
+  await pv.click('.pvunits a:nth-child(4)'); await pv.waitForSelector('.pvans');
+  t('미리보기 — 문법 단원 3문항 정답', await pv.$$eval('.pvans', x => x.length) === 3);
+  await pv.click('#pvtog');
+  t('정답 숨기기', await pv.$eval('.pvans', e => getComputedStyle(e).display) === 'none');
+  if (SHOT) await pv.screenshot({ path: path.join(SHOT, 'wkly-preview.png'), fullPage: true });
+  await pv.close();
+
   // H WORK — 단원마다 과제 하나(2026-12-02), 번호는 단원마다 1번부터
   pg.on('dialog', d => d.accept());
   writes.length = 0; gas.length = 0;
