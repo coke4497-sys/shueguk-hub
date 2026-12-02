@@ -151,7 +151,6 @@ body.printing #wkprint{display:block}
 #pvov{position:fixed;inset:0;z-index:9999;background:#E4EFEA;display:flex;flex-direction:column}
 #pvov .pvh{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid #DCE4DF;font-family:"Gowun Dodum",sans-serif}
 #pvov .pvh b{flex:1;font-size:15px;color:#2A332F}
-#pvov .pvh a{font-size:13px;color:#5A4A6A}
 #pvov .pvh button{border:0;border-radius:999px;background:#EDE4F4;color:#5A4A6A;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
 #pvov iframe{flex:1;width:100%;border:0;background:#fff}
 @media print{#pvov{display:none}}
@@ -161,6 +160,8 @@ body.printing #wkprint{display:block}
 <body>
 <div class="wrap">
   <a class="back" href="study.html">← 학습 관리</a>
+  <!-- 홈 화면 앱에는 새로고침이 없다 — 옛 화면이 남으면 이 단추로(2026-12-02 아이패드에서 머지 전 화면이 남음). 판 표시는 고칠 때마다 올린다 -->
+  <a class="back" id="reloadBtn" href="#" style="float:right" onclick="location.replace(location.pathname+'?v='+Date.now());return false" title="최신 화면 다시 받기">새로고침 · 12/02c 판</a>
   <div class="hd">
     <div class="brand">wkly shueguk</div>
     <h1>슈국 주간 학습지</h1>
@@ -697,7 +698,7 @@ var HW_PAGE='https://coke4497-sys.github.io/shueguk-h-work/hwork.html';
 function hwPvShow(url){
   var ov=document.getElementById('pvov'); if(ov) ov.remove();
   ov=document.createElement('div'); ov.id='pvov';
-  ov.innerHTML='<div class="pvh"><b>학생 화면 미리보기</b><a href="'+url+'" target="_blank" rel="noopener">새 탭에서 열기 ↗</a><button type="button" id="pvClose">닫기 ×</button></div><iframe src="'+url+'" title="학생 화면 미리보기"></iframe>';
+  ov.innerHTML='<div class="pvh"><b>학생 화면 미리보기</b><button type="button" id="pvClose">닫기 ×</button></div><iframe src="'+url+'" title="학생 화면 미리보기"></iframe>';
   document.body.appendChild(ov); document.documentElement.style.overflow='hidden';
   ov.querySelector('#pvClose').onclick=function(){ ov.remove(); document.documentElement.style.overflow=''; };
 }
@@ -712,7 +713,7 @@ function hwPreview(list){
   list.forEach(function(s){ chain=chain.then(function(){ return dayUnits(s).then(function(us){ us.forEach(function(u,i){
     var pas={};
     u.rows.forEach(function(x){ if(x.pid&&!pas[x.pid]) pas[x.pid]=x.pas; });
-    units.push({ code:unitCode(s,i,u.title), label:slotDef(s.key).k+' · '+String(i+1).padStart(2,'0')+' '+String(u.title||'').slice(0,16),
+    units.push({ code:unitCode(s,i,u.title), label:slotDef(s.key).k+' · '+String(i+1).padStart(2,'0')+' '+String(u.title||'').slice(0,30),
       passages:pas, rows:u.rows.map(function(x){ return { item:x.item, html:x.html, pid:x.pid||'', expl:String(x.expl||'') }; }) });
   }); }); }); });
   chain.then(function(){

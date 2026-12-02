@@ -166,12 +166,12 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   const pv = await (await pg.$('#pvov iframe')).contentFrame();
   t('미리보기는 이 화면 위 겹창(새 창 없음)', ctx.pages().length === 1 && !!pv);
   await pv.waitForSelector('.pvans', { timeout: 120000 });
-  const PV = await pv.evaluate(() => ({ band: !!document.querySelector('#pvband'), units: [...document.querySelectorAll('.pvunits a')].map(a => a.textContent), n: document.querySelectorAll('.pvans').length,
+  const PV = await pv.evaluate(() => ({ band: !!document.querySelector('#pvband'), days: [...document.querySelectorAll('.pvdays a')].map(a => a.textContent), units: [...document.querySelectorAll('.pvunits:not(.pvdays) a')].map(a => a.textContent), n: document.querySelectorAll('.pvans').length,
     foot: getComputedStyle(document.getElementById('footer')).display, q: document.querySelectorAll('#qwrap .q').length, ok: document.querySelectorAll('.pvok').length, a1: (document.querySelector('.pvans .a') || {}).textContent, dnd: (document.getElementById('dndBox') || {}).style && document.getElementById('dndBox').style.display }));
-  t('미리보기 — 단원 알약 4개(DAY03 2 · DAY05 · DAY07)', PV.units.length === 4 && /DAY03 · 01/.test(PV.units[0]), PV.units);
+  t('미리보기 — DAY 알약 3개(DAY03 · DAY05 · DAY07) · DAY03 단원 알약 2개', PV.days.length === 3 && /^DAY03/.test(PV.days[0]) && PV.units.length === 2 && /^01 /.test(PV.units[0]), PV);
   t('미리보기 — 첫 단원 문항마다 정답 · 정답 버튼 표시 · 제출 숨김 · 방해 금지 건너뜀', PV.band && PV.n === PV.q && PV.q === 2 && PV.ok >= 1 && PV.foot === 'none' && PV.dnd === 'none', PV);
   t('미리보기는 아무것도 쓰지 않음', writes.length === 0 && gas.filter(Boolean).length === 0, writes.map(w => w.tb));
-  await pv.click('.pvunits a:nth-child(4)'); await pv.waitForSelector('.pvans');
+  await pv.click('.pvdays a:nth-child(3)'); await pv.waitForSelector('.pvans');
   t('미리보기 — 문법 단원 3문항 정답', await pv.$$eval('.pvans', x => x.length) === 3);
   await pv.click('#pvtog');
   t('정답 숨기기', await pv.$eval('.pvans', e => getComputedStyle(e).display) === 'none');
