@@ -418,7 +418,7 @@ function rpc(fn, p) {
     });
     ok(mp.n % 4 === 0 && mp.secs.join('|') === '음운 연습4문항|Shuefit 문법: 음운 심화 (2)2문항', '묶음 책자 — 고른 차례대로 소제목·문항 수 ' + JSON.stringify(mp.secs));
     ok(mp.top, '묶음 책자 — 둘째 문제지부터 새 쪽 맨 위에서 시작');
-    ok(mp.nums === '01,02,03,04,01,02', '묶음 책자 — 번호는 문제지마다 1번부터 ' + mp.nums);
+    ok(mp.nums === '1,2,3,4,1,2', '묶음 책자 — 번호는 문제지마다 1번부터 ' + mp.nums);
     ok(/문제지 2개/.test(mp.cover) && /문제지 2개 · 6문항/.test(mp.head) && /문제지 2개 묶음/.test(mp.title), '묶음 책자 — 표지·머리·파일 이름 ' + JSON.stringify([mp.cover, mp.head, mp.title]));
     if (SHOT) { await p.emulateMedia({ media: 'print' }); await p.pdf({ path: path.join(SHOT, 'shufit-bundle.pdf'), preferCSSPageSize: true, printBackground: true }); await p.emulateMedia({ media: 'screen' }); }
     await p.evaluate(() => window.dispatchEvent(new Event('afterprint')));

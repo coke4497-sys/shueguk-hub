@@ -437,6 +437,25 @@
   #print .xbox .a, #bkm .xbox .a{display:inline-block;background:#8db8ad;color:#fff;border-radius:1mm;padding:0 1.6mm;margin-right:1.6mm}
   #print .xbox div, #bkm .xbox div{margin-top:.6mm}
   #print .gq .qh .qn, #bkm .gq .qh .qn{flex:none;min-width:7.2mm;height:5.4mm;border-radius:1.2mm;background:#8db8ad;color:#fff;font-size:9pt;text-align:center;line-height:5.4mm;margin-top:.3mm}
+  /* 주간지(WKLY SHUEGUK) 모양으로 통일(2026-12-02 원장님 — Shuefit 독서와 같은 값, 시험지 A/B형 .exd 는 그대로):
+   * 문항 번호 = 상자 없이 회청 굵은 숫자, 발문 = 도현체, 〈보기〉 = 흰 바탕 가는 회색 선 + 회색 '보기', 교사용 정답 = 연보라, 구간 제목 = 회색 상자 + 연보라 'n문항' */
+  #print:not(.exd) .gq .qh .qn, #bkm .gq .qh .qn{background:none;min-width:0;height:auto;border-radius:0;color:#7fa09b;font-family:'Do Hyeon',sans-serif;font-size:13pt;line-height:1.05;margin-top:-.4mm;padding:0}
+  #print:not(.exd) .gq .stem, #bkm .gq .stem{font-family:'Do Hyeon',sans-serif;font-size:10.2pt;line-height:1.5;color:#2b3a33;-webkit-text-stroke:0}
+  #print:not(.exd) .gq .box, #bkm .gq .box{background:#fff;border-color:#cbd0cf;border-radius:1mm}
+  #print:not(.exd) .gq .bl span, #bkm .gq .bl span{border:0;color:#8a9692;padding:0 1.6mm}
+  #print.teacher:not(.exd) .gq .cn.ok:before, #bkm.teacher .gq .cn.ok:before{background:#7b6fb0}
+  #print .kh .a, #bkm .kh .a, #print .xbox .a, #bkm .xbox .a{background:#7b6fb0}
+  .bk .bksec{border-bottom:.3mm solid #d5dbd9;gap:2.4mm;align-items:center}
+  .bk .bksec b{font-family:'Do Hyeon';font-weight:400;font-size:14pt;color:#5f6463;background:#eeeeee;border-radius:1.2mm;padding:1.2mm 3.6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bk .bksec span{background:#ece6f6;color:#6a5e9a;font-family:'Do Hyeon'}
+  .bk .bpage{position:relative}
+  .bk .bpage:not(.cover):not(.bkback):before{content:'';position:absolute;left:0;right:0;top:0;height:7mm;background:#e3ecea;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bk .bpage:not(.cover):not(.bkback):after{content:'Shueguk';position:absolute;top:16mm;width:9mm;height:34mm;background:#e3ecea;color:#fff;font-family:'Sacramento',cursive;font-size:15pt;line-height:9mm;text-align:center;writing-mode:vertical-rl;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bk .bpage.od:after{right:0;border-radius:2mm 0 0 2mm}
+  .bk .bpage.ev:after{left:0;border-radius:0 2mm 2mm 0;transform:rotate(180deg)}
+  .bk .bpage .bno{border-top:0;color:#5f6463}
+  .bk .bpage .bno .fl{font-family:'Gowun Dodum';font-size:8.5pt;color:#5f6463;line-height:1}.bk .bpage .bno .fl b{font-family:'Do Hyeon';font-size:9.5pt;color:#5f6463;margin-left:1.2mm}
+  .bk .bpage.ev .bno{justify-content:flex-start}.bk .bpage.od .bno{justify-content:flex-end}
   #print .psrc, #bkm .psrc{font-size:7.3pt;color:#8a9a97;text-align:right;margin-top:1mm}
   .xmeta{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;background:#f6f7f4;border-radius:14px;padding:10px 12px;margin:0 0 12px}
   .xmeta label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#4f5c56;flex:1 1 150px;min-width:0}
@@ -1249,7 +1268,7 @@ function docParts(teacher){
       blocks.push(`<div class="pblk gq"><div class="ph"><span class="prng">[${r}]</span> 다음 글을 읽고 물음에 답하시오.</div>${PAS[first.pid]||''}</div>`);
     }
     g.forEach(id=>{ n++; const it=BYID[id];
-      let h=it.html.replace('<div class="qh">','<div class="qh"><span class="qn">'+String(n).padStart(2,'0')+'</span>');
+      let h=it.html.replace('<div class="qh">','<div class="qh"><span class="qn">'+String(n)+'</span>');
       if(teacher) h=markAns(h,it.ans,it);
       blocks.push(`<div class="blk gq"><div class="q">${h}<div class="psrc">${esc(it.src)}</div></div></div>`);
     });
@@ -1277,7 +1296,7 @@ function waitFonts(){ try{ if(!document.fonts) return Promise.resolve(); return 
 waitFonts();
 function waitImgs(el){ const imgs=[...el.querySelectorAll('img')].filter(i=>!i.complete); return Promise.all(imgs.map(i=>new Promise(r=>{ i.onload=i.onerror=r; }))); }
 function setPage(css){ $('pageStyle').textContent=css; }
-const PAGE_A4="@page{size:A4;margin:14mm 13mm 14mm 13mm;@bottom-left{content:'이수경국어 · Shuefit 문법';font-family:'Gowun Dodum',sans-serif;font-size:8pt;color:#3d675d}@bottom-right{content:'Shueguk  ' counter(page);font-family:'Sacramento','Gowun Dodum',cursive;font-size:12pt;color:#5f9488}}", PAGE_BK='@page{size:A4;margin:0}',
+const PAGE_A4="@page{size:A4;margin:14mm 13mm 14mm 13mm}@page :left{@bottom-left{content:'Shueguk  ' counter(page);font-family:'Gowun Dodum',sans-serif;font-size:8.5pt;color:#5f6463}}@page :right{@bottom-right{content:counter(page);font-family:'Gowun Dodum',sans-serif;font-size:8.5pt;color:#5f6463}}", PAGE_BK='@page{size:A4;margin:0}',
   PAGE_EX='@page{size:A4;margin:14mm 13mm 16mm 13mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:9pt;color:#000}'
     +'@bottom-left{content:"Shueguk  다르게 하기의 힘";font-size:7.5pt;color:#777}}';
 /* 'PDF로 저장' 파일 이름 = 시험지 제목 — 인쇄 창은 document.title 을 파일 이름으로 쓴다. 파일 이름에 못 쓰는 글자(: / \ 등)는 뺀다 */
@@ -1372,7 +1391,7 @@ async function bookletRun(d, teacher, c, pm, opt){
   while((pages.length+1)%4) newPage();
   const back=backPage(c); M.appendChild(back); pages.push(back);
   const N=pages.length;
-  pages.forEach((p,i)=>{ if(p.lastChild && p.lastChild.className==='bno') p.lastChild.innerHTML = p.firstChild.children.length ? '<span>이수경국어 · Shuefit 문법</span><span class="fl">Shueguk<b>'+(i+1)+'</b></span>' : ''; });   // 바닥글(2026-11-25 Shuefit 인쇄 조판 지침 8)
+  pages.forEach((p,i)=>{ const ev=(i+1)%2===0; p.classList.add(ev?'ev':'od'); if(p.lastChild && p.lastChild.className==='bno') p.lastChild.innerHTML = p.firstChild.children.length ? (ev?'<span class="fl">Shueguk<b>'+(i+1)+'</b></span>':'<span class="fl"><b>'+(i+1)+'</b></span>') : ''; });   // 바닥글 = 주간지 모양(2026-12-02 — 짝수 쪽 왼쪽 'Shueguk 쪽', 홀수 쪽 오른쪽 '쪽')
   // A4 한 장에 한 쪽, 1쪽부터 차례대로 — A4 양면으로 그대로 찍거나 복합기 '소책자 인쇄'로 중철
   const html=pages.map(p=>`<div class="sheet">${p.outerHTML}</div>`).join('');
   M.innerHTML='';

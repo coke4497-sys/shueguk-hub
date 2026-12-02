@@ -321,6 +321,40 @@ body.printing .toast{display:none}
 .pr .oxl .k{flex:none;align-self:flex-start;min-width:7.2mm;height:5.4mm;border-radius:1.2mm;background:#8db8ad;color:#fff;font-family:'Gowun Dodum';font-size:8.6pt;text-align:center;line-height:5.4mm;margin-top:.2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pr .oxl .m{flex:none;margin-left:auto;font-family:'Gowun Dodum';color:#555;white-space:nowrap}
 .pr .oxl .m b{display:inline-block;min-width:5.4mm;height:5.4mm;line-height:5.4mm;text-align:center;border-radius:50%;background:#8db8ad;color:#fff;font-weight:400;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* ── 주간지(WKLY SHUEGUK) 모양으로 통일(2026-12-02 원장님 "슈핏 조판을 주간지에 맞춰 — 데이터가 더 많아지기 전에 통일") ──
+ * 주간지 PDF 고1 1주차 교사용에서 옮긴 값: 문항 번호 = 상자 없이 굵은 숫자(회청 #7fa09b), 발문 = 굵은 고딕(도현체),
+ * 짧은 지문·자료 = 연회색 둥근 상자, 〈보기〉 = 흰 바탕 가는 회색 선 + 위 가운데 '보기', OX = 오른쪽 네모 칸(교사용은 연보라 O/X),
+ * 정답 = 연보라 #7b6fb0, 구간 제목 = 회색 이름 상자 + 연보라 'n문항', 바닥글 = 짝수 쪽 왼쪽 'Shueguk 쪽'·홀수 쪽 오른쪽 '쪽',
+ * 쪽 위 연회청 띠 + 바깥쪽 세로 'Shueguk' 탭. 유료 글꼴(HU백설기·세방고딕·배민 도현)은 고운바탕·도현체로 대신한다.
+ * 시험지 A/B형(.exam)은 학교 양식이라 건드리지 않는다. */
+.pr:not(.exam) .q .stem{font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:10.2pt;line-height:1.5;color:#2b3a33;gap:2.2mm}
+.pr:not(.exam) .q .stem .no,.pr:not(.exam) .oxl .k{background:none;min-width:0;height:auto;border-radius:0;color:#7fa09b;font-family:'Do Hyeon';font-size:13pt;line-height:1.05;margin-top:-.4mm;padding:0}
+.pr:not(.exam) .oxl{gap:2.2mm;margin:0 0 2.4mm;align-items:flex-start}
+.pr:not(.exam) .oxl > span:nth-child(2){flex:1;min-width:0;font-family:'Do Hyeon';font-size:10.2pt;line-height:1.5;color:#2b3a33}
+.pr:not(.exam) .oxl .m{display:inline-block;min-width:9mm;height:6.2mm;line-height:6mm;border:.3mm solid #c9cdd9;border-radius:1.2mm;text-align:center;font-family:'Do Hyeon';font-size:11pt;color:#7b6fb0;background:#fff;margin-left:2mm}
+.pr:not(.exam) .oxl .m b{background:none;color:#7b6fb0;font-weight:400;min-width:0;height:auto;line-height:inherit;border-radius:0}
+.pr:not(.exam) .opts li.ok .n{background:#7b6fb0}
+.pr:not(.exam) .box{background:#fff;border:.3mm solid #cbd0cf;border-radius:1mm}
+.pr:not(.exam) .box .bl{color:#8a9692;font-size:8pt}
+.pr:not(.exam) .bksec{border-bottom:.3mm solid #d5dbd9;gap:2.4mm;align-items:center}
+.pr:not(.exam) .bksec b{font-family:'Do Hyeon';font-weight:400;font-size:14pt;color:#5f6463;background:#eeeeee;border-radius:1.2mm;padding:1.2mm 3.6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pr:not(.exam) .bksec span{background:#ece6f6;color:#6a5e9a;font-family:'Do Hyeon';font-size:10pt}
+.pr:not(.exam) .sech{background:#eeeeee;color:#5f6463;font-family:'Do Hyeon'}
+.pr:not(.exam) .ins{font-family:'Do Hyeon';font-weight:400;font-size:10.6pt;color:#2b3a33;border-bottom:.3mm solid #b9c2bf}
+.pr:not(.exam) .pas.lsrc{font-family:'Gowun Dodum';font-weight:400;font-size:7.8pt;color:#8a9692}
+.pr:not(.exam) .pas.ln i{color:#9aa5a2}
+.pr:not(.exam) .pas.dp .pn{border-color:#9aa5a2;color:#5f6463}
+.pr:not(.exam) .notes u{text-decoration-color:#b5abd6}
+.pr:not(.exam) .notes .l2.dot:before{color:#9aa5a2}
+.pr:not(.exam) .notes .nh{font-family:'Do Hyeon';font-weight:400;color:#2b3a33}
+.bk .bpage{position:relative}
+.bk .bpage:not(.cover):not(.bkback):before{content:'';position:absolute;left:0;right:0;top:0;height:7mm;background:#e3ecea;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bk .bpage:not(.cover):not(.bkback):after{content:'Shueguk';position:absolute;top:16mm;width:9mm;height:34mm;background:#e3ecea;color:#fff;font-family:'Sacramento',cursive;font-size:15pt;line-height:9mm;text-align:center;writing-mode:vertical-rl;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bk .bpage.od:after{right:0;border-radius:2mm 0 0 2mm}
+.bk .bpage.ev:after{left:0;border-radius:0 2mm 2mm 0;transform:rotate(180deg)}
+.bk .bpage .bno{border-top:0;color:#5f6463}
+.bk .bpage .bno .fl{font-family:'Gowun Dodum';font-size:8.5pt;color:#5f6463;line-height:1}.bk .bpage .bno .fl b{font-family:'Do Hyeon';font-size:9.5pt;color:#5f6463;margin-left:1.2mm}
+.bk .bpage.ev .bno{justify-content:flex-start}.bk .bpage.od .bno{justify-content:flex-end}
 .ansbox{column-span:all;break-before:page}
 .ansbox h3{font-family:'Gowun Batang';font-size:13pt;margin:0 0 3mm}
 .ansbox .qa{display:grid;grid-template-columns:repeat(10,1fr);gap:1mm;font-size:9pt;margin-bottom:4mm}
@@ -947,7 +981,7 @@ function itemHtml(it, no, opt){
   opt=opt||{};
   var h='<div class="q'+(opt.tag&&it.id!=null&&isSel(it.id)?' on':'')+'">';
   if(opt.tag) h+='<div class="qh"><span class="tag">'+opt.tag+'</span>'+(opt.v?'<span class="tag lav">v'+opt.v+'</span>':'')+(it.id!=null&&USED[it.id]?'<span class="used" title="'+esc(USED[it.id].join(' · '))+'">낸 적 있음</span>':'')+(it.id!=null?'<button type="button" class="pick'+(isSel(it.id)?' on':'')+'" data-pick="'+it.id+'">'+(isSel(it.id)?'✓ 담음':'+ 담기')+'</button>':'')+'</div>';
-  h+='<div class="stem">'+(opt.print&&!opt.exam?'<span class="no">'+String(no).padStart(2,'0')+'</span><span class="sx">':'<span class="no">'+no+'.</span>')+it.stem+(it.kind==='ox'?' <span style="font-weight:400">( O / X )</span>':'')+(opt.print&&!opt.exam?'</span>':'')+'</div>';
+  h+='<div class="stem">'+(opt.print&&!opt.exam?'<span class="no">'+String(no)+'</span><span class="sx">':'<span class="no">'+no+'.</span>')+it.stem+(it.kind==='ox'?' <span style="font-weight:400">( O / X )</span>':'')+(opt.print&&!opt.exam?'</span>':'')+'</div>';
   var box=(it.box||[]);
   if(box.length){
     var hasLabel = it.kind!=='essay' || true;
@@ -1094,7 +1128,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.t && !b.dataset.pr){S.t=b.dataset.t;drawT();}
   else if(b.dataset.pr){ doPrint(b.dataset.pr, !!b.dataset.t); }
 });
-var PAGE_A4="@page{size:A4;margin:13mm 12mm 14mm;@bottom-left{content:'이수경국어 · "+SFN+"';font-family:'Gowun Dodum',sans-serif;font-size:8pt;color:#3d675d}@bottom-right{content:'Shueguk  ' counter(page);font-family:'Sacramento','Gowun Dodum',cursive;font-size:12pt;color:#5f9488}}", PAGE_BK='@page{size:A4;margin:0}';
+var PAGE_A4="@page{size:A4;margin:13mm 12mm 14mm}@page :left{@bottom-left{content:'Shueguk  ' counter(page);font-family:'Gowun Dodum',sans-serif;font-size:8.5pt;color:#5f6463}}@page :right{@bottom-right{content:counter(page);font-family:'Gowun Dodum',sans-serif;font-size:8.5pt;color:#5f6463}}", PAGE_BK='@page{size:A4;margin:0}';
 function setPage(css){ document.getElementById('pageStyle').textContent=css; }
 setPage(PAGE_A4);
 window.addEventListener('afterprint',function(){document.body.classList.remove('printing'); document.title=PAGE_TITLE; IMGCTX=null; setPage(PAGE_A4); $('#print').className='';});
@@ -1148,7 +1182,7 @@ function pickBlocks(on, teacher, split){
       if(/^30/.test(c) && x.it.passage){ var gk=JSON.stringify(x.it.passage); if(gk!==lastG){ lastG=gk;
         var nn=1; while(i+nn<arr.length && arr[i+nn].it.passage && JSON.stringify(arr[i+nn].it.passage)===gk) nn++;   // 같은 지문 묶음 문항 수 → '[1~2]' (2026-11-25 원장님 — 모두 인쇄에 번호가 빠졌다)
         B.push('<div class="ins pstart">['+(i+1)+(nn>1?'~'+(i+nn):'')+'] 다음 글을 읽고 물음에 답하시오.</div>'); pas(x.it.passage); } }
-      if(allOx) B.push('<div class="oxl"><span class="k">'+String(i+1).padStart(2,'0')+'</span><span>'+x.it.stem+'</span><span class="m">'+(teacher?'<b>'+esc(x.it.ans)+'</b>':'( O / X )')+'</span></div>');
+      if(allOx) B.push('<div class="oxl"><span class="k">'+String(i+1)+'</span><span>'+x.it.stem+'</span><span class="m">'+(teacher?'<b>'+esc(x.it.ans)+'</b>':'&nbsp;')+'</span></div>');
       else B.push(itemHtml(x.it,i+1,o));
       if(teacher && (x.it.expl||'').trim()) ex.push('<div class="ex1"><b>'+name+' '+(i+1)+'. 정답 '+esc(x.it.ans)+'</b> '+esc(x.it.expl)+'</div>');
     });
@@ -1882,7 +1916,7 @@ function selSecParts(teacher, split, list){
         if(x.indep && x.pkey!==lastP){ lastP=x.pkey;
           var nn=1; while(i+nn<r.items.length && r.items[i+nn].pkey===x.pkey) nn++;
           B.push('<div class="ins pstart">['+(i+1)+(nn>1?'~'+(i+nn):'')+'] 다음 글을 읽고 물음에 답하시오.</div>'); pasB(x.pas); }
-        if(allOx) B.push('<div class="oxl"><span class="k">'+String(i+1).padStart(2,'0')+'</span><span>'+x.it.stem+'</span><span class="m">'+(teacher?'<b>'+esc(x.it.ans)+'</b>':'( O / X )')+'</span></div>');
+        if(allOx) B.push('<div class="oxl"><span class="k">'+String(i+1)+'</span><span>'+x.it.stem+'</span><span class="m">'+(teacher?'<b>'+esc(x.it.ans)+'</b>':'&nbsp;')+'</span></div>');
         else B.push(itemHtml(x.it,i+1,o));
         if(teacher) ex.push('<div class="ex1"><b>'+esc(r.tag)+' '+(i+1)+'. 정답 '+esc(x.it.ans||'')+'</b> '+esc(x.it.expl||'')+'</div>');
       });
@@ -1950,7 +1984,7 @@ function bookletRun(d, teacher, mkCover, opt){
     if(C){ var out=pages.map(function(p){return p.outerHTML}); M.innerHTML=''; return waitImgs(M).then(function(){ return out; }); }
     while((pages.length+1)%4) newPage();
     var bk=backPage(); M.appendChild(bk); pages.push(bk);
-    pages.forEach(function(p,i){ var n=p.querySelector('.bno'); if(n) n.innerHTML=p.firstChild.children.length?'<span>이수경국어 · '+SFN+'</span><span class="fl">Shueguk<b>'+(i+1)+'</b></span>':''; });   // 바닥글(2026-11-25 원장님 — 워크북 지침: 왼쪽 '이수경국어 · …', 오른쪽 'Shueguk 쪽 번호')
+    pages.forEach(function(p,i){ var n=p.querySelector('.bno'), ev=(i+1)%2===0; p.classList.add(ev?'ev':'od'); if(n) n.innerHTML=p.firstChild.children.length?(ev?'<span class="fl">Shueguk<b>'+(i+1)+'</b></span>':'<span class="fl"><b>'+(i+1)+'</b></span>'):''; });   // 바닥글 = 주간지 모양(2026-12-02 — 짝수 쪽 왼쪽 'Shueguk 쪽', 홀수 쪽 오른쪽 '쪽')
     var html=pages.map(function(p){return '<div class="sheet">'+p.outerHTML+'</div>'}).join('');
     M.innerHTML='';
     $('#print').className='bk pr study'; $('#print').innerHTML=html;
