@@ -160,7 +160,7 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   if (SHOT) { await pg.emulateMedia({ media: 'print' }); await pg.pdf({ path: path.join(SHOT, 'wkly-teacher.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true }); await pg.emulateMedia({ media: 'screen' }); }
   await pg.evaluate(() => window.dispatchEvent(new Event('afterprint')));
 
-  // H WORK — DAY마다 과제 하나
+  // H WORK — 단원마다 과제 하나(2026-12-02), 번호는 단원마다 1번부터
   pg.on('dialog', d => d.accept());
   writes.length = 0; gas.length = 0;
   await pg.click('#hwAll');
@@ -168,29 +168,29 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   await pg.waitForFunction(() => /에게 배정했습니다/.test(document.querySelector('#msg').textContent), null, { timeout: 60000 });
   const G = gas.filter(Boolean).map(x => JSON.parse(x));
   const asg = G.filter(x => x.action === 'addAssignment');
-  t('출제 뒤 이어서 학년 배정 3개', asg.length === 3, asg);
-  t('배정 = 학년 · 2027학년도 고1 = 지금 중3 + 예비 고1 표기', asg[0] && asg[0].type === '학년' && asg[0].target === '2026 중등 3학년, 2027 고등 1학년' && asg[0].item === '이선생 / wkly shueguk 고1 1호 · DAY03' && asg[0].memo === 'wkly shueguk', asg[0]);
+  t('출제 뒤 이어서 학년 배정 4개(단원마다)', asg.length === 4, asg);
+  t('배정 = 학년 · 2027학년도 고1 = 지금 중3 + 예비 고1 표기', asg[0] && asg[0].type === '학년' && asg[0].target === '2026 중등 3학년, 2027 고등 1학년' && asg[0].item === '이선생 / wkly shueguk 고1 1호 · DAY03 · 01 가상 시' && asg[0].memo === 'wkly shueguk', asg[0]);
   t('배정 대상 안내 3명', /재원 3명/.test(await pg.textContent('#who')));
   t('DAY 줄에 배정 표시', /2026 중등 3학년, 2027 고등 1학년 배정/.test(await pg.textContent('[data-si="4"] .hwl')));
-  t('호에 배정 기록', ISSUES[0].hw.d3.asg && ISSUES[0].hw.d3.asg.target === '2026 중등 3학년, 2027 고등 1학년');
+  t('호에 배정 기록(단원마다)', ISSUES[0].hw.d3.parts.every(p => p.asg && p.asg.target === '2026 중등 3학년, 2027 고등 1학년'));
   const hw = G.filter(x => x.action === 'saveHomework').map(x => x.data);
-  t('과제 3개(DAY03·05·07) · 수업교재 제외', hw.map(x => x.code).join('|') === 'wkly shueguk 고1 1호 · DAY03|wkly shueguk 고1 1호 · DAY05|wkly shueguk 고1 1호 · DAY07', hw.map(x => x.code));
-  const d3 = hw[0];
-  t('DAY03 = 문학 2 + 독서 2 문항(학습 자료 제외)', d3 && d3.count === 4 && d3.items[1].type === 'ox' && d3.items[2].type === 'choice5' && d3.items[2].ans === '4', d3);
-  const d7 = hw[2];
+  t('과제 4개(DAY03 단원 2 · DAY05 · DAY07) · 수업교재 제외', hw.map(x => x.code).join('|') === 'wkly shueguk 고1 1호 · DAY03 · 01 가상 시|wkly shueguk 고1 1호 · DAY03 · 02 가상 시장 이야기|wkly shueguk 고1 1호 · DAY05 · 01 어휘 3주차|wkly shueguk 고1 1호 · DAY07 · 01 Shuefit 문법: 음운 (3)', hw.map(x => x.code));
+  const d3 = hw[0], d3b = hw[1];
+  t('DAY03 = 문학 단원 2문항 + 독서 단원 2문항, 단원마다 1번부터(학습 자료 제외)', d3 && d3.count === 2 && d3b && d3b.count === 2 && d3.items[1].type === 'ox' && d3.items[2].type === 'choice5' && d3.items[2].ans === '4' && d3b.items[1] && d3.wkly.unit === 1 && d3b.wkly.unit === 2, [d3, d3b]);
+  const d7 = hw[3];
   t('DAY07 문법 — 5지·OX', d7 && d7.count === 3 && d7.items[1].ans === 2 && d7.items[3].type === 'ox' && d7.items[3].ans === 'X', d7 && d7.items);
-  const d5 = hw[1];
+  const d5 = hw[2];
   t('DAY05 어휘 문항', d5 && d5.count > 5 && ['text', 'ox', 'choice5'].includes(d5.items[1].type), d5 && d5.count);
   // 2026-12-02 — 어휘는 버튼으로: 단답은 이 주차 어휘(또는 〈보기〉 말)를, 고르기는 선지 말을 btns 로 (H WORK 단답 text)
   const vb = d5 && Object.values(d5.items).filter(x => x.btns);
   const vc = d5 && Object.values(d5.items).find(x => x.type === 'text' && x.btns && x.btns.length <= 3);
   t('DAY05 어휘 — 버튼 문항', vb && vb.length >= 5 && vc && vc.btns.includes(vc.ans) && !Object.values(d5.items).some(x => x.type === 'choice5'), vb && vb.length);
   const src = writes.filter(x => x.tb === 'hwork_src_items' && x.m === 'POST').map(x => JSON.parse(x.b));
-  t('문제 원문 hwork_src_items 세 번', src.length === 3 && src[0].length === 4 && /화자는 별을 노래한다/.test(src[0][0].html), src.map(x => x.length));
-  t('문법 원문은 .gq 로 감싸 지문 pid', src[2] && /^<div class="gq">/.test(src[2][0].html) && src[2][0].pid === 'gb:p7');
-  t('미러 hwork_homeworks', writes.filter(x => x.tb === 'hwork_homeworks').length === 3);
+  t('문제 원문 hwork_src_items 네 번', src.length === 4 && src[0].length === 2 && /화자는 별을 노래한다/.test(src[0][0].html), src.map(x => x.length));
+  t('문법 원문은 .gq 로 감싸 지문 pid', src[3] && /^<div class="gq">/.test(src[3][0].html) && src[3][0].pid === 'gb:p7');
+  t('미러 hwork_homeworks', writes.filter(x => x.tb === 'hwork_homeworks').length === 4);
   const last = ISSUES[0];
-  t('호에 H WORK 기록', last && last.hw && last.hw.d3 && last.hw.d3.code === 'wkly shueguk 고1 1호 · DAY03' && last.hw.d7.n === 3, last && last.hw);
+  t('호에 H WORK 기록', last && last.hw && last.hw.d3 && last.hw.d3.parts.length === 2 && last.hw.d3.parts[1].code === 'wkly shueguk 고1 1호 · DAY03 · 02 가상 시장 이야기' && last.hw.d7.n === 3, last && last.hw);
   t('DAY 줄 = 출제함', /출제함/.test(await pg.textContent('[data-si="4"] .hwl')));
 
   // 고치면 '다시 출제' 표시
@@ -207,6 +207,16 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   await pg.setViewportSize({ width: 390, height: 800 });
   const ov = await pg.evaluate(() => [...document.querySelectorAll('.wrap *')].filter(e => e.getBoundingClientRect().right > 392).slice(0, 5).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right)));
   t('휴대폰 가로 넘침 없음', await pg.evaluate(() => document.documentElement.scrollWidth <= 392), ov);
+
+  // 고3 — 원본 WKLY 고3 구성(2026-12-02 원장님 "고3은 현재 구성에 맞게, 고1과 고2는 구성이 동일")
+  await pg.setViewportSize({ width: 1300, height: 900 });
+  await pg.click('#grades .pill[data-g="고3"]'); await pg.waitForSelector('#issues .empty');
+  await pg.click('#newIss'); await pg.waitForSelector('#slots .slot');
+  const l3 = await pg.$$eval('#slots .slot .sh input', x => x.map(e => e.value));
+  t('고3 칸 8개 = 수업교재 2 · DAY01 어휘+문법 · DAY02~06 문학+독서', l3.join('|') === '문학 수업교재|독서 수업교재|어휘 + 문법|문학 + 독서|문학 + 독서|문학 + 독서|문학 + 독서|문학 + 독서', l3);
+  await pg.click('#grades .pill[data-g="고2"]'); await pg.waitForSelector('#issues .empty');
+  await pg.click('#newIss'); await pg.waitForSelector('#slots .slot');
+  t('고2 = 고1과 같은 9칸', await pg.$$eval('#slots .slot', x => x.length) === 9);
 
   t('화면 오류 없음', errs.length === 0, errs);
   console.log(`wkly-e2e: ${ok} 통과 / ${bad} 실패`);

@@ -2467,7 +2467,7 @@ window.SFEMBED={
   hwRows:function(paper){
     return rdEntries((paper.seq&&paper.seq.length)?paper.seq:paper.ids).then(function(r){
       return selQ(r.out).map(function(x){ var k=hwKind(x.it);
-        return {ref:'rd'+x.id, rid:x.id, html:srcItem(x.it,x.imgs), pid:'rd:'+hstr(x.pkey)+':'+x.pkey.slice(0,40), pas:srcPassage(x), item:k.item, type:k.type,
+        return {ref:'rd'+x.id, rid:x.id, unit:String(x.pkey).split('#')[0], unitTitle:x.title, html:srcItem(x.it,x.imgs), pid:'rd:'+hstr(x.pkey)+':'+x.pkey.slice(0,40), pas:srcPassage(x), item:k.item, type:k.type,
                 ans:String(k.ans||''), essay:String(k.essay||''), src:x.srcname+' · '+x.title+' · '+x.tag, expl:String(x.it.expl||'')}; });
     });
   }
