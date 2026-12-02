@@ -215,8 +215,9 @@ function sbw(path, method, body, prefer){
     .then(function(r){ if(!r.ok) return r.text().then(function(t){ throw new Error(path.split('?')[0]+' '+r.status+' '+t.slice(0,140)); }); return r.text().then(function(t){ return t?JSON.parse(t):null; }); });
 }
 
-/* ── 칸 — 정하신 구성(2026-11-29 원장님). 수업교재 두 칸은 인쇄만, DAY 칸은 H WORK 과제 하나씩 ── */
-var SLOT_DEF=[
+/* ── 칸 — 정하신 구성(2026-11-29 원장님). 수업교재 두 칸은 인쇄만, DAY 칸은 H WORK(단원마다 과제 하나) ──
+ * 학년마다 구성이 다를 수 있다(2026-12-02 원장님 "고3은 현재 구성에 맞게, 고1과 고2는 구성이 동일") — SLOT_SETS[학년], 없으면 기본(고1·고2). */
+var SLOT_BASE=[
   {key:'b1', k:'교재', label:'문학 수업교재', book:true},
   {key:'b2', k:'교재', label:'독서 수업교재', book:true},
   {key:'d1', k:'DAY01', label:'문학 수업교재 복습'},
@@ -226,6 +227,19 @@ var SLOT_DEF=[
   {key:'d5', k:'DAY05', label:'독서 + 어휘'},
   {key:'d6', k:'DAY06', label:'문학 + 독서'},
   {key:'d7', k:'DAY07', label:'문학 + 문법'}];
+var SLOT_SETS={
+  '고3':[   // WKLY SHUEGUK 고3 원본 구성 — 수업교재 · DAY01 어휘·문법 · DAY02~06 문학 2 + 독서 1
+    {key:'b1', k:'교재', label:'문학 수업교재', book:true},
+    {key:'b2', k:'교재', label:'독서 수업교재', book:true},
+    {key:'d1', k:'DAY01', label:'어휘 + 문법'},
+    {key:'d2', k:'DAY02', label:'문학 + 독서'},
+    {key:'d3', k:'DAY03', label:'문학 + 독서'},
+    {key:'d4', k:'DAY04', label:'문학 + 독서'},
+    {key:'d5', k:'DAY05', label:'문학 + 독서'},
+    {key:'d6', k:'DAY06', label:'문학 + 독서'}]
+};
+var SLOT_DEF=SLOT_BASE;
+function useGrade(g){ SLOT_DEF=SLOT_SETS[g]||SLOT_BASE; }
 var SUBJ_SK={'독서':'','문학':'lit','화법':'speech','작문':'writing'};
 var KINDS=[['g','문법'],['r:독서','독서'],['r:문학','문학'],['r:화법','화법'],['r:작문','작문'],['v','어휘']];
 var GRADES=['고1','고2','고3','중1','중2','중3'];
@@ -268,6 +282,7 @@ $('#year').onchange=function(){ YEAR=Number(this.value); sessionStorage.setItem(
 $('#grades').onclick=function(e){ var b=e.target.closest('[data-g]'); if(!b) return; if(DIRTY&&!confirm('저장하지 않은 고침이 있습니다. 다른 학년으로 갈까요?')) return;
   GRADE=b.dataset.g; sessionStorage.setItem('wk_grade',GRADE); [].forEach.call($('#grades').children,function(x){ x.classList.toggle('on',x===b); }); ISS=null; setDirty(false); $('#editor').hidden=true; loadList(); };
 function loadList(){
+  useGrade(GRADE);
   $('#issues').innerHTML='<div class="empty">불러오는 중…</div>';
   return sb('/wkly_issues?select=*&year=eq.'+YEAR+'&grade=eq.'+encodeURIComponent(GRADE)+'&order=no').then(function(r){ LIST=r; drawList(); })
     .catch(function(e){ $('#issues').innerHTML='<div class="empty">호 목록을 읽지 못했습니다. ('+esc(e.message)+')<br>데이터베이스 097 적용 전이면 이 화면을 쓸 수 없어요.</div>'; });
@@ -276,7 +291,7 @@ function drawList(){
   $('#yearNote').textContent=YEAR+'학년도 '+GRADE+' · '+LIST.length+'호';
   $('#issues').innerHTML=LIST.length?LIST.map(function(i){
     var nd=normSlots(i.slots).filter(function(s){return s.items.length}).length, nh=Object.keys(i.hw||{}).length;
-    return '<button type="button" class="iss'+(ISS&&ISS.id===i.id?' on':'')+'" data-id="'+i.id+'"><b>'+i.no+'호</b>'+(i.week?mdw(i.week)+' 주':'주 미정')+'<small>칸 '+nd+' / 9 · H WORK '+nh+'</small></button>';
+    return '<button type="button" class="iss'+(ISS&&ISS.id===i.id?' on':'')+'" data-id="'+i.id+'"><b>'+i.no+'호</b>'+(i.week?mdw(i.week)+' 주':'주 미정')+'<small>칸 '+nd+' / '+SLOT_DEF.length+' · H WORK '+nh+'</small></button>';
   }).join(''):'<div class="empty">아직 만든 호가 없습니다. [+ 새 호 만들기]를 눌러 주세요.</div>';
 }
 $('#issues').onclick=function(e){ var b=e.target.closest('[data-id]'); if(!b) return; if(DIRTY&&!confirm('저장하지 않은 고침이 있습니다. 다른 호를 열까요?')) return;
@@ -288,7 +303,7 @@ $('#newIss').onclick=function(){
   setDirty(true);
 };
 function openIss(i){
-  i.slots=normSlots(i.slots); i.hw=i.hw||{}; ISS=i; $('#editor').hidden=false;
+  useGrade(i.grade); i.slots=normSlots(i.slots); i.hw=i.hw||{}; ISS=i; $('#editor').hidden=false;
   $('#no').value=i.no; $('#week').value=i.week||''; $('#title').value=i.title||''; $('#title').placeholder=issTitle({grade:i.grade,no:i.no});
   $('#teacher').value=i.teacher||ME; $('#school').value=i.school||'';
   $('#asgLink').href=HW_ASSIGN+($('#teacher').value?'?t='+encodeURIComponent($('#teacher').value):'');

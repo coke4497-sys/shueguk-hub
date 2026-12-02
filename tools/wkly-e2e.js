@@ -208,6 +208,16 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   const ov = await pg.evaluate(() => [...document.querySelectorAll('.wrap *')].filter(e => e.getBoundingClientRect().right > 392).slice(0, 5).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right)));
   t('휴대폰 가로 넘침 없음', await pg.evaluate(() => document.documentElement.scrollWidth <= 392), ov);
 
+  // 고3 — 원본 WKLY 고3 구성(2026-12-02 원장님 "고3은 현재 구성에 맞게, 고1과 고2는 구성이 동일")
+  await pg.setViewportSize({ width: 1300, height: 900 });
+  await pg.click('#grades .pill[data-g="고3"]'); await pg.waitForSelector('#issues .empty');
+  await pg.click('#newIss'); await pg.waitForSelector('#slots .slot');
+  const l3 = await pg.$$eval('#slots .slot .sh input', x => x.map(e => e.value));
+  t('고3 칸 8개 = 수업교재 2 · DAY01 어휘+문법 · DAY02~06 문학+독서', l3.join('|') === '문학 수업교재|독서 수업교재|어휘 + 문법|문학 + 독서|문학 + 독서|문학 + 독서|문학 + 독서|문학 + 독서', l3);
+  await pg.click('#grades .pill[data-g="고2"]'); await pg.waitForSelector('#issues .empty');
+  await pg.click('#newIss'); await pg.waitForSelector('#slots .slot');
+  t('고2 = 고1과 같은 9칸', await pg.$$eval('#slots .slot', x => x.length) === 9);
+
   t('화면 오류 없음', errs.length === 0, errs);
   console.log(`wkly-e2e: ${ok} 통과 / ${bad} 실패`);
   await b.close(); process.exit(bad ? 1 : 0);
