@@ -21,6 +21,8 @@ const ITEMS = [
     html: stem('주격 조사가 결합한 형태를 쓰시오.') + '<div class="sa"><span class="sal">답</span><span class="sat"></span></div>', good: '단답 해설', bad: [], plain: '주격 조사가 결합한 형태를 쓰시오.' },
   { id: 100003, area: '국어사', lvl: '기본', src: '슈국 문법 매뉴얼 · 3번', kind: '슈국', year: '2026', pid: '', ord: 900003, qtype: 'choice5', ans: 4, answer: '④',
     html: stem('적절한 것은?') + '<div class="tw"><table class="ot chtab"><tr><th></th><th>㉠</th></tr>' + [1, 2, 3, 4, 5].map(n => `<tr><td class="cc"><span class="cn" data-d="${n}">${'①②③④⑤'[n - 1]}</span></td><td>칸 ${n}</td></tr>`).join('') + '</table></div>', good: '표 해설', bad: [], plain: '적절한 것은?' },
+  { id: 101001, area: '문장', lvl: '기본', src: 'WKLY · 1번', kind: '슈국', year: '2026', pid: '', ord: 901001, qtype: 'short', ans: 0, answer: '[명 조]주 [동]서',
+    html: '<div class="qh"><div class="stem"><small>서술어는 어떤 말로 될까?</small><br>다음 문장의 단어마다 품사를, 어절마다 문장 성분을 고르시오.<br><b>아기가 웃는다.</b></div></div><div class="gg" data-grid="{&quot;lines&quot;: [[{&quot;w&quot;: [&quot;아기&quot;, &quot;가&quot;], &quot;e&quot;: 1}, {&quot;w&quot;: [&quot;웃는다&quot;], &quot;e&quot;: 1}]], &quot;P&quot;: [[&quot;명&quot;, &quot;명사&quot;], [&quot;대&quot;, &quot;대명사&quot;], [&quot;수&quot;, &quot;수사&quot;], [&quot;동&quot;, &quot;동사&quot;], [&quot;형&quot;, &quot;형용사&quot;], [&quot;관&quot;, &quot;관형사&quot;], [&quot;부&quot;, &quot;부사&quot;], [&quot;감&quot;, &quot;감탄사&quot;], [&quot;조&quot;, &quot;조사&quot;], [&quot;접&quot;, &quot;접사&quot;]], &quot;S&quot;: [[&quot;주&quot;, &quot;주어&quot;], [&quot;목&quot;, &quot;목적어&quot;], [&quot;보&quot;, &quot;보어&quot;], [&quot;서&quot;, &quot;서술어&quot;], [&quot;관&quot;, &quot;관형어&quot;], [&quot;부&quot;, &quot;부사어&quot;], [&quot;독&quot;, &quot;독립어&quot;]]}"><div class="gl"><div class="ej"><div class="ws"><div class="wd"><span class="wt">아기</span><span class="gc"></span></div><div class="wd"><span class="wt">가</span><span class="gc"></span></div></div><span class="gc s"></span></div><div class="ej"><div class="ws"><div class="wd"><span class="wt">웃는다</span><span class="gc"></span></div></div><span class="gc s"></span></div></div></div>', good: '칸 해설', bad: [], plain: '아기가 웃는다' },
   { id: 5, area: '국어사', lvl: '기본', src: '2026학년도 3월 교육청 · 고1', kind: '교육청', year: '2026', pid: '', ord: 5, ans: 1,
     html: stem('옛 문항') + '<div class="ch">' + [1, 2, 3, 4, 5].map(n => `<div class="c"><span class="cn" data-d="${n}">${'①②③④⑤'[n - 1]}</span><span class="ct">선지</span></div>`).join('') + '</div>', good: '옛 해설', bad: [], plain: '옛 문항' },
 ];
@@ -50,10 +52,14 @@ function fake(rt, u, method, body) {
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(U + 'shufit_grammar.html'); await p.waitForSelector('.it');
   ok(await p.locator('#fSet .chip[data-v="슈국"]').count() === 1, '묶음 칩 — 슈국 매뉴얼');
-  ok(await p.evaluate(() => { F.set = '슈국'; const n = ITEMS.filter(match).length; F.set = ''; return n; }) === 3, '슈국 매뉴얼 묶음 = 100000번부터 3문항');
+  ok(await p.evaluate(() => { F.set = '슈국'; const n = ITEMS.filter(match).length; F.set = ''; return n; }) === 4, '슈국 매뉴얼 묶음 = 100000번부터 4문항');
   await p.click('#fArea .chip[data-v="국어사"]'); await p.click('#fLvl .chip[data-v="기본"]');
   ok(await p.locator('#fKind .chip[data-v="슈국"]').count() === 1, '출처 칩 — 슈국');
   ok(await p.evaluate(() => [ansText(BYID[100001]), ansText(BYID[100002]), ansText(BYID[100003]), ansText(BYID[5])].join('|')) === 'X|바미, 새|④|①', '정답 글 — X · 단답 글 · ④ · 옛 문항 ①');
+  // 품사·문장 성분 칸 채우기(2026-12-02) — 은행엔 단답, H WORK 으로는 단답 text + grid(정답 없는 짜임)
+  const gi = await p.evaluate(() => { const it = BYID[101001], h = hwItem(it); return { t: h.type, ans: h.ans, n: h.grid && h.grid.lines[0].length, P: h.grid && h.grid.P.length,
+    mark: (markAns(it.html, it.ans, it).match(/<span class="gc( s)?">([^<]*)<\/span>/g) || []).map(x => x.replace(/<[^>]+>/g, '')).join('') }; });
+  ok(gi.t === 'text' && gi.ans === '[명 조]주 [동]서' && gi.n === 2 && gi.P === 10 && gi.mark === '명조주동서', '칸 채우기 — H WORK 단답+grid · 교사 보기 칸에 정답 ' + JSON.stringify(gi));
   // 목록의 정답 보기
   await p.check('#fAns');
   const lst = await p.evaluate(() => ({ ox: !!document.querySelector('#list .cn.ok[data-d="X"]'), sat: [...document.querySelectorAll('#list .sat')].map(x => x.textContent).join('|'), tab: !!document.querySelector('#list table.chtab .cn.ok[data-d="4"]') }));

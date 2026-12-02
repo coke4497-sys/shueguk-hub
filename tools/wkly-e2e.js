@@ -181,6 +181,10 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   t('DAY07 문법 — 5지·OX', d7 && d7.count === 3 && d7.items[1].ans === 2 && d7.items[3].type === 'ox' && d7.items[3].ans === 'X', d7 && d7.items);
   const d5 = hw[1];
   t('DAY05 어휘 문항', d5 && d5.count > 5 && ['text', 'ox', 'choice5'].includes(d5.items[1].type), d5 && d5.count);
+  // 2026-12-02 — 어휘는 버튼으로: 단답은 이 주차 어휘(또는 〈보기〉 말)를, 고르기는 선지 말을 btns 로 (H WORK 단답 text)
+  const vb = d5 && Object.values(d5.items).filter(x => x.btns);
+  const vc = d5 && Object.values(d5.items).find(x => x.type === 'text' && x.btns && x.btns.length <= 3);
+  t('DAY05 어휘 — 버튼 문항', vb && vb.length >= 5 && vc && vc.btns.includes(vc.ans) && !Object.values(d5.items).some(x => x.type === 'choice5'), vb && vb.length);
   const src = writes.filter(x => x.tb === 'hwork_src_items' && x.m === 'POST').map(x => JSON.parse(x.b));
   t('문제 원문 hwork_src_items 세 번', src.length === 3 && src[0].length === 4 && /화자는 별을 노래한다/.test(src[0][0].html), src.map(x => x.length));
   t('문법 원문은 .gq 로 감싸 지문 pid', src[2] && /^<div class="gq">/.test(src[2][0].html) && src[2][0].pid === 'gb:p7');

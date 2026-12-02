@@ -862,10 +862,26 @@ function filteredGroups(){
 function qtOf(it){ return (it && it.qtype) || 'choice5'; }
 function ansText(it){ const t=qtOf(it); return t==='ox' ? (it.ans===1?'O':'X') : t==='short' ? (it.answer||'') : (CHS[it.ans-1]||''); }
 function ansHtml(it){ return qtOf(it)==='short' ? esc(ansText(it)) : ansText(it); }
+/* 품사·문장 성분 칸 채우기(2026-12-02 — 리포트 gbank_manual.py type 'grid', qtype 'short') — HTML data-grid 에 정답 없는 짜임,
+ * 답 글(answer) = 어절마다 '[품사 품사]성분'. H WORK 으로는 단답(text) + grid 로 내 학생은 버튼으로 칸을 채운다(hwork.html). */
+function gridOf(it){
+  const m=/data-grid="([^"]*)"/.exec((it&&it.html)||''); if(!m) return null;
+  try{ return JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&amp;/g,'&')); }catch(e){ return null; }
+}
+function hwItem(it){
+  const t=qtOf(it), g=t==='short'?gridOf(it):null;
+  if(g) return { type:'text', ans:ansText(it), grid:g };
+  return t==='ox' ? { type:'ox', ans:ansText(it) } : t==='short' ? { type:'essay', ans:ansText(it) } : { type:'choice5', ans:it.ans };
+}
+function markGrid(html, answer){   // 교사 보기 — 칸에 정답 줄임말을 차례로
+  const v=String(answer||'').match(/[^\s\[\]|]/g)||[]; let k=0;
+  return html.replace(/<span class="gc( s)?"><\/span>/g, (m0,s1)=>'<span class="gc'+(s1||'')+'">'+esc(v[k++]||'')+'</span>');
+}
 function markAns(html, ans, it){
   // 교사 보기 — 정답 번호에 민트 동그라미(.cn.ok). 선지가 표 안이라 번호 칸이 없으면 '정답' 줄로만.
   // OX 는 O·X 글자에 동그라미, 단답은 같은 크기의 답 칸 안에 정답 글(학생용과 쪽 구성이 같게)
   const t=qtOf(it);
+  if(t==='short' && /class="gg"/.test(html)) return markGrid(html, it.answer);
   if(t==='short') return html.replace('<span class="sat"></span>', '<span class="sat">'+esc(it.answer||'')+'</span>');
   const d = t==='ox' ? (ans===1?'O':'X') : ans;
   return html.replace(new RegExp('<span class="cn" data-d="'+d+'">'), '<span class="cn ok" data-d="'+d+'">');
@@ -1126,7 +1142,7 @@ async function saveOne(teacher, code, ids, quiet){
   }
   const data={ teacher, code, count:ids.length, schools:SCHOOLS, items:{}, bank:{} };
   ids.forEach((id,i)=>{ const it=BYID[id], t=qtOf(it);
-    data.items[i+1] = t==='ox' ? { type:'ox', ans:ansText(it) } : t==='short' ? { type:'essay', ans:ansText(it) } : { type:'choice5', ans:it.ans };
+    data.items[i+1] = hwItem(it);
     data.bank[i+1]=id; });
   const res=await fetch(API_URL,{ method:'POST', body:JSON.stringify({ action:'saveHomework', data }) });
   const j=await res.json();
@@ -1861,9 +1877,9 @@ window.SFEMBED={
   async hwRows(paper){
     if(!(await SF_READY)) throw new Error('Shuefit 문법 문항을 불러오지 못했습니다');
     return (paper.ids||[]).map(Number).filter(id=>BYID[id]).map(id=>{ const it=BYID[id], t=qtOf(it);
-      const item = t==='ox' ? { type:'ox', ans:ansText(it) } : t==='short' ? { type:'essay', ans:ansText(it) } : { type:'choice5', ans:it.ans };
+      const item = hwItem(it), g=!!item.grid;
       return { ref:'gb'+id, gid:id, html:'<div class="gq">'+it.html+'</div>', pid:it.pid?'gb:'+it.pid:'', pas:it.pid?'<div class="gq">'+(PAS[it.pid]||'')+'</div>':'',
-        item, type:t==='ox'?'OX':t==='short'?'단답':'5지', ans:ansText(it), essay:t==='short'?ansText(it):'', src:it.src||'',
+        item, type:t==='ox'?'OX':g?'칸 채우기':t==='short'?'단답':'5지', ans:ansText(it), essay:t==='short'&&!g?ansText(it):'', src:it.src||'',
         expl:(it.good||'')+(it.bad||[]).map(b=>'<div>'+b+'</div>').join('') };
     });
   }
