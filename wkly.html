@@ -486,7 +486,8 @@ function engine(key){
       var w=null; try{ w=f.contentWindow; }catch(x){}
       if(w && w.SFEMBED && w.document.readyState==='complete'){
         try{ var st=w.document.createElement('style'); st.textContent=$('#wkHead').textContent; w.document.head.appendChild(st); }catch(x){}
-        (w.document.fonts&&w.document.fonts.ready||Promise.resolve()).then(function(){
+        // 창이 뒤에 가 있으면 fonts.ready 가 끝나지 않을 수 있어 3초까지만 기다린다(2026-12-02 미리보기 멈춤)
+        Promise.race([w.document.fonts&&w.document.fonts.ready||Promise.resolve(), new Promise(function(r){ setTimeout(r,3000); })]).then(function(){
           e.w=w; e.css=scopeCss(w.document, '.wk-'+key); e.font=bodyFont(w); res(e); });
         return;
       }
@@ -682,14 +683,16 @@ $('#hwAll').onclick=function(){ if(ISS) hwDays(ISS.slots); };
  * 출제와 같은 dayUnits 로 단원별 문항을 만들어 이 기기 localStorage(hw_preview_v1)에 담고 H WORK hwork.html?preview=local 을 연다
  * (같은 github.io 출처라 읽힘). 정답·해설이 함께 보이고, 제출·기록은 하지 않는다. */
 var HW_PAGE='https://coke4497-sys.github.io/shueguk-h-work/hwork.html';
+function hwPvSameTab(){
+  try{ return !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(max-width: 900px)').matches || matchMedia('(pointer: coarse)').matches); }catch(e){ return false; }
+}
 function hwPreview(list){
   list=list.filter(function(s){ return !slotDef(s.key).book && s.items.length; });
   if(!list.length){ toast('문제지를 담은 DAY가 없습니다'); return; }
-  // 빈 탭(about:blank)을 먼저 열면 문항을 모으는 동안(실데이터 수십 초) 하얀 화면만 보이고, 홈 화면 앱 등에서는 나중에 주소를 못 바꿔
-  // 그대로 빈 탭으로 남는다(2026-12-02 원장님 "블랭크가 뜹니다"). 그래서 미리보기 주소를 바로 열고, 그쪽이 '만드는 중'을 보이며 기다린다.
+  // 새 창을 먼저 열면 이 화면이 뒤로 가 문항 모으기(iframe 엔진)가 멈출 수 있다(2026-12-02 원장님 "블랭크" → "만드는 중에서 멈춤").
+  // 그래서 이 화면에서 다 만든 뒤 연다. 그때는 클릭한 지 오래라 새 창이 막힐 수 있어 [미리보기 열기] 단추도 함께 보인다.
   var stamp=Date.now(), url=HW_PAGE+'?preview=local&s='+stamp;
-  window.open(url,'_blank');
-  msg('','학생 화면 미리보기를 만드는 중… 새 탭이 열려 있어요. 단원이 많으면 30초쯤 걸립니다.');
+  msg('','학생 화면 미리보기를 만드는 중… 이 화면을 그대로 두세요. 단원이 많으면 30초쯤 걸립니다.');
   var units=[], chain=Promise.resolve();
   list.forEach(function(s){ chain=chain.then(function(){ return dayUnits(s).then(function(us){ us.forEach(function(u,i){
     var pas={};
@@ -701,8 +704,11 @@ function hwPreview(list){
     if(!units.length) throw new Error('H WORK로 낼 문항이 없습니다');
     try{ localStorage.setItem('hw_preview_v1', JSON.stringify({ at:stamp, teacher:$('#teacher').value.trim(), title:issTitle(ISS), units:units })); }
     catch(e){ throw new Error('미리보기 문항이 너무 커서 담지 못했습니다'); }
-    msg('ok','학생 화면 미리보기를 만들었습니다 (단원 '+units.length+'개). 새 탭에 보입니다. 제출되지 않고 기록도 남지 않습니다.\n새 탭이 안 보이면 → ');
-    var a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.textContent='미리보기 열기 ↗'; $('#msg').appendChild(a);
+    msg('ok','학생 화면 미리보기를 만들었습니다 (단원 '+units.length+'개). 제출되지 않고 기록도 남지 않습니다. ');
+    // 휴대폰·홈 화면 앱은 새 창이 사파리로 열려 이 화면의 저장(localStorage)을 못 읽는다(2026-12-02 원장님 "휴대폰에서는 여전히 안열려요") — 같은 탭으로 간다.
+    var same=hwPvSameTab();
+    var a=document.createElement('a'); a.href=url; if(!same){ a.target='_blank'; a.rel='noopener'; } a.className='btn sm mint'; a.textContent=same?'미리보기 열기':'미리보기 열기 ↗'; $('#msg').appendChild(a);
+    if(same) location.href=url; else window.open(url,'_blank');
   }).catch(function(e){
     try{ localStorage.setItem('hw_preview_v1', JSON.stringify({ at:stamp, error:e.message })); }catch(x){}
     msg('bad','미리보기를 만들지 못했습니다. ('+e.message+')'); });
