@@ -341,6 +341,16 @@ body.printing .toast{display:none}
 .pr:not(.exam) .bksec span{background:#ece6f6;color:#6a5e9a;font-family:'Do Hyeon';font-size:10pt}
 .pr:not(.exam) .sech{background:#eeeeee;color:#5f6463;font-family:'Do Hyeon'}
 .pr:not(.exam) .ins{font-family:'Do Hyeon';font-weight:400;font-size:10.6pt;color:#2b3a33;border-bottom:.3mm solid #b9c2bf}
+.pr:not(.exam) .pas.pbx{display:flow-root;border:0;border-left:.3mm solid #b9c0be;border-right:.3mm solid #b9c0be;margin:0;padding:0 3.6mm;border-radius:0}
+.pr:not(.exam) .pas.pbx.pt{border-top:.3mm solid #b9c0be;padding-top:3mm}
+.pr:not(.exam) .pas.pbx.pb{border-bottom:.3mm solid #b9c0be;padding-bottom:2.6mm;margin-bottom:4mm}
+.pr:not(.exam) .pas.pbx.ln{padding:0 9.6mm 0 calc(3.6mm + 1em)}.pr:not(.exam) .pas.pbx.ln i{right:3.6mm}
+.pr:not(.exam) .pas.pbx.pt.ln{padding-top:3mm}.pr:not(.exam) .pas.pbx.pb.ln{padding-bottom:2.6mm}
+.pr:not(.exam) .pas.pbx.dp{padding-left:9.6mm}.pr:not(.exam) .pas.pbx.dp .pn{left:3.6mm}.pr:not(.exam) .pas.pbx.pt.dp .pn{top:3.9mm}
+.pr:not(.exam) .pas.pbx.llab{margin:0;padding-top:2mm;padding-bottom:.6mm}.pr:not(.exam) .pas.pbx.llab.pt{padding-top:3mm}
+.pr:not(.exam) .pas.pbx.lsrc{margin:0;padding-top:1.4mm;padding-bottom:2.4mm}
+.pr:not(.exam) .litp{margin-bottom:0}
+.pr:not(.exam) .ins:before{content:'';display:inline-block;width:2.4mm;height:2.4mm;border:.45mm solid #e3b98a;border-radius:50%;margin-right:1.8mm;vertical-align:.25mm;box-sizing:border-box}
 .pr:not(.exam) .pas.lsrc{font-family:'Gowun Dodum';font-weight:400;font-size:7.8pt;color:#8a9692}
 .pr:not(.exam) .pas.ln i{color:#9aa5a2}
 .pr:not(.exam) .pas.dp .pn{border-color:#9aa5a2;color:#5f6463}
@@ -930,7 +940,7 @@ function blockHtml(b){
 function litPasBlocks(P, works, genre){
   works=works||[]; var B=[], labs=P.blocks.filter(function(b){return b.label}), useW=works.length && (labs.length?labs.length===works.length:works.length===1);
   var wi=0, n=0, first=true, cur=null;
-  var tail=function(){ if(cur){ B.push('<div class="pas lsrc">'+(cur.author?esc(cur.author)+', ':'')+'&lt;'+esc(cur.title||'')+'&gt;</div>'); cur=null; } };
+  var tail=function(){ if(cur){ B.push('<div class="pas lsrc">- '+(cur.author?esc(cur.author)+', ':'')+'〈'+esc(cur.title||'')+'〉</div>'); cur=null; } };
   if(useW && !labs.length) cur=works[0];
   P.blocks.forEach(function(b){
     if(b.label){ tail(); n=0; first=true; if(useW) cur=works[wi++]; B.push('<div class="pas llab">'+esc(b.label)+'</div>'); return; }
@@ -946,7 +956,7 @@ function litPasBlocks(P, works, genre){
   });
   tail();
   if(P.vocab) B.push('<div class="pas"><div class="voc"><b>어휘 풀이</b><br>'+P.vocab.join('<br>')+'</div></div>');
-  return B;
+  return pasBox(B);
 }
 /* 독서 인쇄 지문(2026-11-25 원장님 "독서도 반영" → 같은 날 "독서 지문도 같은 지침으로") — 문단마다 네모 문단 번호 + 끝에 '작가(없으면 출처), <제목>' 민트 굵게(문학과 같은 .lsrc, 옛 머리줄은 없앰, 지문 속 출처 줄은 뺌)
  * (워크북 지침: 문단 번호는 네모 안 숫자, 테두리 #8db8ad). 번호는 (가)(나) 이름표마다 1부터. 독립 지문(99)은 머리줄 없이 번호만. */
@@ -958,9 +968,15 @@ function dokPasBlocks(P, g){
     if(b.bracket || (b.p && !b.sub && !b.src && !b.cap && !b.img && !b.tbl)){ n++; B.push('<div class="pas dp"><span class="pn">'+n+'</span>'+blockHtml(b)+'</div>'); return; }
     B.push('<div class="pas">'+blockHtml(b)+'</div>');
   });
-  if(g){ var who=g.author||g.srcname||''; B.push('<div class="pas lsrc">'+(who?esc(who)+', ':'')+'&lt;'+esc(g.title||'')+'&gt;</div>'); }
+  if(g){ var who=g.author||g.srcname||''; B.push('<div class="pas lsrc">- '+(who?esc(who)+', ':'')+'〈'+esc(g.title||'')+'〉</div>'); }
   if(P.vocab) B.push('<div class="pas"><div class="voc"><b>어휘 풀이</b><br>'+P.vocab.join('<br>')+'</div></div>');
-  return B;
+  return pasBox(B);
+}
+/* 지문 상자 = 주간지 모양(2026-12-02 원장님이 보낸 WKLY SHUEGUK 12쪽) — 지문 블록마다 왼쪽·오른쪽 선, 첫 블록 위 선, 끝 블록 아래 선.
+ * 블록이 단·쪽을 넘어 흘러도 상자가 이어져 보이고(끊긴 자리는 위·아래 선 없이 열림), 시험지(.exam)는 그대로. */
+function pasBox(B){
+  var n=B.length;
+  return B.map(function(h,i){ return h.replace('<div class="pas','<div class="pas pbx'+(i===0?' pt':'')+(i===n-1?' pb':'')); });
 }
 function passageHtml(P){
   var h='<div class="pas">'+P.blocks.map(blockHtml).join('');
