@@ -331,8 +331,9 @@ function drawSlots(){
             +'<button type="button" data-mv="-1" data-ii="'+ii+'" title="위로">▲</button><button type="button" data-mv="1" data-ii="'+ii+'" title="아래로">▼</button><button type="button" data-rm="'+ii+'" title="빼기">×</button></div>'; }).join('')
         :'<div class="empty">'+(d.book?'학습 자료(작품 정리·문단별 정리 등)를 담은 문제지를 넣어 주세요. 인쇄만 합니다.':'문제지나 어휘 주차를 담아 주세요.')+'</div>')+'</div>'
       +addHtml(si)
-      +(d.book?'':'<div class="hwl">'+(hw?'<span class="'+(hwFresh(s)?'ok':'old')+'">H WORK '+(hwFresh(s)?'출제함':'출제 뒤 고침 — 다시 출제')+'</span>'+esc(hw.code)+' · '+hw.n+'문항':'H WORK 아직 안 냄')
-        +(hw&&hw.asg?' · <span class="ok">'+esc(hw.asg.target)+' 배정</span>':'')+' <button type="button" class="btn sm" data-hw="'+si+'"'+(s.items.length?'':' disabled')+'>'+(hw?'다시 출제':'이 DAY H WORK 출제')+'</button></div>')+'</div>';
+      +(d.book?'':'<div class="hwl">'+(hw?'<span class="'+(hwFresh(s)?'ok':'old')+'">H WORK '+(hwFresh(s)?'출제함':'출제 뒤 고침 — 다시 출제')+'</span>'
+          +(hw.parts?'단원 '+hw.parts.length+'개 · '+hw.parts.map(function(p){ return esc(p.title||'')+' '+p.n+'문항'+(p.asg?' ✓':''); }).join(' / '):esc(hw.code)+' · '+hw.n+'문항'):'H WORK 아직 안 냄')
+        +(hw&&hwParts(hw).length&&hwParts(hw).every(function(p){return p.asg||hw.asg})?' · <span class="ok">'+esc((hwParts(hw)[0].asg||hw.asg).target)+' 배정</span>':'')+' <button type="button" class="btn sm" data-hw="'+si+'"'+(s.items.length?'':' disabled')+'>'+(hw?'다시 출제':'이 DAY H WORK 출제')+'</button></div>')+'</div>';
   }).join('');
 }
 function hwSig(s){ return s.items.map(function(it){ return it.kind+':'+(it.paper||it.code+'-'+it.week+'-'+it.mode); }).join(','); }
@@ -580,40 +581,58 @@ function vocaRows(it){
             src:'어휘 '+(it.title||''), expl:String(q.explanation||'')};
   }); });
 }
-function dayRows(s){
-  var all=[], chain=Promise.resolve();
+/* 단원마다 H WORK 과제 하나(2026-12-02 원장님 "단원마다 새번호, h work 도 동일해야 혼란스럽지 않아요")
+ * 단원 = 독서·문학 문제지는 지문 하나, 문법 문제지는 문제지 하나, 어휘는 주차 하나. 번호는 단원마다 1번부터(인쇄 과제집과 같다). */
+function dayUnits(s){
+  var units=[], chain=Promise.resolve();
   s.items.forEach(function(it){ chain=chain.then(function(){
-    if(it.kind==='v') return vocaRows(it).then(function(r){ all=all.concat(r); });
+    if(it.kind==='v') return vocaRows(it).then(function(r){ if(r.length) units.push({title:'어휘 '+(it.week||'')+'주차', rows:r}); });
     var p=paperOf(it); if(!p) throw new Error(itLabel(it).t+' 문제지를 찾지 못했습니다');
-    return engine(engKey(it)).then(function(e){ return e.w.SFEMBED.hwRows({ids:p.ids, seq:p.seq, title:p.title}); }).then(function(r){ all=all.concat(r); });
+    return engine(engKey(it)).then(function(e){ return e.w.SFEMBED.hwRows({ids:p.ids, seq:p.seq, title:p.title}); }).then(function(r){
+      if(it.kind==='g'){ if(r.length) units.push({title:p.title||'문법', rows:r}); return; }
+      var by={}; r.forEach(function(x){ var k=x.unit||'_'; if(!by[k]){ by[k]={title:x.unitTitle||p.title||'', rows:[]}; units.push(by[k]); } by[k].rows.push(x); });
+    });
   }); });
-  return chain.then(function(){ return all; });
+  return chain.then(function(){ return units; });
 }
+function unitCode(s, i, title){ return hwCode(ISS, s)+' · '+String(i+1).padStart(2,'0')+' '+String(title||'').replace(/\s+/g,' ').trim().slice(0,30); }
+function hwParts(h){ return !h?[]:(h.parts||[{code:h.code, n:h.n, title:''}]); }   // 옛 기록(DAY 하나 = 과제 하나)도 읽는다
 function loadAllHw(){ if(ALLHW) return Promise.resolve(ALLHW); return sb('/hwork_homeworks?select=teacher,code&limit=10000').then(function(r){ ALLHW=r; return r; }); }
+function saveOneHw(code, rows, teacher, s, ui){
+  var data={teacher:teacher, code:code, count:rows.length, schools:SCHOOLS, items:{}, src:'wkly', wkly:{year:ISS.year, grade:ISS.grade, no:ISS.no, slot:s.key, unit:ui+1}};
+  var pas={}, src=rows.map(function(x,i){ data.items[i+1]=x.item; if(x.pid&&!pas[x.pid]) pas[x.pid]=x.pas;
+    return {code:code, no:i+1, qid:x.ref, book:'wkly shueguk', html:x.html, pid:x.pid||'', type:x.type, ans:String(x.ans||''), essay:String(x.essay||''), src:x.src||'', err:false, active:true, expl:String(x.expl||''), wrong:''}; });
+  var pa=Object.keys(pas).map(function(k){return {pid:k, html:pas[k]}});
+  return (pa.length?sbw('/hwork_src_passages?on_conflict=pid','POST',pa,'resolution=merge-duplicates,return=minimal'):Promise.resolve())
+    .then(function(){ return sbw('/hwork_src_items?code=eq.'+encodeURIComponent(code),'DELETE'); })
+    .then(function(){ return sbw('/hwork_src_items','POST',src); })
+    .then(function(){ return fetch(H_API,{method:'POST',body:JSON.stringify({action:'saveHomework',data:data})}).then(function(x){return x.json()}); })
+    .then(function(j){ if(!j||!j.ok) throw new Error(j&&j.error||'H WORK 저장 실패');
+      return sbw('/hwork_homeworks?on_conflict=teacher,code','POST',[{teacher:teacher,code:code,data:data}],'resolution=merge-duplicates,return=minimal'); })
+    .then(function(){ if(!ALLHW.some(function(h){return h.code===code && h.teacher===teacher})) ALLHW.push({teacher:teacher, code:code}); });
+}
 function saveDayHw(s, teacher){
-  var code=hwCode(ISS, s);
-  return Promise.all([dayRows(s), loadAllHw()]).then(function(r){
-    var rows=r[0];
-    if(!rows.length) throw new Error(slotDef(s.key).k+'에 H WORK로 낼 문항이 없습니다(학습 자료·개념 정리는 출제되지 않아요)');
-    if(rows.length>300) throw new Error(slotDef(s.key).k+' 문항이 300개를 넘습니다');
-    var other=ALLHW.filter(function(h){return h.code===code && h.teacher!==teacher})[0];
-    if(other) throw new Error('「'+code+'」는 '+other.teacher+' 선생님 과제 이름과 같습니다');
-    var same=ALLHW.filter(function(h){return h.code===code && h.teacher===teacher})[0];
-    var pre=same?sb('/hwork_submissions?select=id&teacher=eq.'+encodeURIComponent(teacher)+'&code=eq.'+encodeURIComponent(code)+'&limit=1000').catch(function(){return []}).then(function(x){
-      return !x.length || confirm('「'+code+'」은(는) 이미 학생 '+x.length+'명이 제출한 과제입니다. 문항을 바꾸면 지난 제출과 번호가 어긋납니다.\n그래도 다시 낼까요?'); }):Promise.resolve(true);
+  return Promise.all([dayUnits(s), loadAllHw()]).then(function(r){
+    var units=r[0], k=slotDef(s.key).k;
+    if(!units.length) throw new Error(k+'에 H WORK로 낼 문항이 없습니다(학습 자료·개념 정리는 출제되지 않아요)');
+    var big=units.filter(function(u){ return u.rows.length>300; })[0]; if(big) throw new Error(k+' 「'+big.title+'」 문항이 300개를 넘습니다');
+    var codes=units.map(function(u,i){ return unitCode(s, i, u.title); });
+    var other=ALLHW.filter(function(h){return codes.indexOf(h.code)>=0 && h.teacher!==teacher})[0];
+    if(other) throw new Error('「'+other.code+'」는 '+other.teacher+' 선생님 과제 이름과 같습니다');
+    var same=codes.filter(function(c){ return ALLHW.some(function(h){return h.code===c && h.teacher===teacher}); });
+    var pre=same.length?sb('/hwork_submissions?select=code&teacher=eq.'+encodeURIComponent(teacher)+'&code=in.('+same.map(function(c){return encodeURIComponent('"'+c.replace(/"/g,'')+'"')}).join(',')+')&limit=1000').catch(function(){return []}).then(function(x){
+      return !x.length || confirm(k+' 과제에 이미 학생 '+x.length+'건의 제출이 있습니다. 문항을 바꾸면 지난 제출과 번호가 어긋납니다.\n그래도 다시 낼까요?'); }):Promise.resolve(true);
     return pre.then(function(go){
       if(!go) return false;
-      var data={teacher:teacher, code:code, count:rows.length, schools:SCHOOLS, items:{}, src:'wkly', wkly:{year:ISS.year, grade:ISS.grade, no:ISS.no, slot:s.key}};
-      var pas={}, src=rows.map(function(x,i){ data.items[i+1]=x.item; if(x.pid&&!pas[x.pid]) pas[x.pid]=x.pas;
-        return {code:code, no:i+1, qid:x.ref, book:'wkly shueguk', html:x.html, pid:x.pid||'', type:x.type, ans:String(x.ans||''), essay:String(x.essay||''), src:x.src||'', err:false, active:true, expl:String(x.expl||''), wrong:''}; });
-      var pa=Object.keys(pas).map(function(k){return {pid:k, html:pas[k]}});
-      return (pa.length?sbw('/hwork_src_passages?on_conflict=pid','POST',pa,'resolution=merge-duplicates,return=minimal'):Promise.resolve())
-        .then(function(){ return sbw('/hwork_src_items?code=eq.'+encodeURIComponent(code),'DELETE'); })
-        .then(function(){ return sbw('/hwork_src_items','POST',src); })
-        .then(function(){ return fetch(H_API,{method:'POST',body:JSON.stringify({action:'saveHomework',data:data})}).then(function(x){return x.json()}); })
-        .then(function(j){ if(!j||!j.ok) throw new Error(j&&j.error||'H WORK 저장 실패');
-          return sbw('/hwork_homeworks?on_conflict=teacher,code','POST',[{teacher:teacher,code:code,data:data}],'resolution=merge-duplicates,return=minimal'); })
-        .then(function(){ if(!same) ALLHW.push({teacher:teacher, code:code}); ISS.hw[s.key]={teacher:teacher, code:code, n:rows.length, sig:hwSig(s), at:new Date().toISOString(), asg:(ISS.hw[s.key]||{}).asg||null}; return true; });
+      var chain=Promise.resolve();
+      units.forEach(function(u,i){ chain=chain.then(function(){ return saveOneHw(codes[i], u.rows, teacher, s, i); }); });
+      return chain.then(function(){
+        var old=ISS.hw[s.key], asg=(old||{}).asg||null;
+        var gone=hwParts(old).filter(function(p){ return codes.indexOf(p.code)<0; }).map(function(p){ return p.code; });
+        ISS.hw[s.key]={teacher:teacher, n:units.reduce(function(a,u){return a+u.rows.length},0), sig:hwSig(s), at:new Date().toISOString(), asg:asg,
+          parts:units.map(function(u,i){ var op=hwParts(old).filter(function(p){return p.code===codes[i]})[0]; return {code:codes[i], n:u.rows.length, title:u.title, asg:op&&op.asg||null}; }), gone:gone};
+        return true;
+      });
     });
   });
 }
@@ -622,7 +641,7 @@ function hwDays(list){
   if(!teacher){ toast('출제 선생님을 적어 주세요'); $('#teacher').focus(); return; }
   list=list.filter(function(s){ return !slotDef(s.key).book && s.items.length; });
   if(!list.length){ toast('문제지를 담은 DAY가 없습니다'); return; }
-  if(!confirm('H WORK 과제 '+list.length+'개를 냅니다.\n출제 선생님: '+teacher+'\n'+list.map(function(s){return '· '+hwCode(ISS,s)}).join('\n'))) return;
+  if(!confirm('DAY '+list.length+'개를 H WORK로 냅니다. 단원마다 과제 하나씩(번호는 단원마다 1번부터)입니다.\n출제 선생님: '+teacher+'\n'+list.map(function(s){return '· '+hwCode(ISS,s)}).join('\n'))) return;
   var done=[], chain=(ISS.id&&!DIRTY)?Promise.resolve(true):saveIss(true);
   $('#hwAll').disabled=true;
   list.forEach(function(s,i){ chain=chain.then(function(ok){ if(!ok) return false;
@@ -631,7 +650,9 @@ function hwDays(list){
   chain.then(function(ok){ return done.length?saveIss(true).then(function(){ return ok; }):ok; })
     .then(function(ok){
       drawSlots();
-      if(ok){ msg('ok','H WORK 과제 '+done.length+'개를 냈습니다.\n'+done.map(function(s){return '· '+hwCode(ISS,s)+' ('+ISS.hw[s.key].n+'문항)'}).join('\n')+'\n[학년에 배정]을 누르면 '+ISS.year+'학년도 '+ISS.grade+' 학생에게 배정합니다.');
+      if(ok){ var gone=[].concat.apply([],done.map(function(s){return ISS.hw[s.key].gone||[]}));
+        msg('ok','H WORK 과제 '+done.reduce(function(a,s){return a+ISS.hw[s.key].parts.length},0)+'개를 냈습니다(단원마다 하나).\n'+done.map(function(s){return ISS.hw[s.key].parts.map(function(p){return '· '+p.code+' ('+p.n+'문항)'}).join('\n')}).join('\n')
+          +(gone.length?'\n\n전에 낸 과제 중 이번에 빠진 것(H WORK 배정하기에서 정리해 주세요):\n'+gone.map(function(c){return '· '+c}).join('\n'):'')+'\n[학년에 배정]을 누르면 '+ISS.year+'학년도 '+ISS.grade+' 학생에게 배정합니다.');
         var c=cohort(); if(c.stu.length && confirm('이어서 '+ISS.year+'학년도 '+ISS.grade+'(재원 '+c.stu.length+'명)에게 배정할까요?')) setTimeout(function(){ assignGrade(false); },50);
         if(window.shuegukActivity) shuegukActivity('wkly shueguk','H WORK 출제',issTitle(ISS),done.map(function(s){return slotDef(s.key).k}).join(', '),false); }
       else if(done.length) msg('bad',done.length+'개까지 내고 멈췄습니다. 다시 누르면 같은 이름으로 덮어씁니다.');
@@ -682,15 +703,16 @@ function assignGrade(ask){
   var c=cohort(); if(!c.stu.length){ toast('배정할 학생을 찾지 못했습니다'); return Promise.resolve(false); }
   var target=c.grades.join(', '), due=$('#due').value||'';
   return sb('/assignments?select=item,type,target&tool=eq.'+encodeURIComponent('H WORK')+'&limit=10000').catch(function(){return []}).then(function(have){
-    var todo=days.filter(function(s){ var h=ISS.hw[s.key], item=h.teacher+' / '+h.code; return !have.some(function(a){ return a.item===item && a.type==='학년' && a.target===target; }); });
+    var all=[]; days.forEach(function(s){ var h=ISS.hw[s.key]; hwParts(h).forEach(function(p){ all.push({h:h, p:p, code:p.code, teacher:h.teacher}); }); });
+    var todo=all.filter(function(x){ var item=x.teacher+' / '+x.code; return !have.some(function(a){ return a.item===item && a.type==='학년' && a.target===target; }); });
     if(!todo.length){ msg('ok','이미 모두 '+target+' 학생에게 배정돼 있습니다.'); return false; }
-    if(ask!==false && !confirm('H WORK 과제 '+todo.length+'개를 '+ISS.year+'학년도 '+ISS.grade+'(재원 '+c.stu.length+'명)에게 배정할까요?\n대상 학년 표기: '+target+(due?'\n마감: '+due:'\n마감: 없음')+'\n'+todo.map(function(s){return '· '+ISS.hw[s.key].code}).join('\n'))) return false;
+    if(ask!==false && !confirm('H WORK 과제 '+todo.length+'개를 '+ISS.year+'학년도 '+ISS.grade+'(재원 '+c.stu.length+'명)에게 배정할까요?\n대상 학년 표기: '+target+(due?'\n마감: '+due:'\n마감: 없음')+'\n'+todo.map(function(x){return '· '+x.code}).join('\n'))) return false;
     $('#asg').disabled=true; var n=0, fail=[], chain=Promise.resolve();
-    todo.forEach(function(s,i){ chain=chain.then(function(){ var h=ISS.hw[s.key];
-      msg('','배정 중… ('+(i+1)+' / '+todo.length+') '+h.code);
-      return fetch(REPORT_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'addAssignment', pw:'sh', tool:'H WORK', item:h.teacher+' / '+h.code, type:'학년', target:target, due:due, memo:'wkly shueguk'})})
-        .then(function(r){return r.json()}).then(function(j){ if(j&&j.result==='success'){ n++; h.asg={target:target, due:due, at:new Date().toISOString()}; } else fail.push(h.code); })
-        .catch(function(){ fail.push(h.code); }); }); });
+    todo.forEach(function(x,i){ chain=chain.then(function(){
+      msg('','배정 중… ('+(i+1)+' / '+todo.length+') '+x.code);
+      return fetch(REPORT_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'addAssignment', pw:'sh', tool:'H WORK', item:x.teacher+' / '+x.code, type:'학년', target:target, due:due, memo:'wkly shueguk'})})
+        .then(function(r){return r.json()}).then(function(j){ if(j&&j.result==='success'){ n++; var a={target:target, due:due, at:new Date().toISOString()}; if(x.h.parts) x.p.asg=a; else x.h.asg=a; } else fail.push(x.code); })
+        .catch(function(){ fail.push(x.code); }); }); });
     return chain.then(function(){ return n?resyncAssign().then(function(){ return saveIss(true); }):null; }).then(function(){
       $('#asg').disabled=false; drawSlots();
       if(fail.length) msg('bad',(n?n+'개는 배정했고 ':'')+fail.length+'개는 배정하지 못했습니다:\n'+fail.join('\n'));
