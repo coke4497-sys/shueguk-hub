@@ -186,6 +186,7 @@ body.printing #wkprint{display:block}
       <button class="btn main" id="save" type="button">이 호 저장</button>
       <button class="btn" id="prS" type="button">학생용 책자 인쇄</button>
       <button class="btn" id="prT" type="button">교사용 책자 인쇄</button>
+      <button class="btn" id="hwPv" type="button" title="출제 전 학생 화면 · 정답 표시 · 기록되지 않음">학생 화면 미리보기</button>
       <button class="btn mint" id="hwAll" type="button">DAY 모두 H WORK 출제</button>
       <button class="btn mint" id="asg" type="button">학년에 배정</button>
       <label class="f" style="flex-direction:row;align-items:center;gap:6px">마감<input id="due" type="date"></label>
@@ -348,7 +349,7 @@ function drawSlots(){
       +addHtml(si)
       +(d.book?'':'<div class="hwl">'+(hw?'<span class="'+(hwFresh(s)?'ok':'old')+'">H WORK '+(hwFresh(s)?'출제함':'출제 뒤 고침 — 다시 출제')+'</span>'
           +(hw.parts?'단원 '+hw.parts.length+'개 · '+hw.parts.map(function(p){ return esc(p.title||'')+' '+p.n+'문항'+(p.asg?' ✓':''); }).join(' / '):esc(hw.code)+' · '+hw.n+'문항'):'H WORK 아직 안 냄')
-        +(hw&&hwParts(hw).length&&hwParts(hw).every(function(p){return p.asg||hw.asg})?' · <span class="ok">'+esc((hwParts(hw)[0].asg||hw.asg).target)+' 배정</span>':'')+' <button type="button" class="btn sm" data-hw="'+si+'"'+(s.items.length?'':' disabled')+'>'+(hw?'다시 출제':'이 DAY H WORK 출제')+'</button></div>')+'</div>';
+        +(hw&&hwParts(hw).length&&hwParts(hw).every(function(p){return p.asg||hw.asg})?' · <span class="ok">'+esc((hwParts(hw)[0].asg||hw.asg).target)+' 배정</span>':'')+' <button type="button" class="btn sm" data-pv="'+si+'"'+(s.items.length?'':' disabled')+'>미리보기</button> <button type="button" class="btn sm" data-hw="'+si+'"'+(s.items.length?'':' disabled')+'>'+(hw?'다시 출제':'이 DAY H WORK 출제')+'</button></div>')+'</div>';
   }).join('');
 }
 function hwSig(s){ return s.items.map(function(it){ return it.kind+':'+(it.paper||it.code+'-'+it.week+'-'+it.mode); }).join(','); }
@@ -381,6 +382,7 @@ $('#slots').addEventListener('click',function(e){
   var sl=b.closest('[data-si]'); if(!sl) return; var s=ISS.slots[Number(sl.dataset.si)];
   if(b.dataset.rm!=null){ s.items.splice(Number(b.dataset.rm),1); setDirty(true); drawSlots(); return; }
   if(b.dataset.mv!=null){ var i=Number(b.dataset.ii), j=i+Number(b.dataset.mv); if(j<0||j>=s.items.length) return; var x=s.items[i]; s.items[i]=s.items[j]; s.items[j]=x; setDirty(true); drawSlots(); return; }
+  if(b.dataset.pv!=null){ hwPreview([s]); return; }
   if(b.dataset.hw!=null){ hwDays([s]); return; }
   if(b.dataset.add!=null){
     var si=b.dataset.add, k=ADDK[si]||'g';
@@ -676,6 +678,31 @@ function hwDays(list){
     .then(function(){ $('#hwAll').disabled=false; });
 }
 $('#hwAll').onclick=function(){ if(ISS) hwDays(ISS.slots); };
+/* 학생 화면 미리보기 (2026-12-02 원장님 "아직 배정하지 않지만 미리 보고 싶으면" — 출제 전에도) —
+ * 출제와 같은 dayUnits 로 단원별 문항을 만들어 이 기기 localStorage(hw_preview_v1)에 담고 H WORK hwork.html?preview=local 을 연다
+ * (같은 github.io 출처라 읽힘). 정답·해설이 함께 보이고, 제출·기록은 하지 않는다. */
+var HW_PAGE='https://coke4497-sys.github.io/shueguk-h-work/hwork.html';
+function hwPreview(list){
+  list=list.filter(function(s){ return !slotDef(s.key).book && s.items.length; });
+  if(!list.length){ toast('문제지를 담은 DAY가 없습니다'); return; }
+  var w=window.open('about:blank','_blank');
+  msg('','학생 화면 미리보기를 만드는 중…');
+  var units=[], chain=Promise.resolve();
+  list.forEach(function(s){ chain=chain.then(function(){ return dayUnits(s).then(function(us){ us.forEach(function(u,i){
+    var pas={};
+    u.rows.forEach(function(x){ if(x.pid&&!pas[x.pid]) pas[x.pid]=x.pas; });
+    units.push({ code:unitCode(s,i,u.title), label:slotDef(s.key).k+' · '+String(i+1).padStart(2,'0')+' '+String(u.title||'').slice(0,16),
+      passages:pas, rows:u.rows.map(function(x){ return { item:x.item, html:x.html, pid:x.pid||'', expl:String(x.expl||'') }; }) });
+  }); }); }); });
+  chain.then(function(){
+    if(!units.length) throw new Error('H WORK로 낼 문항이 없습니다');
+    try{ localStorage.setItem('hw_preview_v1', JSON.stringify({ at:Date.now(), teacher:$('#teacher').value.trim(), title:issTitle(ISS), units:units })); }
+    catch(e){ throw new Error('미리보기 문항이 너무 커서 담지 못했습니다'); }
+    msg('ok','학생 화면 미리보기를 새 탭에 열었습니다 (단원 '+units.length+'개). 제출되지 않고 기록도 남지 않습니다.');
+    if(w) w.location.href=HW_PAGE+'?preview=local'; else window.open(HW_PAGE+'?preview=local','_blank');
+  }).catch(function(e){ if(w) w.close(); msg('bad','미리보기를 만들지 못했습니다. ('+e.message+')'); });
+}
+$('#hwPv').onclick=function(){ if(ISS) hwPreview(ISS.slots); };
 
 /* ── 학년에 배정 (2026-11-29 원장님 "위클리슈국은 학년에 배정합니다") ──
  * 호의 학년은 그 호 학년도 기준(2027학년도 고1). 학생 학년 표기('2026 중등 3학년')를 그 학년도로 옮겨 같은 학생을 찾고,
