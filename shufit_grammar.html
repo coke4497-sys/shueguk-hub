@@ -452,7 +452,8 @@
   .bk .bpage:not(.cover):not(.bkback):before{content:'';position:absolute;left:0;right:0;top:0;height:7mm;background:#e3ecea;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .bk .bpage:not(.cover):not(.bkback):after{content:'Shueguk';position:absolute;top:16mm;width:9mm;height:34mm;background:#e3ecea;color:#fff;font-family:'Sacramento',cursive;font-size:15pt;line-height:9mm;text-align:center;writing-mode:vertical-rl;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .bk .bpage.od:after{right:0;border-radius:2mm 0 0 2mm}
-  .bk .bpage.ev:after{left:0;border-radius:0 2mm 2mm 0;transform:rotate(180deg)}
+  .bk .bpage:not(.cover):not(.bkback):has(.ph1):after{display:none}/* 머리(로고·날짜·학교) 있는 쪽은 세로 탭을 빼 로고와 겹치지 않게 — 2026-12-02 원장님 캡처 */
+.bk .bpage.ev:after{left:0;border-radius:0 2mm 2mm 0;transform:rotate(180deg)}
   .bk .bpage .bno{border-top:0;color:#5f6463}
   .bk .bpage .bno .fl{font-family:'Gowun Dodum';font-size:8.5pt;color:#5f6463;line-height:1}.bk .bpage .bno .fl b{font-family:'Do Hyeon';font-size:9.5pt;color:#5f6463;margin-left:1.2mm}
   .bk .bpage.ev .bno{justify-content:flex-start}.bk .bpage.od .bno{justify-content:flex-end}
