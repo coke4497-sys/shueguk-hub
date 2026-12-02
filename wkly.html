@@ -561,12 +561,21 @@ $('#prT').onclick=function(){ printBook(true); };
 /* ── H WORK — DAY마다 과제 하나. 문제 원문은 hwork_src_items(교재 과제와 같은 길) ── */
 function vocaRows(it){
   if(it.mode==='study') return Promise.resolve([]);
-  return vocaData(it.code,it.week).then(function(d){ return (d.questions||[]).map(function(q){
+  return vocaData(it.code,it.week).then(function(d){
+    // 버튼으로 답 고르기(2026-12-02 원장님 "어휘는 간단히 버튼을 눌러 해결") — 단답은 같은 묶음의 〈보기〉 말(없으면 이 주차 어휘 전체),
+    // 고르기 문항은 선지 말을 버튼으로(H WORK 단답 text + btns — 누른 말이 곧 답 글)
+    var words=[].concat((d.study&&d.study.vocab)||[], (d.study&&d.study.idiom)||[]).map(function(w){return String(w.word||'').trim()}).filter(Boolean), bk=null;
+    return (d.questions||[]).map(function(q){
+    if(q.section) bk=(q.boxki&&q.boxki.length)?q.boxki.slice():null;
     var h='<div class="stem">'+(q.section?'<small>'+esc(q.section)+'</small><br>':'')+(q.chosung?'<b>['+esc(q.chosung)+']</b> ':'')+esc(q.stem)+'</div>';
     if(q.boxki&&q.boxki.length) h+='<div class="bogi"><span class="bl">보 기</span>'+q.boxki.map(esc).join(' · ')+'</div>';
     if(q.example) h+='<div>'+esc(q.example)+'</div>';
     if(q.type==='choice') h+='<div class="qb">'+(q.options||[]).map(function(o,i){ return '<div class="ch"><span class="cn">'+CIRC[i]+'</span> '+esc(o)+'</div>'; }).join('')+'</div>';
-    var item=q.type==='choice'?{type:'choice5', ans:String(q.answer)}:q.type==='ox'?{type:'ox', ans:String(q.answer).trim().toUpperCase()}:{type:'text', ans:String(q.answer)};
+    var co=(q.options||[]).map(function(o){return String(o).trim()}), ci=Number(q.answer)-1;
+    var item=q.type==='choice'?(co[ci]&&!co.some(function(o){return /[,，\/]/.test(o)})?{type:'text', ans:co[ci], btns:co}:{type:'choice5', ans:String(q.answer)})
+      :q.type==='ox'?{type:'ox', ans:String(q.answer).trim().toUpperCase()}
+      :{type:'text', ans:String(q.answer), btns:/[,，\/]/.test(String(q.answer))?null:(bk&&bk.indexOf(String(q.answer).trim())>=0?bk:words.indexOf(String(q.answer).trim())>=0?words:null)};
+    if(item.btns===null) delete item.btns;
     return {ref:'v'+it.code+'-'+it.week+'-'+q.num, html:h, pid:'', pas:'', item:item, type:q.type==='choice'?'5지':q.type==='ox'?'OX':'단답', ans:vAns(q), essay:'',
             src:'어휘 '+(it.title||''), expl:String(q.explanation||'')};
   }); });
