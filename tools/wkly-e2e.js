@@ -162,7 +162,9 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
 
   // 학생 화면 미리보기(출제 전, 2026-12-02) — localStorage 로 H WORK hwork.html?preview=local 을 연다. 출제·기록 없음
   writes.length = 0; gas.length = 0;
-  const [pv] = await Promise.all([ctx.waitForEvent('page'), pg.click('#hwPv')]);
+  await pg.click('#hwPv'); await pg.waitForSelector('#pvov iframe', { timeout: 120000 });
+  const pv = await (await pg.$('#pvov iframe')).contentFrame();
+  t('미리보기는 이 화면 위 겹창(새 창 없음)', ctx.pages().length === 1 && !!pv);
   await pv.waitForSelector('.pvans', { timeout: 120000 });
   const PV = await pv.evaluate(() => ({ band: !!document.querySelector('#pvband'), units: [...document.querySelectorAll('.pvunits a')].map(a => a.textContent), n: document.querySelectorAll('.pvans').length,
     foot: getComputedStyle(document.getElementById('footer')).display, q: document.querySelectorAll('#qwrap .q').length, ok: document.querySelectorAll('.pvok').length, a1: (document.querySelector('.pvans .a') || {}).textContent, dnd: (document.getElementById('dndBox') || {}).style && document.getElementById('dndBox').style.display }));
@@ -173,8 +175,10 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   t('미리보기 — 문법 단원 3문항 정답', await pv.$$eval('.pvans', x => x.length) === 3);
   await pv.click('#pvtog');
   t('정답 숨기기', await pv.$eval('.pvans', e => getComputedStyle(e).display) === 'none');
-  if (SHOT) await pv.screenshot({ path: path.join(SHOT, 'wkly-preview.png'), fullPage: true });
-  await pv.close();
+  t('겹창 안에서는 돌아가기 링크 숨김', await pv.$eval('#pvback', e => getComputedStyle(e.parentNode).display) === 'none');
+  if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'wkly-preview.png') });
+  await pg.click('#pvClose');
+  t('닫기 = 겹창 없어짐', !(await pg.$('#pvov')));
 
   // H WORK — 단원마다 과제 하나(2026-12-02), 번호는 단원마다 1번부터
   pg.on('dialog', d => d.accept());
