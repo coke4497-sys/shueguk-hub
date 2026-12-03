@@ -2370,7 +2370,7 @@
   function wtmDayN(ymd){ var d = Math.round((Date.parse(todayYmd() + 'T00:00:00Z') - Date.parse(String(ymd) + 'T00:00:00Z')) / 864e5); return isNaN(d) ? 0 : d; }
   function wtmDays(ymd){ var d = wtmDayN(ymd); return d <= 0 ? '오늘부터' : d + '일째'; }
   // 학년별·학교별 거르기(2026-10-29 원장님 "학년별 학교별로 볼 수 있어야") — 슈퍼스타 관리 wtFiltHtml 과 같은 규칙.
-  var WTM_GRADES = ['초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3'];   // 초5·초6 = 2027 초6처럼 이른 대기(2026-10-29 원장님)
+  var WTM_GRADES = ['초4', '초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3'];   // 초4~초6 = 이른 대기(2026-10-29 원장님 초5·초6, 2026-12-03 초4 추가)
   function wtmFiltHtml(all){
     if (!all.length) return '';
     var g = {}, sc = {}; all.forEach(function(r){ var a = String(r.grade || '').trim() || '미정', b = String(r.school || '').trim() || '학교 미상'; g[a] = (g[a] || 0) + 1; sc[b] = (sc[b] || 0) + 1; });
