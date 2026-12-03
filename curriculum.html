@@ -508,9 +508,9 @@
       var d = new Date(st.getTime() + (r.n - 1) * 7 * 86400000);
       var w = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
       return { r: r, w: w, i: ws.indexOf(w) };
-    }).filter(function(x){ return x.i >= 0; });
+    });
   }
-  function wklyAt(g, w){ var l = wklyOf(g); for (var k = 0; k < l.length; k++) if (l[k].w === w) return l[k].r; return null; }
+  function wklyAt(g, w){ var l = wklyOf(g).filter(function(x){ return x.i >= 0; }); for (var k = 0; k < l.length; k++) if (l[k].w === w) return l[k].r; return null; }
   var WK_ST = { '완성': ['s0', '완성'], '초안': ['s1', '초안 · 확인 중'], '계획': ['s2', '계획'] };
   function wkSt(st){ var x = WK_ST[st] || WK_ST['계획']; return '<i class="wkst ' + x[0] + '">' + x[1] + '</i>'; }
   function wkList(a){ return a && a.length ? '<ul>' + a.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<span class="nil">—</span>'; }
@@ -530,7 +530,7 @@
     var body;
     if (mob){
       body = '<div class="wkcards">' + list.map(function(x){ var r = x.r;
-        return '<div class="wkcard' + (x.i === ni ? ' now' : '') + '"><div class="wh"><b>' + r.n + '주차</b><small>' + mdDot(x.w) + ' 주 · 커리큘럼 ' + (x.i + 1) + '주</small>' + wkSt(r.st) + '</div>' +
+        return '<div class="wkcard' + (x.i >= 0 && x.i === ni ? ' now' : '') + '"><div class="wh"><b>' + r.n + '주차</b><small>' + mdDot(x.w) + ' 주' + (x.i >= 0 ? ' · 커리큘럼 ' + (x.i + 1) + '주' : '') + '</small>' + wkSt(r.st) + '</div>' +
           (r.src ? '<div class="wr"><span>자료</span><div>' + esc(r.src) + '</div></div>' : '') +
           '<div class="wr"><span>수업교재</span><div>' + wkList(r.cls) + '</div></div>' +
           '<div class="wr"><span>문법·어휘</span><div>' + wkList(gv(r)) + '</div></div>' +
@@ -540,7 +540,7 @@
       body = '<table><colgroup><col style="width:96px"><col><col style="width:30%"><col style="width:34%"></colgroup>' +
         '<thead><tr><th>주차</th><th>수업교재</th><th>문법 · 어휘</th><th>과제 (DAY)</th></tr></thead><tbody>' +
         list.map(function(x){ var r = x.r;
-          return '<tr class="' + (x.i === ni ? 'now' : '') + (r.st === '계획' ? ' plan' : '') + '"><td class="wn"><b>' + r.n + '주차</b><small>' + mdDot(x.w) + ' 주</small><br>' + wkSt(r.st) +
+          return '<tr class="' + (x.i >= 0 && x.i === ni ? 'now' : '') + (r.st === '계획' ? ' plan' : '') + '"><td class="wn"><b>' + r.n + '주차</b><small>' + mdDot(x.w) + ' 주</small><br>' + wkSt(r.st) +
             (r.src ? '<br><small>' + esc(r.src) + '</small>' : '') + '</td><td>' + wkList(r.cls) + '</td><td>' + wkList(gv(r)) + '</td><td>' + (wkDays(r, g) || '<span class="nil">—</span>') + '</td></tr>';
         }).join('') + '</tbody></table>';
     }
