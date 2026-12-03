@@ -84,12 +84,12 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   t('처음 = 만든 호 없음 안내', /아직 만든 호가 없습니다/.test(await pg.textContent('#issues')));
   t('학년 알약 · 기본 고1', await pg.$eval('#grades .pill.on', e => e.textContent) === '고1');
 
-  // 새 호 → 칸 9개
+  // 새 호 → 칸 7개
   await pg.click('#newIss');
   await pg.waitForSelector('#slots .slot');
-  t('칸 9개', await pg.$$eval('#slots .slot', x => x.length) === 9);
+  t('칸 7개', await pg.$$eval('#slots .slot', x => x.length) === 7);
   const labels = await pg.$$eval('#slots .slot .sh input', x => x.map(e => e.value));
-  t('칸 이름 = 정하신 구성', labels.join('|') === '문학 수업교재|독서 수업교재|문학 수업교재 복습|독서 수업교재 복습|문학 + 독서|문학 + 독서|독서 + 어휘|문학 + 독서|문학 + 문법', labels);
+  t('칸 이름 = 정하신 구성', labels.join('|') === '문학 수업교재|독서 수업교재|문학 복습 + 어휘|독서 복습 + 문법|문학 + 독서|문학 + 독서|문학 + 독서', labels);
   t('수업교재 칸에는 H WORK 줄 없음', await pg.$$eval('#slots .slot.book .hwl', x => x.length) === 0);
   t('호 번호 1 · 출제 선생님 = 로그인 이름', await pg.inputValue('#no') === '1' && await pg.inputValue('#teacher') === '이선생');
   await pg.fill('#week', '2026-12-16'); await pg.dispatchEvent('#week', 'input');
@@ -106,19 +106,19 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   await add(0, 'r:문학', 9);                        // 문학 수업교재 = 작품 정리
   await add(4, 'r:문학', 8);                        // DAY03 문학 + 독서
   await add(4, 'r:독서', 7);
-  await add(6, 'v', { w: 3, m: 'test' });          // DAY05 어휘
-  await add(8, 'g', 25);                            // DAY07 문법
+  await add(2, 'v', { w: 3, m: 'test' });          // DAY01 어휘
+  await add(3, 'g', 25);                            // DAY02 문법
   t('DAY03에 두 문제지', await pg.$$eval('[data-si="4"] .it', x => x.length) === 2);
-  t('어휘 줄 이름', /고1 3주차 어휘/.test(await pg.textContent('[data-si="6"] .it')));
+  t('어휘 줄 이름', /고1 3주차 어휘/.test(await pg.textContent('[data-si="2"] .it')));
   t('저장 전 안내', /저장하지 않은 고침/.test(await pg.textContent('#dirty')));
 
   await pg.click('#save');
   await pg.waitForFunction(() => /저장했습니다/.test(document.querySelector('#msg').textContent));
   const w0 = writes.find(x => x.tb === 'wkly_issues' && x.m === 'POST');
   const row = w0 && JSON.parse(w0.b)[0];
-  t('저장 본문 — 학년·호·주·칸', row && row.grade === '고1' && row.no === 1 && row.week === '2026-12-16' && row.slots.length === 9 && row.slots[4].items.length === 2, row);
-  t('저장 본문 — 어휘 칸', row && row.slots[6].items[0].kind === 'v' && row.slots[6].items[0].code === 'h1' && row.slots[6].items[0].week === 3);
-  t('호 목록에 1호', /1호/.test(await pg.textContent('#issues')) && /칸 4 \/ 9/.test(await pg.textContent('#issues')));
+  t('저장 본문 — 학년·호·주·칸', row && row.grade === '고1' && row.no === 1 && row.week === '2026-12-16' && row.slots.length === 7 && row.slots[4].items.length === 2, row);
+  t('저장 본문 — 어휘 칸', row && row.slots[2].items[0].kind === 'v' && row.slots[2].items[0].code === 'h1' && row.slots[2].items[0].week === 3);
+  t('호 목록에 1호', /1호/.test(await pg.textContent('#issues')) && /칸 4 \/ 7/.test(await pg.textContent('#issues')));
 
   // 인쇄(학생용) — iframe 엔진의 쪽을 받아 한 권
   await pg.evaluate(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
@@ -137,7 +137,7 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   });
   t('책자 쪽 수 = 4의 배수', P.n % 4 === 0, P.n);
   t('앞표지 · 뒤표지', P.cover && P.back);
-  t('DAY 머리 차례', P.heads.join(',') === '교재,DAY03,DAY03,DAY05,DAY07', P.heads);
+  t('DAY 머리 차례', P.heads.join(',') === '교재,DAY01,DAY02,DAY03,DAY03', P.heads);
   t('문학·독서·문법 화면 조판이 그대로 들어옴', P.lit && P.dok && P.gram, P);
   t('문법 문항 3개', P.gq >= 3, P.gq);
   t('어휘 문항', P.voca > 5, P.voca);
@@ -155,7 +155,7 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   await pg.waitForFunction(() => window.__printed >= 2, null, { timeout: 120000 });
   const T = await pg.evaluate(() => ({ n: document.querySelectorAll('#wkprint .wkpg').length, txt: document.querySelector('#wkprint').textContent,
     over: [...document.querySelectorAll('#wkprint .bbody')].filter(b => b.scrollWidth > b.clientWidth + 2).length }));
-  t('교사용 = 정답과 해설 쪽', /DAY03 · 정답과 해설/.test(T.txt) && /DAY05 · 정답과 해설/.test(T.txt) && /DAY07 · 정답과 해설/.test(T.txt), T.txt.slice(0, 200));
+  t('교사용 = 정답과 해설 쪽', /DAY01 · 정답과 해설/.test(T.txt) && /DAY02 · 정답과 해설/.test(T.txt) && /DAY03 · 정답과 해설/.test(T.txt), T.txt.slice(0, 200));
   t('교사용 4의 배수 · 넘침 없음', T.n % 4 === 0 && T.over === 0, T);
   if (SHOT) { await pg.emulateMedia({ media: 'print' }); await pg.pdf({ path: path.join(SHOT, 'wkly-teacher.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true }); await pg.emulateMedia({ media: 'screen' }); }
   await pg.evaluate(() => window.dispatchEvent(new Event('afterprint')));
@@ -168,10 +168,13 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   await pv.waitForSelector('.pvans', { timeout: 120000 });
   const PV = await pv.evaluate(() => ({ band: !!document.querySelector('#pvband'), days: [...document.querySelectorAll('.pvday .dn')].map(a => a.textContent), units: [...document.querySelectorAll('.pvlist a .tt')].map(a => a.textContent), n: document.querySelectorAll('.pvans').length,
     foot: getComputedStyle(document.getElementById('footer')).display, q: document.querySelectorAll('#qwrap .q').length, ok: document.querySelectorAll('.pvok').length, a1: (document.querySelector('.pvans .a') || {}).textContent, dnd: (document.getElementById('dndBox') || {}).style && document.getElementById('dndBox').style.display }));
-  t('미리보기 — DAY 알약 3개(DAY03 · DAY05 · DAY07) · DAY03 단원 알약 2개', PV.days.length === 3 && /^DAY03/.test(PV.days[0]) && PV.units.length === 2 && PV.units[0].length > 0, PV);
-  t('미리보기 — 첫 단원 문항마다 정답 · 정답 버튼 표시 · 제출 숨김 · 방해 금지 건너뜀', PV.band && PV.n === PV.q && PV.q === 2 && PV.ok >= 1 && PV.foot === 'none' && PV.dnd === 'none', PV);
+  t('미리보기 — DAY 알약 3개(DAY01 · DAY02 · DAY03) · 첫 DAY 단원 1개', PV.days.length === 3 && /^DAY01/.test(PV.days[0]) && PV.units.length === 1 && PV.units[0].length > 0, PV);
+  t('미리보기 — 첫 단원 문항마다 정답 · 정답 버튼 표시 · 제출 숨김 · 방해 금지 건너뜀', PV.band && PV.n === PV.q && PV.q > 5 && PV.foot === 'none' && PV.dnd === 'none', PV);
   t('미리보기는 아무것도 쓰지 않음', writes.length === 0 && gas.filter(Boolean).length === 0, writes.map(w => w.tb));
   await pv.click('.pvacc > a.pvday:nth-of-type(3)'); await pv.waitForSelector('.pvans');
+  const PV3 = await pv.evaluate(() => ({ units: document.querySelectorAll('.pvlist a .tt').length, q: document.querySelectorAll('#qwrap .q').length, n: document.querySelectorAll('.pvans').length, ok: document.querySelectorAll('.pvok').length }));
+  t('미리보기 — DAY03 단원 알약 2개 · 첫 단원 2문항 정답', PV3.units === 2 && PV3.q === 2 && PV3.n === 2 && PV3.ok >= 1, PV3);
+  await pv.click('.pvacc > a.pvday:nth-of-type(2)'); await pv.waitForSelector('.pvans');
   t('미리보기 — 문법 단원 3문항 정답', await pv.$$eval('.pvans', x => x.length) === 3);
   await pv.click('#pvtog');
   t('정답 숨기기', await pv.$eval('.pvans', e => getComputedStyle(e).display) === 'none');
@@ -189,39 +192,39 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   const G = gas.filter(Boolean).map(x => JSON.parse(x));
   const asg = G.filter(x => x.action === 'addAssignment');
   t('출제 뒤 이어서 학년 배정 4개(단원마다)', asg.length === 4, asg);
-  t('배정 = 학년 · 2027학년도 고1 = 지금 중3 + 예비 고1 표기', asg[0] && asg[0].type === '학년' && asg[0].target === '2026 중등 3학년, 2027 고등 1학년' && asg[0].item === '이선생 / wkly shueguk 고1 1호 · DAY03 · 01 가상 시' && asg[0].memo === 'wkly shueguk', asg[0]);
+  t('배정 = 학년 · 2027학년도 고1 = 지금 중3 + 예비 고1 표기', asg[0] && asg[0].type === '학년' && asg[0].target === '2026 중등 3학년, 2027 고등 1학년' && asg[0].item === '이선생 / wkly shueguk 고1 1호 · DAY01 · 01 어휘 3주차' && asg[0].memo === 'wkly shueguk', asg[0]);
   t('배정 대상 안내 3명', /재원 3명/.test(await pg.textContent('#who')));
   t('DAY 줄에 배정 표시', /2026 중등 3학년, 2027 고등 1학년 배정/.test(await pg.textContent('[data-si="4"] .hwl')));
   t('호에 배정 기록(단원마다)', ISSUES[0].hw.d3.parts.every(p => p.asg && p.asg.target === '2026 중등 3학년, 2027 고등 1학년'));
   const hw = G.filter(x => x.action === 'saveHomework').map(x => x.data);
-  t('과제 4개(DAY03 단원 2 · DAY05 · DAY07) · 수업교재 제외', hw.map(x => x.code).join('|') === 'wkly shueguk 고1 1호 · DAY03 · 01 가상 시|wkly shueguk 고1 1호 · DAY03 · 02 가상 시장 이야기|wkly shueguk 고1 1호 · DAY05 · 01 어휘 3주차|wkly shueguk 고1 1호 · DAY07 · 01 Shuefit 문법: 음운 (3)', hw.map(x => x.code));
-  const d3 = hw[0], d3b = hw[1];
+  t('과제 4개(DAY01 · DAY02 · DAY03 단원 2) · 수업교재 제외', hw.map(x => x.code).join('|') === 'wkly shueguk 고1 1호 · DAY01 · 01 어휘 3주차|wkly shueguk 고1 1호 · DAY02 · 01 Shuefit 문법: 음운 (3)|wkly shueguk 고1 1호 · DAY03 · 01 가상 시|wkly shueguk 고1 1호 · DAY03 · 02 가상 시장 이야기', hw.map(x => x.code));
+  const d3 = hw[2], d3b = hw[3];
   t('DAY03 = 문학 단원 2문항 + 독서 단원 2문항, 단원마다 1번부터(학습 자료 제외)', d3 && d3.count === 2 && d3b && d3b.count === 2 && d3.items[1].type === 'ox' && d3.items[2].type === 'choice5' && d3.items[2].ans === '4' && d3b.items[1] && d3.wkly.unit === 1 && d3b.wkly.unit === 2, [d3, d3b]);
-  const d7 = hw[3];
-  t('DAY07 문법 — 5지·OX', d7 && d7.count === 3 && d7.items[1].ans === 2 && d7.items[3].type === 'ox' && d7.items[3].ans === 'X', d7 && d7.items);
-  const d5 = hw[2];
-  t('DAY05 어휘 문항', d5 && d5.count > 5 && ['text', 'ox', 'choice5'].includes(d5.items[1].type), d5 && d5.count);
+  const d7 = hw[1];
+  t('DAY02 문법 — 5지·OX', d7 && d7.count === 3 && d7.items[1].ans === 2 && d7.items[3].type === 'ox' && d7.items[3].ans === 'X', d7 && d7.items);
+  const d5 = hw[0];
+  t('DAY01 어휘 문항', d5 && d5.count > 5 && ['text', 'ox', 'choice5'].includes(d5.items[1].type), d5 && d5.count);
   // 2026-12-02 — 어휘는 버튼으로: 단답은 이 주차 어휘(또는 〈보기〉 말)를, 고르기는 선지 말을 btns 로 (H WORK 단답 text)
   const vb = d5 && Object.values(d5.items).filter(x => x.btns);
   const vc = d5 && Object.values(d5.items).find(x => x.type === 'text' && x.btns && x.btns.length <= 3);
-  t('DAY05 어휘 — 버튼 문항', vb && vb.length >= 5 && vc && vc.btns.includes(vc.ans) && !Object.values(d5.items).some(x => x.type === 'choice5'), vb && vb.length);
+  t('DAY01 어휘 — 버튼 문항', vb && vb.length >= 5 && vc && vc.btns.includes(vc.ans) && !Object.values(d5.items).some(x => x.type === 'choice5'), vb && vb.length);
   const src = writes.filter(x => x.tb === 'hwork_src_items' && x.m === 'POST').map(x => JSON.parse(x.b));
-  t('문제 원문 hwork_src_items 네 번', src.length === 4 && src[0].length === 2 && /화자는 별을 노래한다/.test(src[0][0].html), src.map(x => x.length));
-  t('문법 원문은 .gq 로 감싸 지문 pid', src[3] && /^<div class="gq">/.test(src[3][0].html) && src[3][0].pid === 'gb:p7');
+  t('문제 원문 hwork_src_items 네 번', src.length === 4 && src[2].length === 2 && /화자는 별을 노래한다/.test(src[2][0].html), src.map(x => x.length));
+  t('문법 원문은 .gq 로 감싸 지문 pid', src[1] && /^<div class="gq">/.test(src[1][0].html) && src[1][0].pid === 'gb:p7');
   t('미러 hwork_homeworks', writes.filter(x => x.tb === 'hwork_homeworks').length === 4);
   const last = ISSUES[0];
-  t('호에 H WORK 기록', last && last.hw && last.hw.d3 && last.hw.d3.parts.length === 2 && last.hw.d3.parts[1].code === 'wkly shueguk 고1 1호 · DAY03 · 02 가상 시장 이야기' && last.hw.d7.n === 3, last && last.hw);
+  t('호에 H WORK 기록', last && last.hw && last.hw.d3 && last.hw.d3.parts.length === 2 && last.hw.d3.parts[1].code === 'wkly shueguk 고1 1호 · DAY03 · 02 가상 시장 이야기' && last.hw.d2.n === 3, last && last.hw);
   t('DAY 줄 = 출제함', /출제함/.test(await pg.textContent('[data-si="4"] .hwl')));
 
   // 고치면 '다시 출제' 표시
-  await pg.click('[data-si="8"] [data-rm="0"]');
-  t('담은 것을 바꾸면 다시 출제 안내', /출제 뒤 고침/.test(await pg.textContent('[data-si="8"] .hwl')));
+  await pg.click('[data-si="3"] [data-rm="0"]');
+  t('담은 것을 바꾸면 다시 출제 안내', /출제 뒤 고침/.test(await pg.textContent('[data-si="3"] .hwl')));
 
   // 다시 열기 — 같은 학년 목록에서
   await pg.click('#save'); await pg.waitForFunction(() => /저장했습니다/.test(document.querySelector('#msg').textContent));
   await pg.reload(); await pg.waitForSelector('#issues .iss');
   await pg.click('#issues .iss'); await pg.waitForSelector('#slots .slot');
-  t('다시 열면 담은 것 그대로', await pg.$$eval('[data-si="4"] .it', x => x.length) === 2 && await pg.$$eval('[data-si="8"] .it', x => x.length) === 0);
+  t('다시 열면 담은 것 그대로', await pg.$$eval('[data-si="4"] .it', x => x.length) === 2 && await pg.$$eval('[data-si="3"] .it', x => x.length) === 0);
 
   // 휴대폰 가로 넘침
   await pg.setViewportSize({ width: 390, height: 800 });
@@ -236,7 +239,7 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   t('고3 칸 8개 = 수업교재 2 · DAY01 어휘+문법 · DAY02~06 문학+독서', l3.join('|') === '문학 수업교재|독서 수업교재|어휘 + 문법|문학 + 독서|문학 + 독서|문학 + 독서|문학 + 독서|문학 + 독서', l3);
   await pg.click('#grades .pill[data-g="고2"]'); await pg.waitForSelector('#issues .empty');
   await pg.click('#newIss'); await pg.waitForSelector('#slots .slot');
-  t('고2 = 고1과 같은 9칸', await pg.$$eval('#slots .slot', x => x.length) === 9);
+  t('고2 = 고1과 같은 7칸', await pg.$$eval('#slots .slot', x => x.length) === 7);
 
   t('화면 오류 없음', errs.length === 0, errs);
   console.log(`wkly-e2e: ${ok} 통과 / ${bad} 실패`);
