@@ -154,7 +154,31 @@
   .flow span.hot{ background:var(--lv); color:var(--lvt); }
   .flow span.later{ background:var(--lv1); color:var(--lvt); }
 
-.texts{ display:flex; flex-direction:column; gap:10px; padding-top:12px; border-top:1px solid var(--line); }
+.wkly{ padding:22px 24px; display:flex; flex-direction:column; gap:12px; }
+  .wkly .th{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .wkly .th b{ font-family:var(--fT); font-weight:700; font-size:17px; color:var(--g6); }
+  .wkly .th small{ font-size:12.5px; color:var(--sub); }
+  .wkly table{ width:100%; border-collapse:collapse; table-layout:fixed; font-size:13.5px; }
+  .wkly th{ text-align:left; font-weight:400; font-size:12.5px; color:var(--sub); padding:6px 8px; border-bottom:1px solid #e2e7e3; }
+  .wkly td{ vertical-align:top; padding:10px 8px; border-bottom:1px solid var(--line); word-break:keep-all; overflow-wrap:anywhere; line-height:1.45; }
+  .wkly tr.now td{ background:var(--g1); }
+  .wkly tr.plan td{ color:var(--dim); }
+  .wkly td.wn b{ font-family:var(--fD); font-weight:400; font-size:17px; color:var(--ink); display:block; }
+  .wkly td.wn small{ font-size:12px; color:var(--sub); }
+  .wkly td ul{ margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:2px; }
+  .wkly td ul li small{ color:var(--sub); }
+  .wkst{ display:inline-block; margin-top:4px; border-radius:999px; padding:1px 8px; font-size:11.5px; font-style:normal; }
+  .wkst.s0{ background:#dfeee6; color:#2f5a44; } .wkst.s1{ background:var(--lav); color:var(--lavt); } .wkst.s2{ background:#f1f2ef; color:var(--dim); }
+  .wkcards{ display:flex; flex-direction:column; gap:10px; }
+  .wkcard{ border-radius:14px; background:var(--soft); padding:12px 14px; display:flex; flex-direction:column; gap:6px; font-size:13.5px; }
+  .wkcard.now{ background:var(--g1); }
+  .wkcard .wh{ display:flex; align-items:baseline; gap:8px; }
+  .wkcard .wh b{ font-family:var(--fD); font-weight:400; font-size:17px; color:var(--ink); }
+  .wkcard .wh small{ color:var(--sub); font-size:12px; }
+  .wkcard .wr{ display:flex; gap:8px; } .wkcard .wr > span{ flex:0 0 56px; color:var(--sub); font-size:12.5px; }
+  .wk .wkb{ font-style:normal; font-size:10.5px; line-height:1; padding:3px 6px; border-radius:999px; background:#fff3c9; color:#6b5313; align-self:center; }
+  .wk.now .wkb{ background:#fff3c9; }
+  .texts{ display:flex; flex-direction:column; gap:10px; padding-top:12px; border-top:1px solid var(--line); }
   .texts .th{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .texts .th b{ font-family:var(--fT); font-weight:700; font-size:14px; color:var(--g6); }
   .texts .th small{ font-size:12.5px; color:var(--sub); }
@@ -471,8 +495,61 @@
     }).join('') + '</div>';
   }
 
+  /* ── 주간지(WKLY SHUEGUK) 진도표 — 저장소 파일 curriculum-wkly.json (없으면 조용히 숨김) ── */
+  function loadWkly(){
+    fetch('curriculum-wkly.json', { cache: 'no-cache' }).then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ if (d && d.grades && d.start){ S.wkly = d; if (S.tab === 'grade') render(); } }).catch(function(){});
+  }
+  /* 그 학년의 주간지 주차 — 날짜(수요일)를 붙여 지금 보는 커리큘럼 해에 드는 것만 */
+  function wklyOf(g){
+    if (!S.wkly || !S.wkly.grades[g]) return [];
+    var ws = weeksOfYear(S.year), st = parse(S.wkly.start);
+    return S.wkly.grades[g].map(function(r){
+      var d = new Date(st.getTime() + (r.n - 1) * 7 * 86400000);
+      var w = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      return { r: r, w: w, i: ws.indexOf(w) };
+    }).filter(function(x){ return x.i >= 0; });
+  }
+  function wklyAt(g, w){ var l = wklyOf(g); for (var k = 0; k < l.length; k++) if (l[k].w === w) return l[k].r; return null; }
+  var WK_ST = { '완성': ['s0', '완성'], '초안': ['s1', '초안 · 확인 중'], '계획': ['s2', '계획'] };
+  function wkSt(st){ var x = WK_ST[st] || WK_ST['계획']; return '<i class="wkst ' + x[0] + '">' + x[1] + '</i>'; }
+  function wkList(a){ return a && a.length ? '<ul>' + a.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<span class="nil">—</span>'; }
+  function wkDays(r, g){
+    var hi = g === '고3', head = hi ? ['DAY 01 어휘 + 문법'] : ['DAY 01 문학 복습 + 어휘', 'DAY 02 독서 복습 + 문법'];
+    if (!r.days || !r.days.length) return '';
+    var first = hi ? 2 : 3;
+    return '<ul>' + head.map(function(t){ return '<li><small>' + t + '</small></li>'; }).join('') +
+      r.days.map(function(t, k){ return '<li><small>DAY 0' + (first + k) + '</small> ' + esc(t) + '</li>'; }).join('') + '</ul>';
+  }
+  function wklyBox(g, ni, ws){
+    var list = wklyOf(g);
+    if (!list.length) return '';
+    var mob = narrow(760), hi = g === '고3';
+    var sub = (hi ? '매일 1시간 · DAY 01~06' : '매일 40분 · DAY 01~05') + ' · 1주차 = ' + mdDot(S.wkly.start) + ' 주';
+    var gv = function(r){ return [r.gram ? '문법 · ' + r.gram : '', r.voc ? '어휘 · ' + r.voc : ''].filter(Boolean); };
+    var body;
+    if (mob){
+      body = '<div class="wkcards">' + list.map(function(x){ var r = x.r;
+        return '<div class="wkcard' + (x.i === ni ? ' now' : '') + '"><div class="wh"><b>' + r.n + '주차</b><small>' + mdDot(x.w) + ' 주 · 커리큘럼 ' + (x.i + 1) + '주</small>' + wkSt(r.st) + '</div>' +
+          (r.src ? '<div class="wr"><span>자료</span><div>' + esc(r.src) + '</div></div>' : '') +
+          '<div class="wr"><span>수업교재</span><div>' + wkList(r.cls) + '</div></div>' +
+          '<div class="wr"><span>문법·어휘</span><div>' + wkList(gv(r)) + '</div></div>' +
+          (r.days && r.days.length ? '<div class="wr"><span>과제</span><div>' + wkDays(r, g) + '</div></div>' : '') + '</div>';
+      }).join('') + '</div>';
+    } else {
+      body = '<table><colgroup><col style="width:96px"><col><col style="width:30%"><col style="width:34%"></colgroup>' +
+        '<thead><tr><th>주차</th><th>수업교재</th><th>문법 · 어휘</th><th>과제 (DAY)</th></tr></thead><tbody>' +
+        list.map(function(x){ var r = x.r;
+          return '<tr class="' + (x.i === ni ? 'now' : '') + (r.st === '계획' ? ' plan' : '') + '"><td class="wn"><b>' + r.n + '주차</b><small>' + mdDot(x.w) + ' 주</small><br>' + wkSt(r.st) +
+            (r.src ? '<br><small>' + esc(r.src) + '</small>' : '') + '</td><td>' + wkList(r.cls) + '</td><td>' + wkList(gv(r)) + '</td><td>' + (wkDays(r, g) || '<span class="nil">—</span>') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+    return '<div class="box wkly"><div class="th"><b>WKLY SHUEGUK 진도표 · ' + g + '</b><small>' + sub + '</small></div>' + body + '</div>';
+  }
+
   /* ── 불러오기 ── */
   function load(){
+    loadWkly();
     return Promise.all([
       api('/curriculum_weeks?select=*&order=week.asc'),
       api('/curriculum_books?select=*&order=ord.asc,school.asc'),
@@ -659,7 +736,8 @@
         var w = ws[i], x = exIdx[i], cls = i === ni ? 'now' : (ni >= 0 && i < ni) ? (x ? 'px' : 'p') : (x ? 'fx' : '');
         if (ni < 0 && w < now) cls = x ? 'px' : 'p';
         var here = at[i] || {}, tip = mdLong(w).replace(/ \(.\)$/, '') + ' · ' + (i + 1) + '주차' + (x ? ' · ' + x + ' 대비' : '');
-        var row = weekRow(g, w), lp = na ? ['가', '나'] : ['가'];
+        var row = weekRow(g, w), lp = na ? ['가', '나'] : ['가'], wk = wklyAt(g, w);
+        if (wk) tip += ' · WKLY ' + wk.n + '주차';
         /* 휴강·휴가 주 — 가·나가 모두 그 글(또는 빈칸)이면 '휴강' 두 글자 하나만 (2026-11-30 원장님) */
         var offOnly = !x && row && lp.every(function(p){ var s = lessonTitle(p === '가' ? row.ga : row.na, x); return !s || /휴강|휴가/.test(s); }) &&
           lp.some(function(p){ return /휴강|휴가/.test(lessonTitle(p === '가' ? row.ga : row.na, x)); });
@@ -670,7 +748,7 @@
           return '<span class="wp" title="' + esc(p + ' ' + (src || '')) + '">' + (t ? '<i class="tb ' + tone[t.title] + '">' + esc(t.title) + '</i>' : (lp.length > 1 ? '<i class="tb e">' + p + '</i>' : '')) + (line ? '<span class="wl">' + esc(line) + '</span>' : '') + '</span>';
         }).join('');
         return '<button type="button" class="wk ' + cls + '" data-jump="' + w + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
-          '<span class="wt"><b class="num">' + mdDot(w) + '</b><small>' + (i + 1) + '주' + (i === ni ? ' · 이번 주' : '') + '</small></span>' +
+          '<span class="wt"><b class="num">' + mdDot(w) + '</b>' + (wk ? '<em class="wkb" title="WKLY SHUEGUK ' + wk.n + '주차">W' + wk.n + '</em>' : '') + '<small>' + (i + 1) + '주' + (i === ni ? ' · 이번 주' : '') + '</small></span>' +
           (x ? '<span class="xt">' + x + ' 대비</span>' : '') +
           (blocks ? '<span class="wps">' + blocks + '</span>' : '') + '</button>';
       });
@@ -702,7 +780,7 @@
       (ni >= 0 ? '<span class="big num">' + (ni + 1) + '</span><span class="of num">/ ' + ws.length + '주</span><span class="msg">' + posMsg(blocks, now, ws) + '</span>'
                : '<span class="msg">이번 주는 ' + S.year + ' 커리큘럼 기간 밖이에요</span>') +
       (mob ? '' : legend) + '</div>' + strip + (mob ? legend : '') + textBands(g, ws, ni) + flow + '</div>';
-    $('view').innerHTML = '<div style="display:flex;flex-direction:column;gap:' + (mob ? 12 : 18) + 'px">' + bar + pos + '</div>';
+    $('view').innerHTML = '<div style="display:flex;flex-direction:column;gap:' + (mob ? 12 : 18) + 'px">' + bar + pos + wklyBox(g, ni, ws) + '</div>';
   }
   /* 달력 칸을 누르면 그 주 수업을 창으로 — 원장님은 [고치기]로 바로 고치기 창 */
   function showWeek(w){
@@ -714,9 +792,18 @@
       return '<div class="wvs"><div class="wvl">' + lbl + tb + '</div>' + (txt ? lessonHtml(txt) : '<span class="nil">—</span>') + '</div>'; };
     var body = '<div class="wv">' + (x ? '<span class="wvx">' + x + '고사 대비</span>' : '') +
       sec(GA_LBL[g] || '가 수업', r.ga, '가') + (na ? sec(NA_LBL[g] || '나 수업', r.na, '나') : '') +
-      (r.note ? '<div class="wvs"><div class="wvl">메모</div><div class="wvm">' + esc(r.note) + '</div></div>' : '') + '</div>';
+      (r.note ? '<div class="wvs"><div class="wvl">메모</div><div class="wvm">' + esc(r.note) + '</div></div>' : '') + wklySec(g, w) + '</div>';
     openDlg({ sub: g + ' · ' + (i + 1) + '주차' + (w === nowWeek() ? ' · 이번 주' : ''), title: mdLong(w) + ' 수업', fields: [], view: body,
       onEdit: S.admin ? function(){ editWeek(w); } : null });
+  }
+  function wklySec(g, w){
+    var r = wklyAt(g, w);
+    if (!r) return '';
+    var gv = [r.gram ? '문법 · ' + r.gram : '', r.voc ? '어휘 · ' + r.voc : ''].filter(Boolean);
+    return '<div class="wvs wkly-v"><div class="wvl">WKLY SHUEGUK ' + r.n + '주차 ' + wkSt(r.st) + (r.src ? ' <small>' + esc(r.src) + '</small>' : '') + '</div>' +
+      '<div class="ls"><div><b>수업교재</b></div>' + (r.cls || []).map(function(t){ return '<div class="ex">' + esc(t) + '</div>'; }).join('') +
+      (gv.length ? '<div><b>문법 · 어휘</b></div>' + gv.map(function(t){ return '<div class="ex">' + esc(t) + '</div>'; }).join('') : '') +
+      (r.days && r.days.length ? '<div><b>과제</b></div>' + r.days.map(function(t, k){ return '<div class="ex">DAY 0' + ((g === '고3' ? 2 : 3) + k) + ' · ' + esc(t) + '</div>'; }).join('') : '') + '</div></div>';
   }
   /* 3. 편제표 */
   function booksOf(level){ return S.books.filter(function(b){ return b.year === S.year && b.level === level; }); }
