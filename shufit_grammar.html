@@ -871,6 +871,12 @@ function gridOf(it){
 function hwItem(it){
   const t=qtOf(it), g=t==='short'?gridOf(it):null;
   if(g) return { type:'text', ans:ansText(it), grid:g };
+  // 단답 자동 채점·버튼(2026-12-03 원장님) — 은행 HTML 답 칸의 data-hw="text"·data-btns="말|말"(리포트 gbank_manual.py)
+  if(t==='short' && /data-hw="text"/.test(it.html||'')){
+    const m=(it.html||'').match(/data-btns="([^"]*)"/), o={ type:'text', ans:ansText(it) };
+    if(m) o.btns=m[1].split('|').map(x=>x.replace(/&quot;/g,'"').trim()).filter(Boolean);
+    return o;
+  }
   return t==='ox' ? { type:'ox', ans:ansText(it) } : t==='short' ? { type:'essay', ans:ansText(it) } : { type:'choice5', ans:it.ans };
 }
 function markGrid(html, answer){   // 교사 보기 — 칸에 정답 줄임말을 차례로
