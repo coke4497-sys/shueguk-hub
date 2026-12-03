@@ -623,7 +623,7 @@ function dayUnits(s){
   }); });
   return chain.then(function(){ return units; });
 }
-function unitCode(s, i, title){ return hwCode(ISS, s)+' · '+String(i+1).padStart(2,'0')+' '+String(title||'').replace(/\s+/g,' ').trim().slice(0,30); }
+function unitCode(s, i, title){ return hwCode(ISS, s)+' · '+String(i+1).padStart(2,'0')+' '+String(title||'').replace(/\s+/g,' ').trim().slice(0,30).trim(); }   // 30자에서 자른 뒤 끝 빈칸도 뗀다 — 배정 이름은 끝 빈칸이 빠져 과제를 못 찾았다(2026-12-03 아도르노)
 function hwParts(h){ return !h?[]:(h.parts||[{code:h.code, n:h.n, title:''}]); }   // 옛 기록(DAY 하나 = 과제 하나)도 읽는다
 function loadAllHw(){ if(ALLHW) return Promise.resolve(ALLHW); return sb('/hwork_homeworks?select=teacher,code&limit=10000').then(function(r){ ALLHW=r; return r; }); }
 function saveOneHw(code, rows, teacher, s, ui){
