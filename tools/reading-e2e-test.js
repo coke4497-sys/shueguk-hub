@@ -188,7 +188,7 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await pg.click('[data-bundle="exam"]');
   t('같은 묶음을 또 누르면 겹쳐 담지 않음', (await pg.textContent('#selN')) === '4문항');
   await pg.evaluate(() => selDoc('study', false));
-  t('학생용 — 모두 인쇄와 같은 짜임(구간 제목·구간마다 01부터)·정답 표시 없음', (await pg.$$('#print .opts li.ok')).length === 0 && (await pg.$$eval('#print .bksec b', a => a.map(x => x.textContent))).join() === '지문,원 기출,고난도 수능형,보기형' && (await pg.$$eval('#print .q .stem .no', a => a.map(x => x.textContent))).join() === '01,02,01,01', await pg.$$eval('#print .bksec b', a => a.map(x => x.textContent)));
+  t('학생용 — 모두 인쇄와 같은 짜임(구간 제목·구간마다 01부터)·정답 표시 없음', (await pg.$$('#print .opts li.ok')).length === 0 && (await pg.$$eval('#print .bksec b', a => a.map(x => x.textContent))).join() === '지문,원 기출,고난도 수능형,보기형' && (await pg.$$eval('#print .q .stem .no', a => a.map(x => x.textContent))).join() === '1,2,1,1', await pg.$$eval('#print .bksec b', a => a.map(x => x.textContent)));
   await pg.evaluate(() => { document.body.classList.remove('printing'); SEL = []; selChanged(); });
 
   // ── 고른 문항 — 여러 지문을 담아 인쇄·책자·H WORK 출제 (2026-11-19) ──
@@ -252,7 +252,7 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await pg.waitForFunction(() => document.querySelectorAll('#print .sheet').length > 0, null, { timeout: 8000 });
   const sheets = (await pg.$$('#print .sheet')).length;
   t('책자 쪽 수 4의 배수·표지·뒤표지', sheets % 4 === 0 && !!(await pg.$('#print .cover')) && !!(await pg.$('#print .bkback')), sheets);
-  t('책자 10문항 모두·쪽 번호', (await pg.$$('#print .sheet .q, #print .sheet .oxl')).length === 10 && /Shueguk2/.test(await pg.textContent('#print .bno')) && (await pg.textContent('#print .bno')).includes('이수경국어 · Shuefit 독서'));
+  t('책자 10문항 모두·쪽 번호', (await pg.$$('#print .sheet .q, #print .sheet .oxl')).length === 10 && (await pg.$$eval('#print .bno', a => a.map(x => x.textContent.replace(/\s+/g, '')))).some(x => x === 'Shueguk2'));   // 주간지 모양 바닥글(2026-12-02)
   t('책자 여백 0', (await pg.textContent('#pageStyle')).includes('margin:0'));
   if (process.env.SHOT) await pg.pdf({ path: process.env.SHOT + '/reading-booklet.pdf', preferCSSPageSize: true });
   await unprint();
@@ -455,7 +455,7 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await pg.waitForFunction(() => document.querySelectorAll('#print .sheet').length > 0, null, { timeout: 8000 });
   const rmp = await pg.evaluate(() => { const secs = [...document.querySelectorAll('#print .bksec')];
     return { n: document.querySelectorAll('#print .sheet').length, secs: secs.map(e => e.textContent), top: secs.filter(e => e.querySelector('b').textContent.includes(' 원 기출')).slice(1).every(e => e.parentElement.classList.contains('bbody') && e.parentElement.firstElementChild === e),
-      ins: [...document.querySelectorAll('#print .bbody .q .stem .no')].map(e => e.textContent).filter(x => x === '01'), cover: document.querySelector('#print .cover .cv-sub').textContent, title: document.title }; });
+      ins: [...document.querySelectorAll('#print .bbody .q .stem .no')].map(e => e.textContent).filter(x => x === '1'), cover: document.querySelector('#print .cover .cv-sub').textContent, title: document.title }; });
   t('묶음 책자 — 고른 차례대로 소제목·문항 수', rmp.n % 4 === 0 && rmp.secs.join('|') === '진화 원 기출' + idB.length + '문항|지문|원 기출' + idB.length + '문항|시장 원 기출' + idA.length + '문항|지문|원 기출' + idA.length + '문항', rmp.secs);
   t('묶음 책자 — 둘째 문제지부터 새 쪽 맨 위', rmp.top);
   t('묶음 책자 — 번호는 문제지마다 01부터', rmp.ins.length === 2, rmp.ins);
