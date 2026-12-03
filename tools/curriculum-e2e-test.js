@@ -49,7 +49,7 @@ async function run(role, opt = {}){
     access_token: 'tok', refresh_token: 'refresh-tok', expires_at: Math.floor(Date.now() / 1000) + 30 * 86400,
     user: { id: '11111111-1111-1111-1111-111111111111' } })); });
   const calls = [];
-  let weeks = JSON.parse(JSON.stringify(WEEKS));
+  let weeks = JSON.parse(JSON.stringify(opt.weeks || WEEKS));
   if (opt.noExam) weeks = weeks.map(r => { const o = Object.assign({}, r); delete o.exam; return o; });
   const books = JSON.parse(JSON.stringify(BOOKS));
   let texts = JSON.parse(JSON.stringify(TEXTS)), nextId = 10;
@@ -82,7 +82,7 @@ async function run(role, opt = {}){
     return json([]);
   });
   const pg = await ctx.newPage();
-  await pg.clock.setFixedTime(new Date('2026-10-26T03:00:00Z'));
+  await pg.clock.setFixedTime(new Date(opt.clock || '2026-10-26T03:00:00Z'));
   let perr = 0; pg.on('pageerror', e => { perr++; console.log('  ✗ pageerror', e.message); });
   await pg.goto('http://127.0.0.1:' + PORT + '/curriculum.html');
   await pg.waitForSelector('.wnav');
@@ -233,6 +233,33 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   ok(/성사고/.test(await txt(pg, '.bt')), '학교 추가');
   ok(T.perr() === 0, '페이지 오류 없음');
   await T.close();
+
+  console.log('[주간지 진도표 · 2027 커리큘럼]');
+  {
+    const W7 = (grade, week, ga) => Object.assign(W(grade, week, ga), { year: 2027 });
+    const wk27 = [W7('고3', '2026-12-16', '기출 슈타트 독서'), W7('고3', '2026-12-23', '과학기술'), W7('고1', '2026-12-16', '독서 01'), W7('중2', '2026-12-16', '문법')];
+    T = await run('teacher', { weeks: wk27.concat(WEEKS), clock: '2026-12-21T03:00:00Z' }); pg = T.pg;
+    await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.mcal');
+    await pg.click('#gpills button[data-g="고3"]'); await pg.waitForSelector('.wkly');
+    const plan = JSON.parse(fs.readFileSync(path.join(ROOT, 'curriculum-wkly.json'), 'utf8'));
+    ok((await pg.$$('.wkly tbody tr')).length === plan.grades['고3'].length, '고3 진도표 줄 수 = 파일의 주차 수');
+    ok(/1주차/.test(await txt(pg, '.wkly tbody tr:first-child')) && /12\.16 주/.test(await txt(pg, '.wkly tbody tr:first-child')), '1주차 = 12.16 주');
+    ok(await pg.$('.wkly tr.now') && /2주차/.test(await txt(pg, '.wkly tr.now')), '이번 주(12.23) 줄 강조 = 2주차');
+    ok(/객관식 31~40/.test(await txt(pg, '.wkly tr.plan')), '계획 주차(5주차 문법 31~40)');
+    ok(/W1/.test(await txt(pg, '.mcal .wk[data-jump="2026-12-16"]')), '달력 칸에 W1 표시');
+    await pg.click('.mcal .wk[data-jump="2026-12-23"]');
+    ok(/WKLY SHUEGUK 2주차/.test(await txt(pg, '#dlgBack')) && /객관식 1~10/.test(await txt(pg, '#dlgBack')), '주 창에 주간지 2주차 내용');
+    await pg.keyboard.press('Escape');
+    await pg.click('#gpills button[data-g="중2"]'); await pg.waitForTimeout(100);
+    ok(!(await pg.$('.wkly')), '중2는 진도표 없음');
+    ok(T.perr() === 0, '페이지 오류 없음');
+    await T.close();
+    T = await run('teacher', { weeks: wk27.concat(WEEKS), clock: '2026-12-21T03:00:00Z', w: 390 }); pg = T.pg;
+    await pg.click('#tabs button[data-t=grade]'); await pg.waitForSelector('.mcal');
+    await pg.click('#gpills button[data-g="고1"]'); await pg.waitForSelector('.wkcard');
+    ok((await pg.$$('.wkcard')).length === plan.grades['고1'].length && await pg.evaluate(() => document.documentElement.scrollWidth <= 392), '휴대폰은 주차 카드 · 가로 넘침 없음');
+    await T.close();
+  }
 
   console.log('[저장 실패 · exam 열 없는 DB]');
   T = await run('admin', { failSave: true }); pg = T.pg;
