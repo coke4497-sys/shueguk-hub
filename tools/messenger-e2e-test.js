@@ -1720,6 +1720,7 @@ async function showTask(pg, sel){
     ({ ctx, page } = await open({ width: 1280, height: 900 }));
     await page.waitForSelector('#msgs .m');
     ok(await page.evaluate(() => { const n = document.getElementById('noteBtn'), w = document.getElementById('waitBtn'); const rn = n.getBoundingClientRect(), rw = w.getBoundingClientRect(); return rn.width > 0 && Math.abs(rn.top - rw.top) < 4 && rn.right <= rw.left; }), '[쪽지 보내기] 버튼이 [대기생 등록] 왼쪽 같은 줄');
+    ok(await page.evaluate(() => { const a = document.getElementById('suusBtn'), n = document.getElementById('noteBtn'); const ra = a.getBoundingClientRect(), rn = n.getBoundingClientRect(); return ra.width > 0 && Math.abs(ra.top - rn.top) < 4 && ra.right <= rn.left && /superstar\.html#link$/.test(a.href) && a.target === '_blank'; }), '[슈스 검색] 링크가 [DM 보내기] 왼쪽 같은 줄 · 슈스 링크 탭 새 탭');
     await page.click('#noteBtn');
     await page.waitForFunction(() => !document.getElementById('ntback').hidden);
     let r = await page.evaluate(() => ({ groups: [...document.querySelectorAll('#ntchips .ntg')].map(e => e.textContent), chips: [...document.querySelectorAll('#ntchips button')].map(b => b.textContent), cnt: document.getElementById('ntcnt').textContent, dis: document.getElementById('ntSend').disabled }));

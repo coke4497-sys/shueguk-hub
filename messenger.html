@@ -961,8 +961,9 @@
   .bt a.plink:hover{background:#E3D7EE}
   /* 대기생 등록 — 보내기 버튼 위 (2026-10-29 원장님 "슈톡에서도 입력이 가능하도록 · 입력 위치는 보내기 버튼 위") */
   .wrow{display:flex;justify-content:flex-end;gap:6px;}
-  #waitBtn,#noteBtn{border:0;border-radius:999px;background:var(--lav);color:var(--lavInk);font-size:12.5px;padding:6px 12px;display:inline-flex;align-items:center;gap:5px;font-family:inherit;}
-  #waitBtn svg,#noteBtn svg{width:14px;height:14px;}
+  #waitBtn,#noteBtn,#suusBtn{border:0;border-radius:999px;background:var(--lav);color:var(--lavInk);font-size:12.5px;padding:6px 12px;display:inline-flex;align-items:center;gap:5px;font-family:inherit;}
+  #waitBtn svg,#noteBtn svg,#suusBtn svg{width:14px;height:14px;}
+  #suusBtn{text-decoration:none;}
   /* 대기생 창 — 2026-10-29 원장님 디자인 묶음 design_handoff_waitlist(1a 명단 팝업 · 1c 등록 폼) 수치 그대로 */
   .wtpanel{max-width:496px;border-radius:24px;padding:24px 24px 18px;gap:16px;box-shadow:0 8px 30px rgba(58,77,69,.16);color:#33443c;}
   .wthead{display:flex;align-items:center;justify-content:space-between;}
@@ -1087,7 +1088,7 @@
         <div id="pend"></div>
         <div class="tags" id="tags" role="group" aria-label="꼬리표"></div>
         <div class="ahint" id="ahint" hidden></div>
-        <div class="wrow"><button type="button" id="noteBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>DM 보내기</button><button type="button" id="waitBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>대기생 등록</button></div>
+        <div class="wrow"><a id="suusBtn" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#link" target="_blank" rel="noopener" title="슈퍼스타 관리 → 슈스 링크에서 학생을 찾습니다 (새 탭)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>슈스 검색</a><button type="button" id="noteBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>DM 보내기</button><button type="button" id="waitBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>대기생 등록</button></div>
         <div class="crow">
           <span class="ctag" id="ctag" hidden></span>
           <textarea id="inp" rows="1" aria-label="메시지 쓰기" placeholder="메시지 쓰기 · @이름을 넣으면 그 사람 할 일로 올라가요"></textarea>
