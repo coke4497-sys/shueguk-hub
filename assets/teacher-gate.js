@@ -108,7 +108,7 @@
     if (doc.getElementById('shuegukSnowJs')) return;
     var sc = doc.createElement('script');
     sc.id = 'shuegukSnowJs'; sc.async = true;
-    sc.src = HUB + 'assets/snow.js?v=20261204';
+    sc.src = HUB + 'assets/snow.js?v=20261204b';
     doc.head.appendChild(sc);
   }
 

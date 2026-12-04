@@ -340,4 +340,5 @@
 ## 겨울 눈 효과 — assets/snow.js (2026-12-04 원장님 "티쳐스 페이지와 슈스페이지에 크리스마스까지 눈이 내리는 특수 효과" → "지금")
 - 한국 날짜 `START`(12/4)~`END`(12/25)에만 내린다 — 다음 해에는 이 두 값만 바꾼다. 화면 위 캔버스(pointer-events:none, z-index 9998 — 눌러도 아래 버튼이 눌림), 흰 점 + 가는 선 눈송이(컬러 이모지 아님, 흰 카드 위에서도 보이게 옅은 회녹 테), 휴대폰 20개·컴퓨터 40개, 화면을 안 볼 때 멈춤, 인쇄 제외, '동작 줄이기' 기기는 안 내림.
 - 왼쪽 아래 작은 눈송이 버튼으로 끄고 켠다(이 기기 localStorage `shueguk_snow_off`).
+- **카드 위 쌓인 눈**(같은 날 원장님 '2 연출'): 불러오는 script 의 `data-caps="선택자"` 상자 윗변에 눈 더미(::before, 모양 세 가지 번갈아, `html.sg-snow-on`일 때만 — 끄면 함께 사라짐, 인쇄 제외). 지금은 슈스 페이지 메뉴 카드(`#menu > .card`)만.
 - 불러오는 곳: 교사 페이지는 `teacher-gate.js`·`teacher-auth.js`(protected)가 로그인 확인 뒤 `loadSnow()`로 붙인다(티쳐스 전체 한 번에), 학생은 리포트 s.html `<head>`의 한 줄. 문제 푸는 화면(H WORK·문법·어휘·OMR)은 불러오지 않는다. 전자칠판 대기 화면·로그인은 snow.js 의 `SKIP`. github.io 에서만(검사용 `data-force="on"`·`window.__shuegukSnowForce`). 고치면 `?v=` 를 올릴 것.

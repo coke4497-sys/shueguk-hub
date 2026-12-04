@@ -3,6 +3,7 @@
  * · 화면 위 투명한 캔버스(pointer-events:none) — 눌러도 아래 버튼이 그대로 눌린다. 인쇄에는 안 나온다.
  * · 왼쪽 아래 작은 버튼으로 끄고 켠다(이 기기 localStorage).
  * · '동작 줄이기'를 켠 기기, 전자칠판 대기 화면, 로그인 화면은 내리지 않는다.
+ * · 카드 위에 쌓인 눈: 불러오는 script 에 data-caps="CSS 선택자"(예 '#menu > .card')를 주면 그 상자 윗변에 눈 더미(::before). 끄면 함께 사라진다.
  * · github.io 에서만(검증 스크립트·로컬 미리보기는 꺼짐 — 검사용 data-force="on" 또는 window.__shuegukSnowForce).
  */
 (function (global) {
@@ -16,6 +17,7 @@
   var SKIP = /(question_board|login)\.html$/;
 
   var me = doc.currentScript;
+  var CAPS = (me && me.getAttribute('data-caps')) || global.__shuegukSnowCaps || '';
   var force = global.__shuegukSnowForce || (me && me.getAttribute('data-force') === 'on');
   if (!force && !/\.github\.io$/.test(location.hostname)) return;
   if (SKIP.test(location.pathname)) return;
@@ -36,6 +38,30 @@
   var FLAKE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">'
     + '<path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10"/><path d="M9.5 3.8 12 6l2.5-2.2M9.5 20.2 12 18l2.5 2.2"/></svg>';
 
+  // 눈 더미 그림 세 가지(가로로 늘려 씀) — 흰 바탕 + 아래로 처진 덩이, 옅은 회녹 테
+  function mound(d) {
+    return "url(\"data:image/svg+xml," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 24" preserveAspectRatio="none">' +
+      '<path d="' + d + '" fill="#fff" stroke="#C6D3CE" stroke-width="1.1" vector-effect="non-scaling-stroke"/></svg>') + "\")";
+  }
+  var MOUNDS = [
+    'M2 16 C8 6 22 5 34 8 C48 2 66 3 80 7 C96 1 116 3 130 8 C146 2 166 4 178 9 C188 6 196 10 198 16 C199 20 196 22 190 21 C170 23 150 24 128 22 C116 26 104 23 92 22 C70 24 44 24 24 21 C14 22 3 21 2 16 Z',
+    'M2 15 C10 8 26 9 40 6 C56 2 74 5 86 9 C100 4 122 2 138 7 C154 3 172 6 184 8 C194 9 199 13 198 17 C196 21 186 22 176 21 C154 24 136 22 118 24 C98 22 80 25 60 22 C40 24 20 23 8 21 C3 20 1 18 2 15 Z',
+    'M2 17 C6 9 18 7 28 9 C40 4 58 6 70 9 C84 3 104 5 116 9 C132 4 150 2 164 7 C178 5 192 8 197 14 C200 18 196 21 188 21 C166 23 148 22 130 24 C110 22 92 24 72 22 C52 24 30 23 12 21 C5 21 1 20 2 17 Z'
+  ];
+  function capCss() {
+    if (!CAPS) return '';
+    var sel = CAPS.split(',').map(function (x) { return 'html.sg-snow-on ' + x.trim(); });
+    var out = sel.join(',') + '{position:relative}';
+    for (var i = 0; i < 3; i++) {
+      var pre = sel.map(function (x) { return x + ':nth-child(3n+' + (i + 1) + ')::before'; }).join(',');
+      out += pre + '{content:"";position:absolute;left:' + (8 + i * 4) + 'px;right:' + (14 - i * 3) + 'px;top:-11px;height:' + (21 - i * 2) + 'px;' +
+        'background:' + mound(MOUNDS[i]) + ' center/100% 100% no-repeat;pointer-events:none;z-index:1;' +
+        'filter:drop-shadow(0 1px 1px rgba(70,95,88,.18))}';
+    }
+    return out + '@media print{' + sel.map(function (x) { return x + '::before'; }).join(',') + '{display:none!important}}';
+  }
+
   function css() {
     var st = doc.createElement('style');
     st.id = 'shuegukSnowStyle';
@@ -46,7 +72,7 @@
       'background:rgba(255,255,255,.72);color:#5A6B65;opacity:.6;transition:opacity .2s}' +
       '#shuegukSnowBtn:hover{opacity:1}#shuegukSnowBtn.off{color:#9AA6A0}' +
       '#shuegukSnowBtn.off svg{opacity:.55}' +
-      '@media print{#shuegukSnow,#shuegukSnowBtn{display:none!important}}';
+      '@media print{#shuegukSnow,#shuegukSnowBtn{display:none!important}}' + capCss();
     doc.head.appendChild(st);
   }
 
@@ -103,12 +129,13 @@
   function start() {
     if (running) return;
     running = true; cv.style.display = ''; last = 0;
+    doc.documentElement.classList.add('sg-snow-on');
     if (!raf) raf = global.requestAnimationFrame(frame);
   }
   function stop(clear) {
     running = false;
     if (raf) { global.cancelAnimationFrame(raf); raf = 0; }
-    if (clear) { ctx.clearRect(0, 0, W, H); cv.style.display = 'none'; }
+    if (clear) { ctx.clearRect(0, 0, W, H); cv.style.display = 'none'; doc.documentElement.classList.remove('sg-snow-on'); }
   }
   function paintBtn() {
     var off = isOff();
