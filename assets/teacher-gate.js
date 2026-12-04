@@ -103,6 +103,15 @@
     }, EVERY);
   }
 
+  // 겨울 눈 효과(assets/snow.js — 기간·끄기·제외 화면은 그 파일이 정한다).
+  function loadSnow(){
+    if (doc.getElementById('shuegukSnowJs')) return;
+    var sc = doc.createElement('script');
+    sc.id = 'shuegukSnowJs'; sc.async = true;
+    sc.src = HUB + 'assets/snow.js?v=20261204';
+    doc.head.appendChild(sc);
+  }
+
   function guard(){
     var html = doc.documentElement;
     html.setAttribute('data-teacher-auth', 'checking');
@@ -115,6 +124,7 @@
     }).then(function (ctx) {
       html.setAttribute('data-teacher-auth', 'ready');
       startUsage(function () { return validSession().then(function (s2) { return s2.access_token; }); });
+      loadSnow();
       return ctx;
     }, function (err) {
       var code = (err && err.code) || 'login_required';
