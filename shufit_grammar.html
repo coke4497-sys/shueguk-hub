@@ -209,6 +209,9 @@
   .seg.two-seg{grid-template-columns:repeat(2,minmax(0,1fr))}
   #xTabs button:disabled{opacity:.45;cursor:default}
   .gotoshelf{background:#EDE4F4;color:#5A4A6A;border:0}
+  /* [지금 만드는 문제지 n ↓] — 문제지 칸이 화면 밖일 때만 (좁은 화면에서 목록 아래로 내려갈 때, 2026-11-25 원장님) */
+  .jumpsel{position:fixed;right:18px;bottom:18px;z-index:40;border:0;border-radius:999px;padding:11px 18px;background:#4a3f63;color:#fff;font:inherit;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(40,40,60,.18)}
+  .jumpsel b{font-family:'Do Hyeon',sans-serif;font-weight:400;margin:0 2px}
   .gotoshelf:disabled{opacity:.5;cursor:default}
   .ba-h .lk{border:0;background:none;color:#8D83A8;font:inherit;font-size:12px;cursor:pointer;margin-left:6px;text-decoration:underline}
   .ba-p .ord{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;border-radius:50%;background:#4a3f63;color:#fff;font-size:11px;margin-right:4px}
@@ -224,6 +227,9 @@
   .ba-list{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;background:#fafbf9;border-radius:12px;padding:6px}
   .ba-p{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:10px;cursor:pointer;font-size:13px}
   .ba-p:hover{background:#f3eff8}
+  .ba-p>span{flex:1;min-width:0}
+  .ba-del{margin-left:auto;flex:none;border:0;background:#fbeeea;color:#a14c4c;border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+  .ba-del:hover{background:#f6dcd6}
   .ba-p input{margin-top:3px;accent-color:#4a3f63}
   .ba-p small{display:block;color:var(--ink2);font-size:11.5px}
   .ba-p .dn{font-size:11px;background:#e3f0ec;color:#3d675d;border-radius:999px;padding:1px 7px;margin-left:4px}
@@ -255,7 +261,9 @@
   #bkm{position:absolute;left:-99999px;top:0}
   .bk .bpage{width:210mm;height:297mm;padding:13mm 12mm 9mm;box-sizing:border-box;display:flex;flex-direction:column;background:#fff;overflow:hidden}
   .bk .bbody{flex:1;min-height:0;column-count:2;column-gap:7mm;column-rule:.25mm solid #e1ece9;column-fill:auto;overflow:hidden;font-size:9.3pt}
-  .bk .bno{flex:none;text-align:center;font-size:8pt;color:#8a9a97;padding-top:2mm;height:6mm}
+  .bk .bno{flex:none;display:flex;justify-content:space-between;align-items:center;border-top:.3mm solid #c3dcd5;margin-top:1.5mm;padding-top:1mm;height:6.5mm;font-size:8pt;color:#3d675d;font-family:'Gowun Dodum'}
+  .bk .bno:empty{border-top:0}
+  .bk .bno .fl{font-family:'Sacramento',cursive;font-size:13pt;color:#5f9488;line-height:1}.bk .bno .fl b{font-family:'Gowun Dodum';font-weight:400;font-size:8.5pt;color:#24443d;margin-left:1.5mm}
   .bk .sheet{width:210mm;height:297mm;display:flex;overflow:hidden;break-after:page;page-break-after:always}
   .bk .sheet:last-child{break-after:auto;page-break-after:auto}
   .bk .ph1,.bk .quick,.bk .anshead{column-span:all}
@@ -391,6 +399,7 @@
   .exd .omr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 5mm}
   .exd .omr div{display:flex;align-items:center;gap:1.1mm;min-width:0;padding:1.8mm 0;border-bottom:.6pt solid #999;font-size:10pt}
   .exd .omr b{width:6mm;flex:none;font-family:var(--num);text-align:right}
+  .exd .omr u.oms{flex:1;min-width:0;height:5mm;border-bottom:.8pt solid #000;text-decoration:none}
   .exd .omr i{font-style:normal;width:5mm;height:5mm;border:.8pt solid #000;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:7.5pt}
   .exd .keybox{position:absolute;left:14mm;right:14mm;top:30mm}
   .exd .keybox h3{font-family:var(--sans);font-size:13pt;text-align:center;margin:0 0 4mm}
@@ -410,7 +419,11 @@
   #print .quick, #bkm .quick{border:.3mm solid #c3dcd5;border-radius:2mm;padding:2.6mm 3mm;margin:0 0 5mm;display:grid;grid-template-columns:repeat(5,1fr);gap:1mm 2mm;font-size:9pt;background:#f4f9f7}
   #print .quick .qt, #bkm .quick .qt{grid-column:1/-1;color:#3d675d;margin-bottom:.6mm}
   #print .quick b, #bkm .quick b{color:#3d675d;font-weight:normal;margin-right:1mm}
-  #print .gq .cn, #bkm .gq .cn{position:relative;display:inline-block}   /* 학생용·교사용 같은 모양 — 동그라미가 줄바꿈을 바꾸지 않게 */
+  #print .gq .cn, #bkm .gq .cn{position:relative;display:inline-block}
+  /* Shuefit 인쇄 조판 지침(2026-11-25) — 교사용 정답 = 문항 번호와 같은 민트, 발문·선지 = 고운바탕 */
+  #print.teacher:not(.exd) .gq .cn.ok:before, #bkm.teacher .gq .cn.ok:before{background:#8db8ad;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print:not(.exd) .gq, #bkm .gq{font-family:'Gowun Batang',serif}
+  #print:not(.exd) .gq .qn, #bkm .gq .qn, #print:not(.exd) .gq .bl span, #bkm .gq .bl span{font-family:'Gowun Dodum',sans-serif}   /* 학생용·교사용 같은 모양 — 동그라미가 줄바꿈을 바꾸지 않게 */
   #print .anspage{break-before:page;page-break-before:always}
   #print .anshead, #bkm .anshead{column-span:all}
   #print .anshead .at, #bkm .anshead .at{font-family:'Gowun Batang',serif;font-size:13pt;font-weight:700;color:#24443d;border-bottom:.3mm solid #c3dcd5;padding-bottom:2mm;margin-bottom:3mm}
@@ -471,6 +484,7 @@
       <div id="list"><div class="empty">문항을 불러오는 중입니다…</div></div>
     </main>
     <aside class="side">
+      <button type="button" class="jumpsel" id="jumpSel" hidden>지금 만드는 문제지 <b id="jumpN">0</b>문항 ↓</button>
       <section class="card mkcard">
         <div class="ch2"><h2><span class="n">3</span>지금 만드는 문제지</h2><span class="cnt" id="selN"><b>0</b>문항</span></div>
         <label class="f"><span>제목 <span class="dim">· 문제지·PDF 파일·H WORK 과제 이름</span></span><input type="text" id="pTitle" placeholder="문항을 담으면 자동으로 채워져요"></label>
@@ -741,7 +755,8 @@ const F={ set:'', form:'', area:'', lvl:'', kind:'', q:'', unused:false, ans:fal
 /* 문항 묶음(2026-11-17 원장님 "2025 문항만 골라 보는 칸") — 작업 폴더의 번호로 가른다: 0~456 = 처음 올린 2026 묶음,
  * 457~1636 = 같은 날 더한 「SHUEGUK MOGO 2025」 검토본 1,110문항(번호 = 검토본 번호 + 457),
  * 1637부터 = 2026-11-18 더한 「SHUEGUK MOGO 2024」 검토본 381문항(번호 = 검토본 번호 + 1637). 묶음을 더하면 SETS 에 한 줄. */
-const SETS=[{v:'2026', l:'2026 묶음', from:0, to:456}, {v:'2025', l:'2025 묶음', from:457, to:1636}, {v:'2024', l:'2024 묶음', from:1637, to:1e9}];
+const SETS=[{v:'2026', l:'2026 묶음', from:0, to:456}, {v:'2025', l:'2025 묶음', from:457, to:1636}, {v:'2024', l:'2024 묶음', from:1637, to:99999},
+  {v:'슈국', l:'슈국 매뉴얼', from:100000, to:1e9}];   // 100000부터 = 슈국 자체 자료(리포트 tools/gbank_manual.py — OX·단답 포함, 093)
 function setOf(x){ const t=SETS.find(t=>x.id>=t.from && x.id<=t.to); return t?t.v:''; }
 function inSet(x){ return !F.set || setOf(x)===F.set; }
 /* 형태(2026-11-17 원장님) — 단독형 = 지문 없는 문항, 지문형 = 지문 세트에 딸린 문항 */
@@ -756,10 +771,12 @@ function groupOf(id){ const it=BYID[id]; if(!it.pid) return [id]; return ITEMS.f
 function selIds(){ return SEL.flat(); }
 function isSel(id){ return selIds().includes(id); }
 
+let SF_BOOTED=null; const SF_READY=new Promise(r=>{ SF_BOOTED=r; });   // wkly shueguk 입구가 문항을 다 받은 뒤에 쓴다
 async function boot(){
   try{
     const [items, pas, hws, stu, papers] = await Promise.all([
-      sbAll('/gbank_items?select=id,area,lvl,src,kind,year,pid,ord,html,ans,good,bad,plain&active=is.true&order=ord'),
+      sbAll('/gbank_items?select=id,area,lvl,src,kind,year,pid,ord,html,ans,qtype,answer,good,bad,plain&active=is.true&order=ord')
+        .catch(()=>sbAll('/gbank_items?select=id,area,lvl,src,kind,year,pid,ord,html,ans,good,bad,plain&active=is.true&order=ord')),
       sbAll('/gbank_passages?select=pid,html'),
       sbAll('/hwork_homeworks?select=teacher,code,data'),
       sbAll('/students?select=school,enrolled').catch(()=>[]),
@@ -769,6 +786,7 @@ async function boot(){
     PAPERS = papers || []; PAPERS_OK = !!papers;
     ITEMS=items; ITEMS.forEach(x=>BYID[x.id]=x);
     pas.forEach(p=>PAS[p.pid]=p.html);
+    SF_BOOTED(true);
     ALLHW=hws;
     HWS=hws.filter(h=>h.data && h.data.bank && typeof h.data.bank==='object');
     SCHOOLS=[...new Set(stu.filter(s=>!LEFT_RE.test(s.enrolled||'')).map(s=>(s.school||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
@@ -777,6 +795,7 @@ async function boot(){
     $('tot').innerHTML=`문항 <b>${ITEMS.length}</b>개 · 지문 세트 <b>${new Set(ITEMS.map(x=>x.pid).filter(Boolean)).size}</b>개`;
     drawFilters(); drawList(); drawSel(); baDraw(); baLoad();
   }catch(e){
+    SF_BOOTED(false);
     $('list').innerHTML='<div class="empty">문항을 불러오지 못했습니다. ('+esc(e.message)+')<br>데이터베이스 067 적용 전이면 이 화면을 쓸 수 없어요.</div>';
   }
   try{ if(window.shuegukTeacherName){ const n=await shuegukTeacherName(); if(n && !$('hTeacher').value){ $('hTeacher').value=n; teacherChanged(); } } }catch(e){}
@@ -801,7 +820,7 @@ function drawFilters(){
   const inArea=B.filter(x=>x.area===F.area), inLvl=inArea.filter(x=>x.lvl===F.lvl);
   $('rLvl').hidden=!F.area; $('rKind').hidden=!(F.area && F.lvl);
   if(F.area) chips('fLvl','lvl',['기본','실력','심화'], inArea);
-  if(F.area && F.lvl) chips('fKind','kind',['평가원','교육청','사설'], inLvl);
+  if(F.area && F.lvl) chips('fKind','kind',['평가원','교육청','사설','슈국'], inLvl);
   const sk='<img src="assets/sk-study.png" alt="">';
   $('fStep').innerHTML = !F.area ? sk+'<span>먼저 <b>단원</b>을 고르세요. 그 단원의 난도별 문항 수가 나타나요.</span>'
     : !F.lvl ? sk+'<span><b>난도</b>를 고르면 출처(평가원·교육청·사설)가 나타나요.</span>' : '';
@@ -839,13 +858,43 @@ function filteredGroups(){
   ITEMS.forEach(x=>{ if(!match(x)) return; const k=gkey(x); if(seen.has(k)) return; seen.add(k); out.push(groupOf(x.id)); });
   return out;
 }
-function markAns(html, ans){
+/* 문항 종류(2026-11-25, 리포트 093) — choice5 5지선다 · ox(ans 1=O, 2=X) · short 단답(답 칸 .sat 에 정답 글) */
+function qtOf(it){ return (it && it.qtype) || 'choice5'; }
+function ansText(it){ const t=qtOf(it); return t==='ox' ? (it.ans===1?'O':'X') : t==='short' ? (it.answer||'') : (CHS[it.ans-1]||''); }
+function ansHtml(it){ return qtOf(it)==='short' ? esc(ansText(it)) : ansText(it); }
+/* 품사·문장 성분 칸 채우기(2026-12-02 — 리포트 gbank_manual.py type 'grid', qtype 'short') — HTML data-grid 에 정답 없는 짜임,
+ * 답 글(answer) = 어절마다 '[품사 품사]성분'. H WORK 으로는 단답(text) + grid 로 내 학생은 버튼으로 칸을 채운다(hwork.html). */
+function gridOf(it){
+  const m=/data-grid="([^"]*)"/.exec((it&&it.html)||''); if(!m) return null;
+  try{ return JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&amp;/g,'&')); }catch(e){ return null; }
+}
+function hwItem(it){
+  const t=qtOf(it), g=t==='short'?gridOf(it):null;
+  if(g) return { type:'text', ans:ansText(it), grid:g };
+  // 단답 자동 채점·버튼(2026-12-03 원장님) — 은행 HTML 답 칸의 data-hw="text"·data-btns="말|말"(리포트 gbank_manual.py)
+  if(t==='short' && /data-hw="text"/.test(it.html||'')){
+    const m=(it.html||'').match(/data-btns="([^"]*)"/), o={ type:'text', ans:ansText(it) };
+    if(m) o.btns=m[1].split('|').map(x=>x.replace(/&quot;/g,'"').trim()).filter(Boolean);
+    return o;
+  }
+  return t==='ox' ? { type:'ox', ans:ansText(it) } : t==='short' ? { type:'essay', ans:ansText(it) } : { type:'choice5', ans:it.ans };
+}
+function markGrid(html, answer){   // 교사 보기 — 칸에 정답 줄임말을 차례로
+  const v=String(answer||'').match(/[^\s\[\]|]/g)||[]; let k=0;
+  return html.replace(/<span class="gc( s)?"><\/span>/g, (m0,s1)=>'<span class="gc'+(s1||'')+'">'+esc(v[k++]||'')+'</span>');
+}
+function markAns(html, ans, it){
   // 교사 보기 — 정답 번호에 민트 동그라미(.cn.ok). 선지가 표 안이라 번호 칸이 없으면 '정답' 줄로만.
-  return html.replace(new RegExp('<span class="cn" data-d="'+ans+'">'), '<span class="cn ok" data-d="'+ans+'">');
+  // OX 는 O·X 글자에 동그라미, 단답은 같은 크기의 답 칸 안에 정답 글(학생용과 쪽 구성이 같게)
+  const t=qtOf(it);
+  if(t==='short' && /class="gg"/.test(html)) return markGrid(html, it.answer);
+  if(t==='short') return html.replace('<span class="sat"></span>', '<span class="sat">'+esc(it.answer||'')+'</span>');
+  const d = t==='ox' ? (ans===1?'O':'X') : ans;
+  return html.replace(new RegExp('<span class="cn" data-d="'+d+'">'), '<span class="cn ok" data-d="'+d+'">');
 }
 function exHtml(it){
   const bad=(it.bad||[]).map(b=>`<div>${b}</div>`).join('');
-  return `<div class="exb"><b>정답 · 해설</b>정답 ${CHS[it.ans-1]} ${it.good||''}${bad}</div>`;
+  return `<div class="exb"><b>정답 · 해설</b>정답 ${ansHtml(it)} ${it.good||''}${bad}</div>`;
 }
 function tagsHtml(it){
   const used=USED[it.id];
@@ -854,7 +903,7 @@ function tagsHtml(it){
 }
 function itemCard(id, head){
   const it=BYID[id];
-  return `${head?'':`<div class="ith">${tagsHtml(it)}</div>`}<div class="gq">${markAns(it.html, it.ans)}</div>${exHtml(it)}`;
+  return `${head?'':`<div class="ith">${tagsHtml(it)}</div>`}<div class="gq">${markAns(it.html, it.ans, it)}</div>${exHtml(it)}`;
 }
 function addLabel(on, n){ return on ? '✓ 담음' : (n>1 ? `+ 세트 ${n}문항 담기` : '+ 담기'); }
 function drawAllBtn(gs){
@@ -917,10 +966,19 @@ function applyAutoTitle(){
     if(!el.value.trim() || el.value===last){ el.value=t; el.dataset.auto=t; }
   });
 }
+/* 떠 있는 [지금 만드는 문제지 n ↓] (2026-11-25 원장님 — 독서·문학과 같게) */
+var JUMP_SEEN=true;
+function jumpSync(){
+  var b=$('jumpSel'); if(!b) return;
+  b.hidden = JUMP_SEEN || $('makeView').hidden;
+  $('jumpN').textContent = selIds().length;
+}
+if(window.IntersectionObserver){ new IntersectionObserver(function(es){ es.forEach(function(e){ JUMP_SEEN = e.isIntersecting || e.boundingClientRect.top < 0; }); jumpSync(); }).observe(document.querySelector('.mkcard')); }
+$('jumpSel').onclick=function(){ document.querySelector('.mkcard').scrollIntoView({behavior:'smooth', block:'start'}); };
 function drawSel(){
   applyAutoTitle();
   const n=selIds().length;
-  $('selN').innerHTML=`<b>${n}</b>문항`; $('selN').classList.toggle('has', n>0);
+  $('selN').innerHTML=`<b>${n}</b>문항`; $('selN').classList.toggle('has', n>0); jumpSync();
   $('xHint').textContent = n ? `고른 ${n}문항으로 만듭니다` : '문항을 담으면 쓸 수 있어요'; $('xHint').classList.toggle('has', n>0);
   $('saveBtn').disabled = !n; drawPrint();
   if(!SEL.length){ $('sel').innerHTML='<div class="empty"><img src="assets/sk-cheer.png" alt="">왼쪽에서 [담기]를 누르세요.</div>'; return; }
@@ -1000,6 +1058,20 @@ $('paperDel').onclick=async()=>{
   }catch(e){ toast('지우지 못했습니다. ('+e.message+')'); }
   finally{ btn.textContent='삭제'; drawDel(); }
 };
+/* 문제지함 목록 줄마다 [삭제] (2026-11-25 원장님 — 독서와 같게) */
+async function paperDelById(id){
+  const h=PAPERS.find(p=>p.id===id); if(!h) return;
+  if(!confirm(`${h.teacher} 선생님의 「${h.title}」 문제지를 지울까요?\n지운 문제지는 되살릴 수 없습니다. 이 문제지에 담았던 문항은 '낸 적 있음'에서도 빠져요. 이미 낸 H WORK 과제는 그대로 남아요.`)) return;
+  try{
+    await sb('/shufit_papers?id=eq.'+id,{ method:'DELETE', headers:{ apikey:SB_KEY, Authorization:'Bearer '+SB_KEY, Prefer:'return=minimal' } });
+    PAPERS=PAPERS.filter(p=>p.id!==id); BA.papers.delete(id);
+    if(SAVED && SAVED.teacher===h.teacher && SAVED.title===h.title) SAVED=null;
+    const lp=loadPick(); if(lp && lp.kind==='paper' && lp.teacher===h.teacher && lp.title===h.title) $('loadSel').value='';
+    drawTeachers(); rebuildUsed(); drawLoad(); drawList(); drawPrint(); if(typeof baDraw==='function') baDraw();
+    toast(`「${h.title}」 문제지를 지웠어요`);
+    if(window.shuegukActivity) shuegukActivity('Shuefit 문법', '문제지 삭제', h.title, h.teacher+' · '+(h.ids||[]).length+'문항', false);
+  }catch(e){ toast('지우지 못했습니다. ('+e.message+')'); }
+}
 function teacherChanged(){ rebuildUsed(); drawLoad(); drawSel(); drawList(); if(typeof baDraw==='function') baDraw(); }
 $('hTeacher').addEventListener('change', teacherChanged);
 $('hTeacher').addEventListener('input', ()=>{ clearTimeout($('hTeacher')._t); $('hTeacher')._t=setTimeout(teacherChanged, 400); });
@@ -1075,7 +1147,9 @@ async function saveOne(teacher, code, ids, quiet){
     if(!nsub && !quiet && hwBank(same)!==ids.join(',') && !confirm('같은 제목의 과제를 이 문항으로 바꿀까요?')) return false;
   }
   const data={ teacher, code, count:ids.length, schools:SCHOOLS, items:{}, bank:{} };
-  ids.forEach((id,i)=>{ data.items[i+1]={ type:'choice5', ans:BYID[id].ans }; data.bank[i+1]=id; });
+  ids.forEach((id,i)=>{ const it=BYID[id], t=qtOf(it);
+    data.items[i+1] = hwItem(it);
+    data.bank[i+1]=id; });
   const res=await fetch(API_URL,{ method:'POST', body:JSON.stringify({ action:'saveHomework', data }) });
   const j=await res.json();
   if(!j.ok){ setMsg('bad','저장하지 못했습니다: '+(j.error||'')); return false; }
@@ -1198,16 +1272,16 @@ function docParts(teacher){
     }
     g.forEach(id=>{ n++; const it=BYID[id];
       let h=it.html.replace('<div class="qh">','<div class="qh"><span class="qn">'+String(n).padStart(2,'0')+'</span>');
-      if(teacher) h=markAns(h,it.ans);
+      if(teacher) h=markAns(h,it.ans,it);
       blocks.push(`<div class="blk gq"><div class="q">${h}<div class="psrc">${esc(it.src)}</div></div></div>`);
     });
   });
   /* 교사용 = 학생용과 같은 쪽 구성(2026-11-17 원장님 "페이지가 달라지면 채점할 때 오류") — 문항 쪽에는 정답 번호 동그라미만,
    * 빠른 정답과 문항별 정답·해설은 문항 뒤 새 쪽(.anshead + 블록)에 */
   const quick = '';
-  const keyHead = `<div class="anshead"><div class="at">정답과 해설</div><div class="quick"><div class="qt">빠른 정답</div>${ids.map((id,i)=>`<span><b>${i+1}</b>${CHS[BYID[id].ans-1]}</span>`).join('')}</div></div>`;
+  const keyHead = `<div class="anshead"><div class="at">정답과 해설</div><div class="quick"><div class="qt">빠른 정답</div>${ids.map((id,i)=>`<span><b>${i+1}</b>${ansHtml(BYID[id])}</span>`).join('')}</div></div>`;
   const keyBlocks = ids.map((id,i)=>{ const it=BYID[id];
-    return `<div class="kblk"><div class="kh"><b>${String(i+1).padStart(2,'0')}</b><span class="a">정답 ${CHS[it.ans-1]}</span><span class="ks">${esc(it.area)} · ${esc(it.lvl)}</span></div><div class="xbox">${it.good||''}${(it.bad||[]).map(b=>`<div>${b}</div>`).join('')}</div></div>`; });
+    return `<div class="kblk"><div class="kh"><b>${String(i+1).padStart(2,'0')}</b><span class="a">정답 ${ansHtml(it)}</span><span class="ks">${esc(it.area)} · ${esc(it.lvl)}</span></div><div class="xbox">${it.good||''}${(it.bad||[]).map(b=>`<div>${b}</div>`).join('')}</div></div>`; });
   const pm=pmVal();
   const head = `<div class="ph1"><div><div class="logo">Shueguk</div><div class="tt">${esc(title)}${teacher?' · 교사용':''}</div></div>
     <div class="nm">${pm.dot?esc(pm.dot)+' · ':''}${ids.length}문항 · 학교<span>${pm.school?`<b>${esc(pm.school)}</b>`:''}</span> 이름<span></span></div></div>`;
@@ -1225,7 +1299,7 @@ function waitFonts(){ try{ if(!document.fonts) return Promise.resolve(); return 
 waitFonts();
 function waitImgs(el){ const imgs=[...el.querySelectorAll('img')].filter(i=>!i.complete); return Promise.all(imgs.map(i=>new Promise(r=>{ i.onload=i.onerror=r; }))); }
 function setPage(css){ $('pageStyle').textContent=css; }
-const PAGE_A4='@page{size:A4;margin:14mm 13mm 14mm 13mm}', PAGE_BK='@page{size:A4;margin:0}',
+const PAGE_A4="@page{size:A4;margin:14mm 13mm 14mm 13mm;@bottom-left{content:'이수경국어 · Shuefit 문법';font-family:'Gowun Dodum',sans-serif;font-size:8pt;color:#3d675d}@bottom-right{content:'Shueguk  ' counter(page);font-family:'Sacramento','Gowun Dodum',cursive;font-size:12pt;color:#5f9488}}", PAGE_BK='@page{size:A4;margin:0}',
   PAGE_EX='@page{size:A4;margin:14mm 13mm 16mm 13mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:9pt;color:#000}'
     +'@bottom-left{content:"Shueguk  다르게 하기의 힘";font-size:7.5pt;color:#777}}';
 /* 'PDF로 저장' 파일 이름 = 시험지 제목 — 인쇄 창은 document.title 을 파일 이름으로 쓴다. 파일 이름에 못 쓰는 글자(: / \ 등)는 뺀다 */
@@ -1289,11 +1363,12 @@ async function bookletDoc(teacher){
   await bookletRun(d, teacher, coverInfo(d, teacher), pmVal());
 }
 /* 쪽 흘려 넣기 — 한 문제지 책자와 문제지 묶음 책자(mpBooklet)가 함께 쓴다. '.bksec'(문제지 소제목)를 만나면 새 쪽(첫 소제목 제외) */
-async function bookletRun(d, teacher, c, pm){
+async function bookletRun(d, teacher, c, pm, opt){
+  const C=!!(opt&&opt.collect);   // wkly shueguk 이 부를 때 — 표지·뒤표지·4의 배수·인쇄 없이 쪽 HTML 만 돌려준다
   const M=$('bkm');
   M.className='bk '+(teacher?'teacher':'student'); M.innerHTML='';
   try{ if(document.fonts){ await Promise.all([document.fonts.load('30pt Sacramento','Shueguk'), document.fonts.load('10pt "Gowun Dodum"','가')]); await document.fonts.ready; } }catch(e){}
-  const pages=[coverPage(c, teacher, pm)]; M.appendChild(pages[0]);
+  const pages=C?[]:[coverPage(c, teacher, pm)]; if(!C) M.appendChild(pages[0]);
   const content=[];
   const newPage=()=>{ const p=document.createElement('div'); p.className='bpage'; p.innerHTML='<div class="bbody"></div><div class="bno"></div>'; M.appendChild(p); pages.push(p); content.push(p); return p.firstChild; };
   const over=b=>b.scrollWidth > b.clientWidth + 2;
@@ -1314,11 +1389,12 @@ async function bookletRun(d, teacher, c, pm){
     body=newPage(); body.insertAdjacentHTML('beforeend', d.keyHead);
     await flow(d.keyBlocks, body.children.length, content.length);
   }
+  if(C){ const out=pages.map(p=>p.outerHTML); M.innerHTML=''; return out; }
   // 앞표지 + 본문 + 빈 쪽 + 뒤표지 = 4의 배수
   while((pages.length+1)%4) newPage();
   const back=backPage(c); M.appendChild(back); pages.push(back);
   const N=pages.length;
-  pages.forEach((p,i)=>{ if(p.lastChild && p.lastChild.className==='bno') p.lastChild.textContent = p.firstChild.children.length ? '- '+(i+1)+' -' : ''; });
+  pages.forEach((p,i)=>{ if(p.lastChild && p.lastChild.className==='bno') p.lastChild.innerHTML = p.firstChild.children.length ? '<span>이수경국어 · Shuefit 문법</span><span class="fl">Shueguk<b>'+(i+1)+'</b></span>' : ''; });   // 바닥글(2026-11-25 Shuefit 인쇄 조판 지침 8)
   // A4 한 장에 한 쪽, 1쪽부터 차례대로 — A4 양면으로 그대로 찍거나 복합기 '소책자 인쇄'로 중철
   const html=pages.map(p=>`<div class="sheet">${p.outerHTML}</div>`).join('');
   M.innerHTML='';
@@ -1363,7 +1439,7 @@ function exBlocks(teacher){
       out.push(ps);
     }
     g.forEach(id=>{ n++; const it=BYID[id];
-      let h=it.html.replace('<div class="qh">','<div class="qh"><span class="qn">'+n+'.</span>'); if(teacher) h=markAns(h,it.ans);
+      let h=it.html.replace('<div class="qh">','<div class="qh"><span class="qn">'+n+'.</span>'); if(teacher) h=markAns(h,it.ans,it);
       out.push(mk(`<div class="xb q gq" data-split="none">${h}</div>`)); });
   });
   out.forEach((el,i)=>{ if(el.classList.contains('passage')){ const nx=out[i+1]; if(!nx || !nx.classList.contains('passage')) el.classList.add('pend'); } });
@@ -1444,7 +1520,7 @@ function exLayout(host, M, teacher){
   const no=pages.length+1;
   const om=mk(`<section class="page omrpage ${no%2?'odd':'even'}"><div class="runhead"><div class="area">국어 영역</div><div class="pno">${no}</div></div>
     <div class="omrbox"><h3>답안 기록표</h3><div class="sub">학교<span>${esc(M.school)}</span>학년·반<span></span>이름<span></span></div>
-    <div class="omr">${selIds().map((id,i)=>`<div><b>${i+1}</b>${[...CHS].map(c=>`<i>${c}</i>`).join('')}</div>`).join('')}</div></div>
+    <div class="omr">${selIds().map((id,i)=>{ const t=qtOf(BYID[id]); return `<div><b>${i+1}</b>${t==='ox'?'<i>O</i><i>X</i>':t==='short'?'<u class="oms"></u>':[...CHS].map(c=>`<i>${c}</i>`).join('')}</div>`; }).join('')}</div></div>
     <div class="foot"><div class="frac"><span class="a">${no}</span><span class="b">__T__</span></div></div><div class="brandf"><b>Shueguk</b>다르게 하기의 힘</div></section>`);
   host.appendChild(om); pages.push(om);
   // 교사용 시험지(2026-11-17 원장님) — 문항 쪽·답안 기록표는 학생용과 똑같고(정답 번호만 검은 동그라미), 그 뒤 새 쪽에 정답과 해설
@@ -1452,9 +1528,9 @@ function exLayout(host, M, teacher){
     newPage();
     const ids=selIds();
     place(mk(`<div class="xb instr" data-keepnext="1">정답과 해설</div>`));
-    place(mk(`<div class="xb kquick" data-split="none">${ids.map((id,i)=>`<span><b>${i+1}</b>${CHS[BYID[id].ans-1]||''}</span>`).join('')}</div>`));
+    place(mk(`<div class="xb kquick" data-split="none">${ids.map((id,i)=>`<span><b>${i+1}</b>${ansHtml(BYID[id])}</span>`).join('')}</div>`));
     ids.forEach((id,i)=>{ const it=BYID[id];
-      place(mk(`<div class="xb kq" data-split="none"><div class="kh"><b>${i+1}.</b> 정답 ${CHS[it.ans-1]||''}<span>${esc(it.area)} · ${esc(it.lvl)}</span></div><div class="kx">${it.good||''}${(it.bad||[]).map(b=>`<div>${b}</div>`).join('')}</div></div>`)); });
+      place(mk(`<div class="xb kq" data-split="none"><div class="kh"><b>${i+1}.</b> 정답 ${ansHtml(it)}<span>${esc(it.area)} · ${esc(it.lvl)}</span></div><div class="kx">${it.good||''}${(it.bad||[]).map(b=>`<div>${b}</div>`).join('')}</div></div>`)); });
   }
   host.querySelectorAll('.frac .b').forEach(b=>b.textContent=pages.length);
   return pages.length;
@@ -1469,7 +1545,7 @@ async function examDoc(key, teacher){
     host.innerHTML=`<section class="page"><div class="coverB"><table><colgroup><col style="width:69%"><col style="width:31%"></colgroup>
       <tr><td class="g ttl">${esc(M.year)}학년도 ( ${M.sem?esc(M.sem):'&emsp;'} )학기 ( ${M.type?esc(M.type):'&emsp;'} )고사 · 정답표</td><td class="school">${esc(M.school)}</td></tr>
       <tr><td>${esc(M.subject)} · ${esc(title)}</td><td class="tot">총 ( ${n} )문항</td></tr></table></div>
-      <div class="keybox" style="top:32mm"><div class="kgrid">${selIds().map((id,i)=>{ const it=BYID[id]; return `<div><b>${i+1}</b>${CHS[it.ans-1]||''}<em>${esc(it.area)}</em></div>`; }).join('')}</div></div>
+      <div class="keybox" style="top:32mm"><div class="kgrid">${selIds().map((id,i)=>{ const it=BYID[id]; return `<div><b>${i+1}</b>${ansHtml(it)}<em>${esc(it.area)}</em></div>`; }).join('')}</div></div>
       <div class="brandf"><b>Shueguk</b>다르게 하기의 힘</div></section>`;
   }else{
     exLayout(host, M, teacher);
@@ -1554,7 +1630,7 @@ function baDraw(){
   }).filter(r=>SH_F!=='new' || !r.done);
   $('baPapers').innerHTML=rows.length?rows.map(({p,ids,parts,done})=>{
     const ord=[...BA.papers].indexOf(p.id), pd=String(p.print_date||'').match(/^\d{4}-(\d{2})-(\d{2})/);
-    return `<label class="ba-p${ord>=0?' on':''}"><input type="checkbox" data-bap="${p.id}"${BA.papers.has(p.id)?' checked':''}><span>${ord>=0?`<i class="ord">${ord+1}</i>`:''}${esc(p.title)}${done?'<span class="dn">H WORK 출제함</span>':''}<small>${ids.length}문항${pd?' · '+Number(pd[1])+'/'+Number(pd[2]):''}${p.school?' · '+esc(p.school):''}${parts.length>1?' · 단원 '+parts.length+'개 과제로':''}</small></span></label>`;
+    return `<label class="ba-p${ord>=0?' on':''}"><input type="checkbox" data-bap="${p.id}"${BA.papers.has(p.id)?' checked':''}><span>${ord>=0?`<i class="ord">${ord+1}</i>`:''}${esc(p.title)}${done?'<span class="dn">H WORK 출제함</span>':''}<small>${ids.length}문항${pd?' · '+Number(pd[1])+'/'+Number(pd[2]):''}${p.school?' · '+esc(p.school):''}${parts.length>1?' · 단원 '+parts.length+'개 과제로':''}</small></span><button type="button" class="ba-del" data-badel="${p.id}" title="이 문제지 삭제">삭제</button></label>`;
   }).join(''):`<span class="info">${mine.length?'아직 안 낸 문제지가 없어요.':'저장한 문제지가 없어요. [문제지 만들기]에서 문항을 고르고 [문제지 저장]을 눌러 주세요.'}</span>`;
   if(BA.ttc){
     const groups=new Map(); BA.ttc.forEach(c=>{ const k=baKeyOf(c.name); if(!k) return; if(!groups.has(k.key)) groups.set(k.key,[]); groups.get(k.key).push(c); });
@@ -1590,6 +1666,7 @@ $('baBox').addEventListener('change', e=>{
     baDraw(); }
 });
 $('baBox').addEventListener('click', e=>{
+  const dl=e.target.closest('[data-badel]'); if(dl){ e.preventDefault(); paperDelById(Number(dl.dataset.badel)); return; }
   const x=e.target.closest('[data-bacx]'); if(x){ BA.cls=BA.cls.filter(i=>i!==x.dataset.bacx); baDraw(); return; }
   const s=e.target.closest('[data-bas]'); if(s){ const k=s.dataset.bas; if(BA.off.has(k)) BA.off.delete(k); else BA.off.add(k); baDraw(); }
 });
@@ -1655,7 +1732,7 @@ async function mpBooklet(teacher){
       const ids=p.ids.filter(id=>BYID[id]); SEL=baGroups(ids);
       const d=docParts(teacher);
       blocks.push(`<div class="bksec${i?'':' first'}"><b>${esc(p.title)}</b><span>${ids.length}문항</span></div>`, ...d.blocks);
-      keyBlocks.push(`<div class="ksec"><b>${esc(p.title)}</b>${ids.map((id,k)=>`${k+1} ${CHS[BYID[id].ans-1]||''}`).join(' · ')}</div>`, ...d.keyBlocks);
+      keyBlocks.push(`<div class="ksec"><b>${esc(p.title)}</b>${ids.map((id,k)=>`${k+1} ${ansHtml(BYID[id])}`).join(' · ')}</div>`, ...d.keyBlocks);
       all.push(...ids);
     });
   } finally { SEL=keep; }
@@ -1686,6 +1763,7 @@ function setMode(m){
   try{ sessionStorage.setItem('sf_mode_'+SFA.page, SF_MODE); }catch(e){}
   if(SF_MODE==='shelf'){ shAutoPick(); if(typeof baLoad==='function') baLoad(); baDraw(); }
   drawSteps(); shDraw();
+  if(typeof jumpSync==='function') jumpSync();
 }
 function sfSavedPaper(){ if(!SAVED || !canPrint()) return null; return PAPERS.filter(function(p){ return p.teacher===SAVED.teacher && p.title===SAVED.title; })[0] || null; }
 function shAutoPick(){ var p=sfSavedPaper(); if(p && !SFA.ids().length) SFA.setIds([p.id]); }
@@ -1786,7 +1864,34 @@ setMode((function(){ try{ return location.hash==='#shelf' ? 'shelf' : (sessionSt
 boot();
 </script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="https://coke4497-sys.github.io/shueguk-h-work/oh.js"></script>
+<script>
+/* ══ wkly shueguk 이 부르는 입구 (2026-11-29) — shufit_reading.html 의 SFEMBED 와 같은 모양 ══ */
+window.SFEMBED={
+  kind:'g', subject:'문법', sfn:'Shuefit 문법',
+  async pages(paper, opt){ opt=opt||{};
+    if(!(await SF_READY)) throw new Error('Shuefit 문법 문항을 불러오지 못했습니다');
+    const ids=(paper.ids||[]).map(Number).filter(id=>BYID[id]), keep=SEL;
+    if(!ids.length) return { pages:[], cls:'bk student', n:0, miss:(paper.ids||[]).length };
+    SEL=baGroups(ids);
+    try{
+      const d=docParts(!!opt.teacher); d.head=opt.head||'';
+      if(opt.keyTitle) d.keyHead=d.keyHead.replace('정답과 해설', esc(opt.keyTitle));
+      const pages=await bookletRun(d, !!opt.teacher, null, pmVal(), { collect:true });
+      return { pages, cls:'bk '+(opt.teacher?'teacher':'student'), n:ids.length, miss:(paper.ids||[]).length-ids.length };
+    } finally { SEL=keep; }
+  },
+  async hwRows(paper){
+    if(!(await SF_READY)) throw new Error('Shuefit 문법 문항을 불러오지 못했습니다');
+    return (paper.ids||[]).map(Number).filter(id=>BYID[id]).map(id=>{ const it=BYID[id], t=qtOf(it);
+      const item = hwItem(it), g=!!item.grid;
+      return { ref:'gb'+id, gid:id, html:'<div class="gq">'+it.html+'</div>', pid:it.pid?'gb:'+it.pid:'', pas:it.pid?'<div class="gq">'+(PAS[it.pid]||'')+'</div>':'',
+        item, type:t==='ox'?'OX':g?'칸 채우기':t==='short'?'단답':'5지', ans:ansText(it), essay:t==='short'&&!g?ansText(it):'', src:it.src||'',
+        expl:(it.good||'')+(it.bad||[]).map(b=>'<div>'+b+'</div>').join('') };
+    });
+  }
+};
+</script>
+<script src="https://coke4497-sys.github.io/shueguk-h-work/oh.js?v=20261204b"></script>
 <script src="assets/shufit-upload.js"></script>
 <script>try{ ShufitUpload.mount('문법'); }catch(e){}</script>
 </body>

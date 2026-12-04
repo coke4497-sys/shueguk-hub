@@ -1634,9 +1634,9 @@ async function showTask(pg, sel){
     ok(r.schools.includes('서정중') && r.schools.includes('화정고'), '학교 자동완성은 재원 명단의 학교');
     r = await page.evaluate(() => ({ g: [...document.querySelectorAll('#wtGrade option')].map(o => o.value + '=' + o.textContent).join('|'), hint: document.getElementById('wtYearHint').textContent }));
     const nowYr = nextYr - 1;
-    ok(r.g === '=미정|초5=초5 · 지금 초4|초6=초6 · 지금 초5|중1=중1 · 지금 초6|중2=중2 · 지금 중1|중3=중3 · 지금 중2|고1=고1 · 지금 중3|고2=고2 · 지금 고1|고3=고3 · 지금 고2' && r.hint === nextYr + ' 학년도 기준 — 예) ' + nextYr + ' 고2 = 지금 고1', '학년 선택지 = 연도 기준 + 지금 학년(2027 고2 = 지금 고1 · 고3 = 지금 고2) + 안내 줄 ' + r.g);
+    ok(r.g === '=미정|초4=초4 · 지금 초3|초5=초5 · 지금 초4|초6=초6 · 지금 초5|중1=중1 · 지금 초6|중2=중2 · 지금 중1|중3=중3 · 지금 중2|고1=고1 · 지금 중3|고2=고2 · 지금 고1|고3=고3 · 지금 고2' && r.hint === nextYr + ' 학년도 기준 — 예) ' + nextYr + ' 고2 = 지금 고1', '학년 선택지 = 연도 기준 + 지금 학년(2027 고2 = 지금 고1 · 고3 = 지금 고2) + 안내 줄 ' + r.g);
     await page.fill('#wtYear', String(nowYr));
-    r = await page.evaluate(() => ({ g: [...document.querySelectorAll('#wtGrade option')].map(o => o.textContent).slice(6).join('|'), hint: document.getElementById('wtYearHint').textContent }));
+    r = await page.evaluate(() => ({ g: [...document.querySelectorAll('#wtGrade option')].map(o => o.textContent).slice(7).join('|'), hint: document.getElementById('wtYearHint').textContent }));
     ok(r.g === '고1|고2|고3' && r.hint === nowYr + ' 학년도 기준 — 지금 학년 그대로', '연도를 지금 학년도로 바꾸면 표기 없이 고1|고2|고3 ' + r.hint);
     await page.click('#wtKind button[data-kind="재원"]');
     ok(await page.$eval('#wtYear', e => e.value) === String(nowYr), '재원 종류 = 지금 학년도');
@@ -1720,6 +1720,7 @@ async function showTask(pg, sel){
     ({ ctx, page } = await open({ width: 1280, height: 900 }));
     await page.waitForSelector('#msgs .m');
     ok(await page.evaluate(() => { const n = document.getElementById('noteBtn'), w = document.getElementById('waitBtn'); const rn = n.getBoundingClientRect(), rw = w.getBoundingClientRect(); return rn.width > 0 && Math.abs(rn.top - rw.top) < 4 && rn.right <= rw.left; }), '[쪽지 보내기] 버튼이 [대기생 등록] 왼쪽 같은 줄');
+    ok(await page.evaluate(() => { const a = document.getElementById('suusBtn'), n = document.getElementById('noteBtn'); const ra = a.getBoundingClientRect(), rn = n.getBoundingClientRect(); return ra.width > 0 && Math.abs(ra.top - rn.top) < 4 && ra.right <= rn.left && /superstar\.html#link$/.test(a.href) && a.target === '_blank'; }), '[슈스 검색] 링크가 [DM 보내기] 왼쪽 같은 줄 · 슈스 링크 탭 새 탭');
     await page.click('#noteBtn');
     await page.waitForFunction(() => !document.getElementById('ntback').hidden);
     let r = await page.evaluate(() => ({ groups: [...document.querySelectorAll('#ntchips .ntg')].map(e => e.textContent), chips: [...document.querySelectorAll('#ntchips button')].map(b => b.textContent), cnt: document.getElementById('ntcnt').textContent, dis: document.getElementById('ntSend').disabled }));

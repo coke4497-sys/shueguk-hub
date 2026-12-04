@@ -64,7 +64,8 @@ const GP2 = { blocks: [{ p: '별을 노래하는<br>마음으로' }], works: [{ 
  { level: '교과서', code: '30', sec_name: '내신 기출', kind: 'choice', data: Object.assign(ch('기출 1번?', '③'), { passage: GP1 }) },
  { level: '교과서', code: '30', sec_name: '내신 기출', kind: 'choice', data: Object.assign(ch('기출 2번?', '②'), { passage: GP1 }), ord: 2 },
  { level: '교과서', code: '30', sec_name: '내신 기출', kind: 'choice', data: Object.assign(ch('기출 3번?', '①'), { passage: GP2 }), ord: 3 },
- { level: '교과서', code: '31', sec_name: '시어 의미', kind: 'choice', data: ch('시어의 의미는?', '①') }]
+ { level: '교과서', code: '31', sec_name: '시어 의미', kind: 'choice', data: ch('시어의 의미는?', '①') },
+ { level: '교과서', code: '17', sec_name: '주관식', kind: 'essay', data: { stem: '시어의 뜻을 쓰시오.', ans: '별', expl: '' } }]
   .forEach((x, i) => I.push(Object.assign({ passage_id: '2409고3-가상문학', v: 1, ord: 1, plain: '', id: 2000 + i }, x)));
 // 검수 중인 작품(086) — 원장님(admin)에게만 보인다
 P.push({ id: '문학-검수중', subject: '문학', review: '검수 중', uploaded_by: '김선생', title: '검수 중 시', src: '26EBS', srcname: '2026 수능특강 문학 1', kind: 'EBS', area: '현대시', grade: '', ord: 0, plain: '',
@@ -180,14 +181,14 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await pg.evaluate(() => selDoc('study', true));
   const st = await pg.textContent('#print');
   t('학습지 교사용 — 지문·핵심정리·빈칸 답이 그 지문 뒤에', st.includes('시장에는') && st.includes('쉽게 요약') && /가격/.test(await pg.$$eval('#print .notes .blank', a => a.map(x => x.textContent).join()))
-    && (await pg.$$eval('#print .sech', a => a.map(x => x.textContent))).join() === '핵심정리,핵심 요약 빈칸', st.slice(0, 160));
+    && ['핵심정리','핵심 요약 빈칸'].every(n => st.includes(n)) && (await pg.$$eval('#print .bksec b', a => a.map(x => x.textContent)))[0] === '지문', st.slice(0, 160));
   await pg.evaluate(() => { document.body.classList.remove('printing'); SEL = []; selChanged(); });
   await pg.click('[data-bundle="exam"]');
   t('시험지 묶음 담기 — 원 기출 2 + 고난도 1 + 보기형 1', (await pg.textContent('#selN')) === '4문항');
   await pg.click('[data-bundle="exam"]');
   t('같은 묶음을 또 누르면 겹쳐 담지 않음', (await pg.textContent('#selN')) === '4문항');
   await pg.evaluate(() => selDoc('study', false));
-  t('학생용 — 답안 기록표·정답 표시 없음', (await pg.$$('#print .ansrow td')).length === 8 && (await pg.$$('#print .opts li.ok')).length === 0 && (await pg.textContent('#print .ins')).includes('[1~4]'));
+  t('학생용 — 모두 인쇄와 같은 짜임(구간 제목·구간마다 01부터)·정답 표시 없음', (await pg.$$('#print .opts li.ok')).length === 0 && (await pg.$$eval('#print .bksec b', a => a.map(x => x.textContent))).join() === '지문,원 기출,고난도 수능형,보기형' && (await pg.$$eval('#print .q .stem .no', a => a.map(x => x.textContent))).join() === '01,02,01,01', await pg.$$eval('#print .bksec b', a => a.map(x => x.textContent)));
   await pg.evaluate(() => { document.body.classList.remove('printing'); SEL = []; selChanged(); });
 
   // ── 고른 문항 — 여러 지문을 담아 인쇄·책자·H WORK 출제 (2026-11-19) ──
@@ -251,11 +252,11 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await pg.waitForFunction(() => document.querySelectorAll('#print .sheet').length > 0, null, { timeout: 8000 });
   const sheets = (await pg.$$('#print .sheet')).length;
   t('책자 쪽 수 4의 배수·표지·뒤표지', sheets % 4 === 0 && !!(await pg.$('#print .cover')) && !!(await pg.$('#print .bkback')), sheets);
-  t('책자 10문항 모두·쪽 번호', (await pg.$$('#print .sheet .q')).length === 10 && /- 2 -/.test(await pg.textContent('#print')));
+  t('책자 10문항 모두·쪽 번호', (await pg.$$('#print .sheet .q, #print .sheet .oxl')).length === 10 && /Shueguk2/.test(await pg.textContent('#print .bno')) && (await pg.textContent('#print .bno')).includes('이수경국어 · Shuefit 독서'));
   t('책자 여백 0', (await pg.textContent('#pageStyle')).includes('margin:0'));
   if (process.env.SHOT) await pg.pdf({ path: process.env.SHOT + '/reading-booklet.pdf', preferCSSPageSize: true });
   await unprint();
-  t('인쇄 뒤 A4 쪽 번호로 되돌림', (await pg.textContent('#pageStyle')).includes('counter(pages)'));
+  t('인쇄 뒤 A4 쪽 번호로 되돌림', (await pg.textContent('#pageStyle')).includes('@bottom-right'));
   // 순서를 바꾸면 다시 저장해야 인쇄
   await pg.click('#sel .si:nth-of-type(2) [data-mv="-1"]').catch(() => {});
   await pg.evaluate(() => { const S = window.__SEL(); });
@@ -298,7 +299,7 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   const items = [].concat(...posts);
   const codes = gas.map(g => JSON.parse(g).data.code);
   t('언제나 구간마다 따로 과제 — 7개', gas.length === 7 && posts.length === 7, codes);
-  t('구간 이름 — 지문 · 번호 유형 (수)', codes[1] === 'Shuefit 독서: 가상 시장 이야기 · 02 OX (2)' && codes[5] === 'Shuefit 독서: 가상 시장 이야기 · 01 독립 밑줄 수능형 (1)' && codes[6] === 'Shuefit 독서: 가상 진화 이야기 · 01 원 기출 (1)', codes);
+  t('구간 이름 — 지문 · 번호 유형 (수)', codes[1] === 'Shuefit 독서: 가상 시장 이야기 · 02 OX (2)' && codes[5] === 'Shuefit 독서: 가상 시장 이야기 · 06 독립 밑줄 수능형 (1)' && codes[6] === 'Shuefit 독서: 가상 진화 이야기 · 01 원 기출 (1)', codes);
   t('같은 이름의 다른 과제가 있으면 뒤에 02', codes[0] === 'Shuefit 독서: 가상 시장 이야기 · 01 원 기출 (2) 02', codes[0]);
   t('src 문항 9줄·구간마다 번호 1부터', items.length === 9 && posts.every(r => r.map(x => x.no).join() === r.map((x, i) => i + 1).join()));
   t('src 종류', items.map(x => x.type).join() === '5지,5지,OX,OX,단답,서술,5지,5지,5지', items.map(x => x.type).join());
@@ -344,7 +345,7 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await pg.evaluate(() => { document.body.classList.remove('printing'); SEL = []; selChanged(); });
   await pg.click('[data-bundle="study"]');
   await pg.evaluate(() => selDoc('study', true));
-  t('교과서 학습자료 묶음 — 문단별 정리·문단 정리 빈칸 답', / · 학습 자료 2$/.test(await pg.textContent('#selN')) && /문화/.test(await pg.textContent('#print')) && (await pg.$$eval('#print .sech', a => a.map(x => x.textContent))).join() === '문단별 정리,문단 정리 빈칸');
+  t('교과서 학습자료 묶음 — 문단별 정리·문단 정리 빈칸 답', / · 학습 자료 2$/.test(await pg.textContent('#selN')) && /문화/.test(await pg.textContent('#print')) && /문단별 정리[\s\S]*문단 정리 빈칸/.test((await pg.$$eval('#print .bksec b', a => a.map(x => x.textContent))).join()));
   await pg.evaluate(() => { document.body.classList.remove('printing'); SEL = []; selChanged(); });
   // 학습 자료만 담은 문제지 저장 — ids 는 문항만(빈 배열), seq 에 'm:지문:종류'
   await pg.click('#tchips [data-t="keys"]'); await pg.click('#list [data-mat="keys"]');
@@ -391,9 +392,29 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await pg.waitForFunction(() => /구간 \d+개로 나눠 출제했습니다/.test(document.querySelector('#saveMsg').textContent), null, { timeout: 8000 });
   pg.off('dialog', onDlg);
   t('모두 출제 — 다른 지문 비울지·구간으로 나눠 출제할지 묻기', dlg.length === 2 && /다른 지문 문항 \d+개/.test(dlg[0]) && /문항 7개를 구간 \d+개로 나눠/.test(dlg[1]), JSON.stringify(dlg));
+  await pg.waitForFunction(() => /H WORK 과제로 출제했습니다/.test(document.querySelector('#baMsg').textContent), null, { timeout: 8000 });
+  const unitSaved = gas.filter(Boolean).map(g => JSON.parse(g)).filter(g => g.action === 'saveHomework'); const ugasN = () => unitSaved.length;
+  t('모두 출제 — 진도반 칸이 열려 완료 안내·진도반 고르기가 보임(학생 고르기 칸은 숨음)', await pg.isVisible('#baCls') && await pg.isVisible('#baMsg') && !(await pg.isVisible('#hwAssignBtn')) && await pg.$eval('#hwWho [data-w="cls"]', e => e.classList.contains('on')));
+  t('모두 출제 — 문제지 없이도 지금 고른 문항을 진도반에 배정한다는 안내', await pg.isVisible('#baCur') && /문항 7개/.test(await pg.textContent('#baCur')), await pg.textContent('#baCur'));
+  await pg.waitForFunction(() => /H WORK 과제로 출제했습니다/.test(document.querySelector('#unitHwNote').textContent), null, { timeout: 8000 });
+  t('모두 출제 — 지문 머리에도 완료·배정 안내', /진도반/.test(await pg.textContent('#unitHwNote')));
+  {
+    await pg.waitForFunction(() => document.querySelectorAll('#baCls option').length > 1, null, { timeout: 8000 });
+    const v = await pg.$eval('#baCls', s => [...s.options].map(o => o.value).filter(x => /^c:/.test(x))[0]);
+    await pg.selectOption('#baCls', v);
+    t('모두 출제 — 진도반을 고르면 배정 단추가 열림', !(await pg.isDisabled('#baGo')) && /구간 과제를 \d+명에게 배정하기/.test(await pg.textContent('#baGo')), await pg.textContent('#baGo'));
+    gas.length = 0; const ok = d => d.accept(); pg.on('dialog', ok);
+    await pg.click('#baGo');
+    await pg.waitForFunction(() => /끝났습니다|하지 못했습니다/.test(document.querySelector('#baMsg').textContent), null, { timeout: 8000 });
+    pg.off('dialog', ok);
+    const g = gas.filter(Boolean).map(x => JSON.parse(x));
+    t('모두 출제 → 진도반 배정 — 다시 출제하지 않고 구간 과제 모두 배정', !g.some(x => x.action === 'saveHomework') && g.filter(x => x.action === 'addAssignment').length === ugasN(), await pg.textContent('#baMsg'));
+    await pg.click('#baClsOn [data-bacx]');
+  }
+  await pg.click('#hwWho [data-w="pick"]');
   t('모두 출제 — 고른 문항 7·H WORK 탭', (await pg.textContent('#selN')) === '7문항' && !(await pg.$eval('#xp-hw', e => e.hidden)));
   const uposts = writes.filter(w => w.m === 'POST' && /hwork_src_items$/.test(w.u.split('?')[0])).map(w => JSON.parse(w.b));
-  const ugas = gas.filter(Boolean).map(g => JSON.parse(g)).filter(g => g.action === 'saveHomework');
+  const ugas = unitSaved;
   t('모두 출제 — 구간마다 따로 과제', ugas.length > 1 && ugas.length === uposts.length && uposts.reduce((a, r) => a + r.length, 0) === 7
     && ugas.every((g, i) => /^Shuefit 독서: 가상 교과서 글 · \d\d .+ \(\d+\)$/.test(g.data.code) && g.data.count === uposts[i].length && uposts[i].every((r, k) => r.code === g.data.code && r.no === k + 1)),
     JSON.stringify(ugas.map(g => g.data.code)));
@@ -433,11 +454,11 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await pg.click('#mpBkS');
   await pg.waitForFunction(() => document.querySelectorAll('#print .sheet').length > 0, null, { timeout: 8000 });
   const rmp = await pg.evaluate(() => { const secs = [...document.querySelectorAll('#print .bksec')];
-    return { n: document.querySelectorAll('#print .sheet').length, secs: secs.map(e => e.textContent), top: secs.slice(1).every(e => e.parentElement.classList.contains('bbody') && e.parentElement.firstElementChild === e),
-      ins: [...document.querySelectorAll('#print .bbody .ins')].map(e => e.textContent), cover: document.querySelector('#print .cover .cv-sub').textContent, title: document.title }; });
-  t('묶음 책자 — 고른 차례대로 소제목·문항 수', rmp.n % 4 === 0 && rmp.secs.join('|') === '진화 원 기출' + idB.length + '문항|시장 원 기출' + idA.length + '문항', rmp.secs);
+    return { n: document.querySelectorAll('#print .sheet').length, secs: secs.map(e => e.textContent), top: secs.filter(e => e.querySelector('b').textContent.includes(' 원 기출')).slice(1).every(e => e.parentElement.classList.contains('bbody') && e.parentElement.firstElementChild === e),
+      ins: [...document.querySelectorAll('#print .bbody .q .stem .no')].map(e => e.textContent).filter(x => x === '01'), cover: document.querySelector('#print .cover .cv-sub').textContent, title: document.title }; });
+  t('묶음 책자 — 고른 차례대로 소제목·문항 수', rmp.n % 4 === 0 && rmp.secs.join('|') === '진화 원 기출' + idB.length + '문항|지문|원 기출' + idB.length + '문항|시장 원 기출' + idA.length + '문항|지문|원 기출' + idA.length + '문항', rmp.secs);
   t('묶음 책자 — 둘째 문제지부터 새 쪽 맨 위', rmp.top);
-  t('묶음 책자 — 번호는 문제지마다 1번부터', rmp.ins.length === 2 && rmp.ins.every(x => /^\[1/.test(x)), rmp.ins);
+  t('묶음 책자 — 번호는 문제지마다 01부터', rmp.ins.length === 2, rmp.ins);
   t('묶음 책자 — 표지·파일 이름', /문제지 2개/.test(rmp.cover) && /문제지 2개 묶음/.test(rmp.title), [rmp.cover, rmp.title]);
   await pg.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await pg.click('#mpBkT');
@@ -478,6 +499,11 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await pg.click('#shF [data-shf=new]');
   t('아직 안 낸 것 — 출제한 문제지는 빠짐', (await pg.$$('[data-bap="71"]')).length === 0);
   await pg.click('#shF [data-shf=all]');
+  // 문제지함 목록 줄마다 [삭제] (2026-11-25)
+  t('문제지함 목록 줄에 [삭제]', await pg.isVisible('[data-badel="72"]'));
+  pg.once('dialog', d => d.accept());
+  await pg.click('[data-badel="72"]'); await pg.waitForTimeout(200);
+  t('줄 [삭제] — id 로 지우고 목록에서 빠짐', writes.some(w => w.m === 'DELETE' && /shufit_reading_papers\?id=eq\.72$/.test(w.u)) && (await pg.$$('[data-bap="72"]')).length === 0);
   if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/reading-shelf.png', fullPage: true });
   await pg.evaluate(() => setMode('make'));
   if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/reading-make.png' });
@@ -514,14 +540,45 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await lp.click('#res .rc'); await lp.waitForSelector('#list .notes');
   t('문학 — 기본 탭 작품 정리 · 작품 꼬리표', /작품 정리/.test(await lp.textContent('#lt')) && /가상 시 하나 · 시인 갑/.test(await lp.textContent('#pmeta')));
   const lchips = await lp.$$eval('#tchips .chip', a => a.map(x => x.textContent.replace(/\d+$/, '')));
-  t('문학 — 유형 알약(작품 정리·참고자료 보기형·내신 기출, 자료의 새 유형도)', lchips.includes('작품 정리') && lchips.includes('참고자료 보기형') && lchips.includes('내신 기출') && lchips.includes('시어 의미'), lchips.join());
-  t('문학 — 묶음 안내(시험지 = 내신 기출)', /학습자료 작품 정리 · OX 쉬움 · 핵심 정리 빈칸/.test(await lp.textContent('#bdlInfo')) && /시험지 내신 기출 \(3문항\)/.test(await lp.textContent('#bdlInfo')), await lp.textContent('#bdlInfo'));
-  await lp.click('#tchips [data-t="30"]'); await lp.waitForSelector('#list .gpas');
-  t('문학 — 내신 기출은 묶음마다 지문([1~2]·[3]) · 시는 줄바꿈', (await lp.$$('#list .gpas')).length === 2 && /\[1~2\]/.test(await lp.textContent('#list .gpas')) && (await lp.$$('#list .gpas p.poem')).length === 2);
+  t('문학 — 유형 알약(작품 정리·참고자료 보기형·내신 기출, 자료의 새 유형도)', lchips.includes('작품 정리') && lchips.includes('참고자료 보기형') && !!(await lp.$('#tchips [data-t="30a"]')) && /내신 기출 2/.test(await lp.textContent('#tchips [data-t="30b"]')) && lchips.includes('시어 의미'), lchips.join());
+  t('문학 — 묶음 안내(시험지 = 내신 기출)', /학습자료 작품 정리 · OX 쉬움 · 핵심 정리 빈칸/.test(await lp.textContent('#bdlInfo')) && /시험지 내신 기출 1 · 내신 기출 2 \(3문항\)/.test(await lp.textContent('#bdlInfo')), await lp.textContent('#bdlInfo'));
+  await lp.click('#tchips [data-t="30a"]'); await lp.waitForSelector('#list .gpas');
+  t('문학 — 내신 기출 1 = 앞 묶음([1~2]) · 시는 줄바꿈', (await lp.$$('#list .gpas')).length === 1 && /\[1~2\]/.test(await lp.textContent('#list .gpas')) && (await lp.$$('#list .gpas p.poem')).length === 1);
+  await lp.click('#tchips [data-t="30b"]'); await lp.waitForSelector('#list .gpas');
+  t('문학 — 내신 기출 2 = 뒤 묶음(번호 1부터)', (await lp.$$('#list .q')).length === 1 && /\[1\]/.test(await lp.textContent('#list .gpas')), await lp.textContent('#list .gpas'));
   await lp.click('[data-bundle="exam"]');
   await lp.evaluate(() => { selDoc('study', true); });
-  t('문학 — 내신 기출 문제지 = 묶음마다 지문 한 번', (await lp.textContent('#selN')) === '3문항' && (await lp.$$('#print .pas')).length === 2, [await lp.textContent('#selN'), (await lp.$$('#print .pas')).length]);
+  t('문학 — 내신 기출 문제지 = 묶음마다 지문 한 번', (await lp.textContent('#selN')) === '3문항' && (await lp.$$('#print .litp')).length === 2, [await lp.textContent('#selN'), (await lp.$$('#print .litp')).length]);
+  { const up = await lp.evaluate(() => unitParts(selQ()).map(p => p.code + '|' + p.list.length));
+    t('문학 — 내신 기출 H WORK 구간 = 내신 기출 1·2 하나씩(묶음마다 쪼개지 않음)', up.length === 2 && /내신 기출 1 \(2\)\|2$/.test(up[0]) && /내신 기출 2 \(1\)\|1$/.test(up[1]) && !up.some(c => / \d\d\|/.test(c)), up.join(' / ')); }
+  t('문학 지문 B안 — 시는 행마다 · 5행마다 번호 없음(짧은 시) · 넘어간 줄 들여쓰기', (await lp.$$('#print .pas.ln')).length > 0 && (await lp.$eval('#print .pas.ln', e => getComputedStyle(e).textIndent)) !== '0px');
   await lp.evaluate(() => { document.body.classList.remove('printing'); SEL = []; selChanged(); });
+  {
+    const mc = await lp.$$eval('#mchips button', a => a.map(b => [b.dataset.mt, b.classList.contains('on')]));
+    const on = Object.fromEntries(mc);
+    t('여러 유형 한 번에 — 유형 알약, 서술형뿐인 주관식은 처음부터 꺼짐', on['17'] === false && on['30a'] === true && on['30b'] === true && on['11'] === true && on['notes'] === true, JSON.stringify(mc));
+    await lp.click('#mchips [data-mt="30a"]'); await lp.click('#mchips [data-mt="30b"]');
+    t('여러 유형 한 번에 — 끈 유형은 빼고 센다', /켠 유형 3문항 · 학습 자료 2 담기/.test(await lp.textContent('#mAdd')), await lp.textContent('#mAdd'));
+    await lp.click('#mAdd');
+    const ids = await lp.evaluate(() => SEL.map(x => String(x.id)));
+    t('여러 유형 한 번에 — 담김(주관식·내신 기출 없음)', (await lp.textContent('#selN')) === '3문항 · 학습 자료 2' && !ids.includes('2006') && !ids.includes('2002'), ids.join());
+    t('여러 유형 한 번에 — 다 담으면 단추 잠김', await lp.isDisabled('#mAdd'));
+    await lp.click('#mAll');
+    t('여러 유형 한 번에 — 모두 켜기', (await lp.$$eval('#mchips button.on', a => a.length)) === (await lp.$$eval('#mchips button', a => a.length)) && /켠 유형 4문항 담기/.test(await lp.textContent('#mAdd')), await lp.textContent('#mAdd'));
+    await lp.evaluate(() => { SEL = []; selChanged(); });
+  }
+  // 묶음 담기·지금 만드는 문제지는 지문·문항 칸 위, 떠 있는 [지금 만드는 문제지 ↑] (2026-11-25 원장님)
+  {
+    const pos = await lp.evaluate(() => ['#bundleCard', '#selCard', '#workCols .cols'].map(q => document.querySelector(q).getBoundingClientRect().top + scrollY));
+    t('묶음 담기 → 지금 만드는 문제지 → 지문·문항 차례', pos[0] < pos[1] && pos[1] < pos[2], JSON.stringify(pos));
+    await lp.setViewportSize({ width: 1280, height: 420 });
+    await lp.evaluate(() => scrollTo(0, document.body.scrollHeight)); await lp.waitForTimeout(250);
+    t('문항까지 내려가면 [지금 만드는 문제지 ↑] 단추', await lp.isVisible('#jumpSel') && (await lp.textContent('#jumpA')) === '↑');
+    await lp.click('#jumpSel'); await lp.waitForTimeout(900);
+    t('단추를 누르면 문제지 칸으로 가고 단추는 숨음', await lp.evaluate(() => { const r = document.querySelector('#selCard').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }) && !(await lp.isVisible('#jumpSel')));
+    await lp.setViewportSize({ width: 1280, height: 1000 });
+    await lp.evaluate(() => scrollTo(0, 0));
+  }
   await lp.click('#tchips [data-t="notes"]');
   await lp.click('[data-bundle="study"]');
   t('문학 — 학습자료 묶음 담기', (await lp.textContent('#selN')) === '1문항 · 학습 자료 2' && /^Shuefit 문학: 가상 시 모음/.test(await lp.inputValue('#pTitle')), await lp.textContent('#selN'));

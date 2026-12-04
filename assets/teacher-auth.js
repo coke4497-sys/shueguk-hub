@@ -335,6 +335,15 @@
     }, EVERY);
   }
 
+  // 겨울 눈 효과(assets/snow.js — 기간·끄기·제외 화면은 그 파일이 정한다). github.io 에서만.
+  function loadSnow() {
+    if (!/\.github\.io$/.test(location.hostname) || document.getElementById('shuegukSnowJs')) return;
+    var sc = document.createElement('script');
+    sc.id = 'shuegukSnowJs'; sc.async = true;
+    sc.src = 'https://coke4497-sys.github.io/shueguk-hub/assets/snow.js?v=20261204b';
+    document.head.appendChild(sc);
+  }
+
   function protectPage() {
     document.documentElement.setAttribute('data-teacher-auth', 'checking');
     var style = document.createElement('style');
@@ -345,6 +354,7 @@
       document.documentElement.setAttribute('data-teacher-auth', 'ready');
       addToolbar(context.profile);
       startUsage(function () { return validSession().then(function (s) { return s.access_token; }); });
+      loadSnow();
       return context;
     }).catch(function (error) {
       clearSession();
