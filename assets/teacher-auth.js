@@ -340,7 +340,7 @@
     if (!/\.github\.io$/.test(location.hostname) || document.getElementById('shuegukSnowJs')) return;
     var sc = document.createElement('script');
     sc.id = 'shuegukSnowJs'; sc.async = true;
-    sc.src = 'https://coke4497-sys.github.io/shueguk-hub/assets/snow.js?v=20261204';
+    sc.src = 'https://coke4497-sys.github.io/shueguk-hub/assets/snow.js?v=20261204b';
     document.head.appendChild(sc);
   }
 
