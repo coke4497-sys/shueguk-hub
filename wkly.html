@@ -745,7 +745,8 @@ function stuGradeIn(g, year){   // '2026 고등 1학년' → year 학년도의 �
   if(!lv||!m) return ''; var y=Number((g.match(/^(20\d\d)/)||[])[1])||nowSchoolYear();
   var i=LADDER.indexOf(lv+m[1]); if(i<0) return ''; var j=i+(year-y); return j>=0&&j<LADDER.length?LADDER[j]:(j>=LADDER.length?'졸업':'');
 }
-function nowSchoolYear(){ var d=new Date(Date.now()+9*3600000); return d.getUTCMonth()>=2?d.getUTCFullYear():d.getUTCFullYear()-1; }
+// 학원 학년도 = 12월 둘째 월요일에 바뀐다(2026-12-04 원장님 "해마다 12월 둘째 주" — 옛 기준은 3월)
+function nowSchoolYear(){ var y=new Date(Date.now()+9*3600000).toISOString().slice(0,10), yr=+y.slice(0,4), d1=new Date(Date.UTC(yr,11,1)).getUTCDay(), mon2=1+(8-d1)%7+7; return y.slice(5)>=('12-'+(mon2<10?'0':'')+mon2)?yr+1:yr; }
 function cohort(){
   if(!ISS) return {stu:[], grades:[]};
   var stu=STU.filter(function(x){ return stuGradeIn(x.grade, ISS.year)===ISS.grade; });

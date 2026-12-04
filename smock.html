@@ -188,7 +188,7 @@
     const y = +$('nYear').value, m = +$('nMonth').value, g = $('nGrade').value;
     const key = y + '-' + ('0' + m).slice(-2) + '-' + g;
     if (examByKey(key)){ toast('이미 있는 회차입니다.'); return; }
-    const row = { key, year: y, month: m, grade: g, layout: g === '고3' ? '고3' : '통합', title: y + '년 ' + m + '월 ' + g + ' 모의고사', open: false };
+    const row = { key, year: y, month: m, grade: g, layout: (g === '고3' && y <= 2026) ? '고3' : '통합'   /* 2027년 고3(2028학년도 수능)부터 선택과목 없는 통합형 — 2026-12-04 */, title: y + '년 ' + m + '월 ' + g + ' 모의고사', open: false };
     $('addExam').disabled = true;
     sb('POST', '/smock_exams', row, 'return=minimal').then(() => { toast('회차를 만들었습니다. 입력 받기를 켜면 학생에게 보여요.'); SEL = key; return load(); })
       .catch(e => toast('만들지 못했습니다: ' + e.message)).finally(() => { $('addExam').disabled = false; });

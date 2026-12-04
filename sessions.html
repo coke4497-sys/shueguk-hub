@@ -391,7 +391,7 @@ var CORE = (function(){
    * 사용자 2026-09-21 "중2는 10월에 모두 정규 수업입니다" — 중2 내신 반 15개를 10월 내내 휴강하고 정리정독 정규 수업으로 대체했다.
    * 이런 달이 또 생기면 여기에 '연-월': { 학년: '정규'|'내신' } 한 줄을 더하면 된다. */
   var GRADE_BOOK = { '2026-10': { '중2': '정규' } };
-  function bookOf(ym, grade){ return (GRADE_BOOK[ym] || {})[grade] || (ALL_REGULAR[grade] ? '정규' : ''); }
+  function bookOf(ym, grade){ return (GRADE_BOOK[ym] || {})[grade] || (ALL_REGULAR[grade] && ym < '2026-12' ? '정규' : ''); }   // 2026-12-14부터 2027 시간표 — 고3·중3도 정규·내신 분리(2026-12-04 원장님), 12월 달부터 이 규칙 끝
   /* 반이름의 학년('정리정독 중2' → 중2) — 슈국 캘린더의 학년별 예외(tt_period.overrides, 2026-10-11)를 반에 적용할 때 쓴다 */
   function gradeOfName(name){ var m = /([중고])\s*([1-3])/.exec(String(name || '')); return m ? m[1] + m[2] : ''; }
 
