@@ -30,7 +30,8 @@
   .brand{ background:linear-gradient(135deg,#e6ddf0 0%,#c4d4cc 100%);
     padding:20px 24px 16px; border-radius:0 0 22px 22px; box-shadow:var(--shadow);
     display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
-  .brand .name{ font-family:'Gowun Batang',serif; font-weight:700; font-size:24px; letter-spacing:2px; color:var(--lav-d); }
+  @font-face{font-family:'Sacramento';src:url('assets/fonts/Sacramento-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+  .brand .name{ font-family:'Sacramento',cursive; font-weight:400; font-size:38px; line-height:1.4; color:var(--lav-d); }
   .brand .sub{ font-family:'Gowun Batang',serif; font-size:13px; color:#6B5B7B; letter-spacing:2px; }
   .brand .links{ margin-left:auto; display:flex; gap:14px; font-size:13px; }
   .brand .links a{ color:var(--lav-d); text-decoration:none; border-bottom:1px solid rgba(90,74,106,.35); }
