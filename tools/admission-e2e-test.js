@@ -116,6 +116,7 @@ let nextRes = 100;
   const [ik] = await Promise.all([ctx.waitForEvent('page'), pg.click('[data-intake="1"]')]);
   await ik.waitForSelector('#s-name');
   ok(await ik.inputValue('#s-name') === '박보검' && await ik.inputValue('#s-school') === '화정초', '대기 줄 값으로 미리 채움');
+  ok(await ik.isVisible('#toMenu') && /입학 메뉴/.test(await ik.textContent('#prev')), '신청서에 [← 입학 메뉴] 뒤로 가기');
   await ik.selectOption('#s-grade', '중1'); await ik.fill('#s-phone', '01099998888'); await ik.click('#next');
   await ik.waitForSelector('#p1-name'); await ik.click('#next');
   ok(/학부모님 성함/.test(await ik.textContent('#msg')), '필수 칸 비면 다음으로 못 감');
