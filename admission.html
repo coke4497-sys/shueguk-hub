@@ -152,7 +152,7 @@
   .rp .ttl small{font-size:8.2pt;color:#7c8c85}
   .rp .num{font-family:'Do Hyeon';font-weight:400}
   /* 1쪽 */
-  .rp .glance{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
+  .rp .glance{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
   .rp .glance div{background:#f4f9f7;border-radius:2.5mm;padding:1.6mm 3mm}
   .rp .glance b{display:block;font-weight:400;font-size:8.2pt;color:#5f7a73}
   .rp .glance .num{font-size:15pt;color:#24443d;line-height:1.15}
@@ -740,7 +740,7 @@ function rpPage1(r, x, t, key){
   var via = sv.via || (x.sub_id ? 'H WORK' : '종이 시험지');
   return '<section class="rp">' + rpHead(t, '문항 분석표 · 정오표', '선생님 확인용') + rpInfo(r, x) +
     '<div class="glance"><div><b>총점</b><span class="num">' + x.correct + '<small>/ ' + x.total + '문항</small></span></div><div><b>맞힌 문항 · 틀린 문항</b><span class="num">' + x.correct + '<small>개</small> · ' + (x.total - x.correct) + '<small>개</small></span></div>' +
-      '<div><b>풀이 시간</b><span class="num">' + esc(mmss(sv.sec)) + '</span></div><div><b>100점 환산</b><span class="num">' + x.score + '<small>점</small></span></div></div>' +
+      '<div><b>100점 환산</b><span class="num">' + x.score + '<small>점</small></span></div></div>' +
     '<div class="box"><div class="ttl"><h2>문항 분석표 · 정오표</h2><small>영역 · 평가 요소 · 정오 · 2순위</small>' + (a2any ? '<small class="a2s">확신 부족 ' + a2.unsure.length + ' · 매력적인 오답 ' + a2.lure.length + '</small>' : '') + '</div>' +
       '<table class="an"><tr><th style="width:20mm">영역</th><th style="width:9mm">번호</th><th>평가 요소</th><th style="width:13mm">정오</th><th style="width:19mm">2순위 체크</th><th style="width:19mm">2순위 정오</th></tr>' + rows + '</table>' +
       (a2any ? '<div class="a2note"><b>확신 부족</b> 맞혔지만 2순위도 골라 확신이 없던 문항입니다. 정확한 판단이 아니었어요.' + (a2.unsure.length ? ' (' + a2.unsure.join('·') + '번)' : '') +
