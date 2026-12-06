@@ -393,7 +393,7 @@
     <div><small>SHUEGUK · 입학</small><h1>입학</h1></div>
     <p>문의 · 상담부터 입학테스트, 성적표, 등록, 시간표 배치까지 한 화면에서 끝냅니다.</p>
   </div>
-  <div class="flow"><span><b>1</b>학생 정보</span><span><b>2</b>상담</span><span><b>3</b>입학테스트</span><span><b>4</b>성적표</span><span><b>5</b>결과 안내</span><span><b>6</b>등록</span><span><b>7</b>시간표 배치</span></div>
+  <div class="flow"><span><b>1</b>학생 정보</span><span><b>2</b>상담 · 일정 예약</span><span><b>3</b>입학상담 · 입학테스트</span><span><b>4</b>성적표</span><span><b>5</b>결과 안내</span><span><b>6</b>등록</span><span><b>7</b>시간표 배치</span></div>
   <div class="cols">
     <div class="box side">
       <div class="tools">
@@ -559,7 +559,7 @@ function drawDet(){
     '<label class="f">문의 경로<select id="c-via">' + opts(VIAS, r.cs_via, '—') + '</select></label>' +
     '<label class="f wide">메모<textarea id="i-memo">' + esc(r.memo) + '</textarea></label></div>' +
     '<div class="acts"><button class="btn" data-save="info">저장</button><span class="msg" id="m-info"></span>' +
-    '<a class="msg" style="margin-left:auto" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#wait" target="_blank">대기 슈스에서 보기 ↗</a></div>' + intakeHtml(r) + '</div>';
+    '<a class="msg" style="margin-left:auto" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#wait" target="_blank">대기 슈스에서 보기 ↗</a></div></div>';
   // 2 1차 상담 · 입학테스트 일정 예약 (2026-12-06 원장님)
   var tv = kstLocal(r.test_at), modeOk = 'cs_mode' in r, locOk = 'test_loc' in r;
   html += '<div class="step"><h2><span class="no">2</span>1차 상담 · 입학테스트 일정 예약<span class="st">' + (r.cs_stage ? '지금 단계 · ' + esc(r.cs_stage) : '상담 기록 없음') + '</span></h2>' +
@@ -575,15 +575,17 @@ function drawDet(){
     '<label class="f">담당자<select id="t-by">' + memberOpts(r.test_by, false) + '</select></label></div>' +
     '<div class="acts"><button class="btn" data-save="test">일정 저장</button><label class="chk"><input type="checkbox" id="t-dm" checked>담당자께 슈톡 DM</label><span class="msg" id="m-test"></span></div>' +
     (r.cs_log && r.cs_log.length ? '<ul class="log">' + r.cs_log.slice().reverse().slice(0, 8).map(function(l){ return '<li>' + esc(l.at) + ' · ' + esc(l.by) + ' · ' + esc(l.what) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
-  // 3 입학테스트
+  // 3 입학상담 및 입학테스트 (입학 카드 작성 · 입학 시험지 인쇄 · 응시)
   var t = S.tests[0];
-  html += '<div class="step"><h2><span class="no">3</span>입학테스트<span class="st">' + (r.test_score ? '최근 점수 ' + esc(r.test_score) : '') + '</span></h2>';
+  html += '<div class="step"><h2><span class="no">3</span>입학상담 및 입학테스트<span class="st">' + (r.test_at ? '예약 ' + esc(dtLabel(r.test_at)) + (r.test_loc ? ' · ' + esc(r.test_loc) : '') + (r.test_by_name ? ' · ' + esc(r.test_by_name) : '') : '2단계에서 일정을 예약해 주세요') + (r.test_score ? ' · 최근 점수 ' + esc(r.test_score) : '') + '</span></h2>' +
+    '<h3 class="sub">입학 카드 작성</h3>' + intakeHtml(r) +
+    '<h3 class="sub">입학 시험지 인쇄</h3>';
   if (!S.tests.length) html += '<div class="note warn">입학테스트가 아직 없습니다.</div>';
   else {
     html += '<div class="grid"><label class="f">시험지<select id="t-key">' + S.tests.map(function(x){ return '<option value="' + esc(x.key) + '">' + esc(x.title) + '</option>'; }).join('') + '</select></label>' +
-      '<div class="f"><span>일정</span><div class="msg">' + (r.test_at ? esc(dtLabel(r.test_at)) + (r.test_loc ? ' · ' + esc(r.test_loc) : '') + (r.test_by_name ? ' · ' + esc(r.test_by_name) : '') : '2단계에서 입학테스트 일정을 예약해 주세요.') + '</div></div></div>' +
-      '<div class="acts">' + (t.paper_id ? '<a class="btn ghost" href="shufit_reading.html?paper=' + t.paper_id + '" target="_blank" data-paper="1">시험지 인쇄 (슈핏 문제지함) ↗</a>' : '<span class="msg err">이 시험의 슈핏 문제지가 아직 없습니다.</span>') +
-      (t.hw_code ? '<button class="btn main" data-take="1">태블릿으로 응시 시작 (H WORK)</button>' : '') + '<button class="btn ghost" data-omr="1">답 직접 입력</button><span class="msg" id="m-take"></span></div>' +
+      '</div>' +
+      '<div class="acts">' + (t.paper_id ? '<a class="btn ghost" href="shufit_reading.html?paper=' + t.paper_id + '" target="_blank" data-paper="1">입학 시험지 인쇄 (슈핏 문제지함) ↗</a>' : '<span class="msg err">이 시험의 슈핏 문제지가 아직 없습니다.</span>') + '</div>' +
+      '<h3 class="sub">입학테스트 응시</h3><div class="acts">' + (t.hw_code ? '<button class="btn main" data-take="1">태블릿으로 응시 시작 (H WORK)</button>' : '') + '<button class="btn ghost" data-omr="1">답 직접 입력</button><span class="msg" id="m-take"></span></div>' +
       '<div class="note">시험지는 슈핏 문제지함에서 [시험지 인쇄]로 학교 시험지 양식(A형·B형)과 교사용(정답·해설)을 고릅니다. 태블릿 응시는 H WORK 과제로 풀고, 학생에게는 \'제출 완료\'만 보여요.</div>';
     if (S.omr.open) html += omrHtml();
     if (res && res.length){
@@ -931,12 +933,12 @@ function openRc(r, rid){
 function printRc(){
   var p = S.rcFor, k = S.ikFor; if (!p && !k) return;
   $('rcwrap').innerHTML = p ? rcHtml(p[0], p[1], p[2]) : intakeDoc(k[0], k[1]);
-  var old = document.title; document.title = p ? p[0].name + ' 입학테스트 진단 결과지' : k[0].name + ' 입학 신청서';
+  var old = document.title; document.title = p ? p[0].name + ' 입학테스트 진단 결과지' : k[0].name + ' 입학 카드';
   document.body.classList.add('rc-print');
   var done = function(){ document.body.classList.remove('rc-print'); document.title = old; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(ok){ setTimeout(ok, 3000); })]) : Promise.resolve()).then(function(){ window.print(); });
-  if (p) act('성적표 인쇄', p[0].name, p[1].score + '점', false); else act('입학 신청서 인쇄', k[0].name, '', false);
+  if (p) act('성적표 인쇄', p[0].name, p[1].score + '점', false); else act('입학 카드 인쇄', k[0].name, '', false);
 }
 
 /* ── 입학 신청서 · 동의서 (패드, 2026-12-06 원장님 — 마이그레이션 202612060003) ──
@@ -949,10 +951,10 @@ function intakeOf(r){ return ((S.ik || {})[r.id] || [])[0] || null; }
 function intakeVal(r, k){ var x = intakeOf(r), d = x && x.data || {}; if (k === 'sp') return String((d.student || {}).phone || '').replace(/\D/g, ''); if (k === 'p2') return String((d.parent2 || {}).phone || '').replace(/\D/g, ''); return ''; }
 function intakeHtml(r){
   var x = intakeOf(r);
-  return '<div class="intk"><b style="font-weight:400;color:#4F5C56">입학 신청서 · 동의서</b>' +
-    (x ? '<span class="tag">받음 · ' + esc(dtLabel(x.signed_at || x.created_at)) + ' · 서명 ' + esc(x.signer_name) + (x.signer_rel ? '(' + esc(x.signer_rel) + ')' : '') + '</span><button class="pill" data-intakeview="' + x.id + '">신청서 보기 · 인쇄</button>'
+  return '<div class="intk"><b style="font-weight:400;color:#4F5C56">입학 카드 · 동의서</b>' +
+    (x ? '<span class="tag">받음 · ' + esc(dtLabel(x.signed_at || x.created_at)) + ' · 서명 ' + esc(x.signer_name) + (x.signer_rel ? '(' + esc(x.signer_rel) + ')' : '') + '</span><button class="pill" data-intakeview="' + x.id + '">입학 카드 보기 · 인쇄</button>'
        : '<span class="tag no">아직 받지 않음</span>') +
-    '<button class="btn ghost" data-intake="1" style="margin-left:auto">' + (x ? '패드로 다시 받기' : '패드로 입학 신청서 받기') + '</button></div>';
+    '<button class="btn ghost" data-intake="1" style="margin-left:auto">' + (x ? '패드로 다시 받기' : '패드로 입학 카드 작성') + '</button></div>';
 }
 function intakeOpen(r){
   window.open('adm_intake.html?w=' + r.id, '_blank');
@@ -963,7 +965,7 @@ function ikRow(k, v){ return '<tr><th>' + esc(k) + '</th><td>' + (v ? esc(v) : '
 function intakeDoc(r, x){
   var d = x.data || {}, s = d.student || {}, p1 = d.parent1 || {}, p2 = d.parent2 || {}, st = d.study || {};
   var dt = function(ts){ return ts ? new Date(ts).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' }) : ''; };
-  return '<div class="ik"><div class="k">이수경국어학원 · 입학 신청서</div><h1>입학 신청서 · 동의서</h1>' +
+  return '<div class="ik"><div class="k">이수경국어학원 · 입학 카드</div><h1>입학 카드 · 동의서</h1>' +
     '<h2>학생</h2><table>' + ikRow('이름', s.name) + ikRow('학교 · 학년', [s.school, s.grade].filter(Boolean).join(' ')) + ikRow('생년월일', s.birth) + ikRow('휴대전화', phone(s.phone)) + '</table>' +
     '<h2>학부모님</h2><table>' + ikRow('학부모님 1', [p1.name, p1.rel ? '(' + p1.rel + ')' : '', phone(p1.phone)].filter(Boolean).join(' ')) +
       ikRow('학부모님 2', [p2.name, p2.rel ? '(' + p2.rel + ')' : '', phone(p2.phone)].filter(Boolean).join(' ')) + '</table>' +
@@ -975,7 +977,7 @@ function intakeDoc(r, x){
 }
 function intakeView(r, id){
   var x = ((S.ik || {})[r.id] || []).filter(function(y){ return y.id === id; })[0]; if (!x) return;
-  $('rcPrev').innerHTML = intakeDoc(r, x); $('rcTitle').textContent = '입학 신청서 · 동의서'; $('rcModal').classList.add('on');
+  $('rcPrev').innerHTML = intakeDoc(r, x); $('rcTitle').textContent = '입학 카드 · 동의서'; $('rcModal').classList.add('on');
   S.rcFor = null; S.ikFor = [r, x];
 }
 
