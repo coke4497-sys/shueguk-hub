@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이수경국어 · 입학테스트 답안</title>
+<script src="assets/teacher-auth.js" data-mode="protected"></script>
+<!-- 입학테스트 태블릿 답안 (2026-12-06 원장님 — 입학 메뉴, "태블릿으로 학생이 직접 입력")
+     · 학원 태블릿(선생님 로그인)에서 adm_take.html?r=응시번호 로 연다. 학생은 번호만 고르고 [제출하기].
+     · 정답은 내려받지 않는다 — 시험의 영역·번호 범위(adm_tests.areas)만 읽고, 채점은 서버 함수 adm_submit 이 한다. 점수도 보여 주지 않는다.
+     · 고르는 중의 답은 이 기기 localStorage 'adm_take_<응시번호>'에 남겨 새로고침해도 이어진다. -->
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&family=Sacramento&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Gowun Dodum',sans-serif;background:#E4EFEA;color:#2A332F;-webkit-tap-highlight-color:transparent}
+  .top{position:sticky;top:0;z-index:5;background:rgba(228,239,234,.97);padding:14px 18px 10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{font-family:'Sacramento',cursive;font-size:30px;line-height:1.4;color:#3d675d}
+  .tt{font-family:'Gowun Batang',serif;font-size:20px;font-weight:700}
+  .who{font-size:15px;color:#5C6A64}
+  .prog{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .prog .n{font-family:'Do Hyeon';font-size:22px;color:#5A4A6A}
+  .prog .tr{width:160px;height:10px;border-radius:999px;background:#fff;overflow:hidden}
+  .prog .tr i{display:block;height:100%;background:#B9A5CC;width:0}
+  .wrap{max-width:860px;margin:0 auto;padding:8px 16px 120px}
+  .card{background:#fff;border-radius:22px;padding:16px 18px;margin-bottom:14px}
+  .ar{font-family:'Do Hyeon';font-size:22px;color:#4C6E66;margin:0 0 8px}
+  .ar small{font-family:'Gowun Dodum';font-size:13px;color:#8B978F;margin-left:6px}
+  .q{display:grid;grid-template-columns:56px repeat(5,1fr);gap:8px;align-items:center;padding:6px 0;border-top:1px solid #F0F3F1}
+  .q:first-of-type{border-top:0}
+  .q b{font-family:'Do Hyeon';font-weight:400;font-size:22px;color:#5C6A64;text-align:center}
+  .q button{height:54px;border-radius:14px;border:1.5px solid #DFE5E1;background:#fafbf9;font-size:24px;cursor:pointer;color:#2A332F}
+  .q button.on{background:#4a4266;border-color:#4a4266;color:#fff}
+  .q.miss b{color:#C8463F}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -4px 18px rgba(42,51,47,.08);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:center}
+  .bar .t{font-size:15px;color:#5C6A64}
+  .go{border:0;border-radius:16px;padding:14px 34px;background:#4a4266;color:#fff;font-size:18px;font-weight:700;cursor:pointer}
+  .go:disabled{opacity:.5}
+  .center{text-align:center;padding:60px 20px}
+  .center h2{font-family:'Gowun Batang',serif;font-size:26px;margin:10px 0}
+  .center p{color:#5C6A64;font-size:16px}
+  .err{color:#a3443a}
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><p>불러오는 중…</p></div></div>
+<script>
+'use strict';
+var SB = 'https://bangdbhqpphqqdwcledg.supabase.co', SBK = 'sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT';
+var RID = +((/[?&]r=(\d+)/.exec(location.search) || [])[1] || 0), KEY = 'adm_take_' + RID;
+var A = {}, T = null, R = null, N = 0;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function sb(method, path, body){
+  return fetch(SB + '/rest/v1' + path, { method: method, headers: { apikey: SBK, 'Content-Type': 'application/json' }, body: body == null ? undefined : JSON.stringify(body) })
+    .then(function(r){ return r.text().then(function(t){ if (!r.ok){ var m = t; try { m = JSON.parse(t).message || t; } catch (e) {} throw new Error(m); } return t ? JSON.parse(t) : null; }); });
+}
+function center(h, p, cls){ $('app').innerHTML = '<div class="center"><div class="logo">Shueguk</div><h2' + (cls ? ' class="' + cls + '"' : '') + '>' + h + '</h2><p>' + (p || '') + '</p></div>'; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} }
+function count(){ return Object.keys(A).length; }
+function prog(){ var n = count(); $('pn').textContent = n + ' / ' + N; $('pt').style.width = (N ? n / N * 100 : 0) + '%'; $('bt').textContent = n < N ? '아직 ' + (N - n) + '문항을 고르지 않았어요.' : '모든 문항을 골랐어요.'; }
+function draw(){
+  var html = '<div class="top"><span class="logo">Shueguk</span><span class="tt">' + esc(T.title) + '</span><span class="who">' + esc(R.name) + ' 학생</span>' +
+    '<span class="prog"><span class="n" id="pn"></span><span class="tr"><i id="pt"></i></span></span></div><div class="wrap">' +
+    '<div class="card" style="font-size:15px;color:#5C6A64">시험지에 풀고, 여기에서 문항마다 고른 번호를 눌러 주세요. 다시 누르면 지워져요. 다 고르면 아래 [제출하기]를 누릅니다.</div>';
+  (T.areas || []).forEach(function(ar){
+    html += '<div class="card"><div class="ar">' + esc(ar.name) + ' 영역<small>' + ar.from + '~' + ar.to + '번</small></div>';
+    for (var n = ar.from; n <= ar.to; n++){
+      html += '<div class="q" id="q' + n + '"><b>' + n + '</b>' + [1, 2, 3, 4, 5].map(function(k){ return '<button data-p="' + n + ':' + k + '" class="' + (A[n] === String(k) ? 'on' : '') + '">' + '①②③④⑤'[k - 1] + '</button>'; }).join('') + '</div>';
+    }
+    html += '</div>';
+  });
+  html += '</div><div class="bar"><span class="t" id="bt"></span><button class="go" id="go">제출하기</button></div>';
+  $('app').innerHTML = html; prog();
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p){
+    var p = b.dataset.p.split(':');
+    if (A[p[0]] === p[1]) delete A[p[0]]; else A[p[0]] = p[1];
+    b.parentNode.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b && A[p[0]] === p[1]); });
+    b.parentNode.classList.remove('miss'); save(); prog(); return;
+  }
+  if (b.id === 'go'){
+    var miss = [];
+    (T.areas || []).forEach(function(ar){ for (var n = ar.from; n <= ar.to; n++) if (!A[n]) miss.push(n); });
+    if (miss.length){
+      miss.forEach(function(n){ var q = $('q' + n); if (q) q.classList.add('miss'); });
+      if (!confirm(miss.join(', ') + '번을 고르지 않았어요. 그대로 제출할까요?')){ var f = $('q' + miss[0]); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    } else if (!confirm('제출하면 고칠 수 없어요. 제출할까요?')) return;
+    b.disabled = true; b.textContent = '제출하는 중…';
+    sb('POST', '/rpc/adm_submit', { p_id: RID, p_answers: A }).then(function(){
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      center('제출했습니다', '수고했어요! 태블릿을 선생님께 돌려주세요.');
+    }, function(err){ b.disabled = false; b.textContent = '제출하기'; alert('제출하지 못했어요. 선생님께 알려 주세요.\n' + err.message); });
+  }
+});
+if (!RID) center('응시 번호가 없습니다', '입학 메뉴에서 [태블릿으로 응시 시작]을 눌러 열어 주세요.', 'err');
+else {
+  try { A = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { A = {}; }
+  sb('GET', '/adm_results?id=eq.' + RID + '&select=id,name,status,test_key').then(function(rows){
+    R = rows && rows[0]; if (!R) throw new Error('응시 기록을 찾지 못했습니다.');
+    if (R.status === '제출'){ center('이미 제출한 시험입니다', R.name + ' 학생의 답안은 선생님께 전달됐어요.'); return; }
+    return sb('GET', '/adm_tests?key=eq.' + encodeURIComponent(R.test_key) + '&select=title,areas').then(function(t){
+      T = t && t[0]; if (!T) throw new Error('시험을 찾지 못했습니다.');
+      N = (T.areas || []).reduce(function(s, a){ return s + (a.to - a.from + 1); }, 0);
+      draw();
+    });
+  }).catch(function(e){ center('열지 못했습니다', esc(e.message), 'err'); });
+}
+</script>
+</body>
+</html>

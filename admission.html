@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이수경국어 · 입학</title>
+<script src="assets/teacher-auth.js" data-mode="protected"></script>
+<!-- 이수경국어 슈국 운영 · 입학 (2026-12-06 원장님 "중1 입학테스트지를 4개 영역으로 만들었어요. 입학 메뉴를 따로 분리하고 그 메뉴에서
+     시험지 인쇄 성적표 인쇄 상담 진행, 등록, 시간표 배치까지 모두 완료하고 싶어요")
+     · 학생 = 대기 슈스 예비 명단(student_waitlist kind '예비') 그대로 — 상담 칸(202612060001)도 같은 줄. 대기 슈스 화면과 같은 기록을 본다.
+     · 입학테스트 = adm_tests(정답·영역·진단 문장) + adm_results(응시 한 번) — 202612060002. 채점은 서버 함수 adm_submit(화면에 정답을 내려보내지 않음).
+       시험지 PDF(학생용·정답과 해설)는 비공개 버킷 adm-files. 태블릿 응시는 adm_take.html?r=응시번호.
+     · 등록 = 슈퍼스타 관리 신입 슈스 등록과 같은 규칙(students 먼저 + 시트 사본 addStudent token·force) — 접근코드는 화면이 만든다.
+     · 시간표 배치 = 지금 시간표(tt_classes 명단 CAS + tt_log + 시트 사본 timetableAdd) · 12/14 전에는 2027 전체 시간표 계획(tt_plan_students)도. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&family=Sacramento&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#2A332F; --muted:#5C6A64; --line:#E5EDE8; --bg:#E4EFEA; --card:#fff; --sage:#4C6E66; --sage-bg:#E3EDE7;
+    --lav:#EDE4F4; --lav-d:#5A4A6A; --lav-b:#D6C9E4; --pink:#F7E2DE; --pink-d:#B0736A; --yel:#F9EFD0; --yel-d:#8A6A35; --sky:#E9EDF8; --sky-d:#64749E; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Gowun Dodum',sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  button,input,select,textarea{font-family:inherit;font-size:14px;color:inherit}
+  .wrap{max-width:1240px;margin:0 auto;padding:18px 18px 60px}
+  .back{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;color:var(--muted);text-decoration:none}
+  .hd{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:14px 0 14px}
+  .hd small{display:block;font-size:11px;letter-spacing:.22em;color:#8B978F}
+  .hd h1{font-family:'Gowun Batang',serif;font-size:30px;margin:0}
+  .hd p{margin:0;color:var(--muted);font-size:13.5px}
+  .flow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+  .flow span{background:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;color:var(--muted)}
+  .flow span b{font-family:'Do Hyeon';font-weight:400;color:var(--lav-d);margin-right:4px}
+  .cols{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
+  @media(max-width:900px){.cols{grid-template-columns:1fr}}
+  .box{background:var(--card);border-radius:20px;padding:16px}
+  .side{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+  @media(max-width:900px){.side{position:static;max-height:none}}
+  .tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tools input{flex:1;min-width:120px;border:1px solid #DCE4DF;border-radius:10px;padding:8px 10px;background:#fafbf9}
+  .pill{border:0;border-radius:999px;padding:6px 12px;background:#F2F5F3;color:var(--muted);cursor:pointer;font-size:13px}
+  .pill.on{background:var(--lav);color:var(--lav-d);font-weight:700}
+  .btn{border:0;border-radius:12px;padding:9px 16px;background:var(--lav);color:var(--lav-d);cursor:pointer;font-weight:700}
+  .btn:hover{background:#E3D7EE}
+  .btn.main{background:#4a4266;color:#fff}
+  .btn.main:hover{background:#3d3657}
+  .btn.ghost{background:#F2F5F3;color:var(--muted);font-weight:400}
+  .btn.red{background:var(--pink);color:#8a3f35}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .list{overflow:auto;flex:1;margin:0 -6px;padding:0 6px}
+  .row{display:block;width:100%;text-align:left;border:0;background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;border:1px solid transparent;margin-bottom:6px}
+  .row:hover{background:#FAF7FC}
+  .row.on{border-color:var(--lav-b);background:#FAF7FC}
+  .row .n{font-family:'Do Hyeon';font-size:18px}
+  .row .s{font-size:12.5px;color:var(--muted)}
+  .row .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+  .tag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;background:#F2F5F3;color:var(--muted)}
+  .tag.s1{background:var(--sky);color:var(--sky-d)} .tag.s2{background:var(--yel);color:var(--yel-d)} .tag.s3{background:var(--sage-bg);color:var(--sage)}
+  .tag.s4{background:var(--pink);color:var(--pink-d)} .tag.s5{background:var(--lav);color:var(--lav-d)} .tag.s6{background:#DCEBE4;color:#335a4f}
+  .tag.done{background:#DCEBE4;color:#335a4f} .tag.no{background:#F6E1E1;color:#8a3f35} .tag.sc{background:#4a4266;color:#fff}
+  .empty{color:var(--muted);font-size:13.5px;padding:30px 10px;text-align:center}
+  .step{background:var(--card);border-radius:20px;padding:18px 20px;margin-bottom:14px}
+  .step h2{display:flex;align-items:center;gap:10px;font-family:'Gowun Batang',serif;font-size:19px;margin:0 0 12px}
+  .step h2 .no{font-family:'Do Hyeon';font-weight:400;background:var(--lav);color:var(--lav-d);border-radius:999px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+  .step h2 .st{margin-left:auto;font-family:'Gowun Dodum';font-size:12.5px;font-weight:400;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+  label.f input,label.f select,label.f textarea{border:1px solid #DFE5E1;border-radius:10px;padding:9px 10px;background:#fafbf9;font-size:14px;color:var(--ink)}
+  label.f textarea{min-height:72px;resize:vertical}
+  label.f.wide{grid-column:1/-1}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .msg{font-size:13px;color:var(--muted)} .msg.ok{color:#335a4f} .msg.err{color:#a3443a}
+  .chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+  .res{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+  .res .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .res .big{font-family:'Do Hyeon';font-size:40px;line-height:1;color:var(--lav-d)}
+  .res .big small{font-size:18px}
+  .bars{display:grid;gap:8px;margin-top:12px}
+  .bar{display:grid;grid-template-columns:52px 1fr 64px;gap:10px;align-items:center;font-size:13.5px}
+  .bar .tr{height:12px;border-radius:999px;background:#F1F4F1;overflow:hidden}
+  .bar .tr i{display:block;height:100%;background:#9db5a8;border-radius:999px}
+  .bar .tr i.mid{background:#E2C48F} .bar .tr i.low{background:#E8B4BC}
+  .wrongs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .wrongs span{background:#FDF4F1;border-radius:10px;padding:4px 9px;font-size:12.5px;color:#8a3f35}
+  .omr{display:grid;gap:4px;margin-top:10px}
+  .omr .ar{font-family:'Do Hyeon';color:var(--sage);margin:8px 0 2px}
+  .omr .q{display:grid;grid-template-columns:40px repeat(5,38px);gap:6px;align-items:center}
+  .omr .q b{font-family:'Do Hyeon';font-weight:400;color:var(--muted)}
+  .omr .q button{height:34px;border-radius:10px;border:1px solid #DFE5E1;background:#fff;cursor:pointer;font-size:15px}
+  .omr .q button.on{background:#4a4266;color:#fff;border-color:#4a4266}
+  .note{background:#F3EFF8;border-radius:12px;padding:10px 12px;font-size:13px;color:var(--lav-d);margin-top:10px}
+  .note.warn{background:#FBEEEA;color:#8a3f35}
+  .linkbox{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--muted)}
+  .linkbox code{background:#F2F5F3;border-radius:8px;padding:3px 8px}
+  .log{font-size:12.5px;color:var(--muted);margin:8px 0 0;padding:0;list-style:none;max-height:140px;overflow:auto}
+  .log li{padding:2px 0}
+  .modal{position:fixed;inset:0;background:rgba(42,51,47,.35);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;z-index:50;overflow:auto}
+  .modal.on{display:flex}
+  .modal .pan{background:#fff;border-radius:24px;padding:22px;width:min(560px,100%)}
+  .modal h3{font-family:'Gowun Batang',serif;margin:0 0 12px;font-size:21px}
+  .seg2{display:flex;gap:6px;flex-wrap:wrap}
+  .seats{font-size:12px;color:var(--muted)}
+  .plsec{border-top:1px dashed #DCE4DF;margin-top:14px;padding-top:12px}
+  .plsec h4{margin:0 0 6px;font-size:14px}
+
+  /* 성적표 (A4 인쇄) */
+  #rcwrap{display:none}
+  .rc{width:186mm;margin:0 auto;font-family:'Gowun Dodum',sans-serif;color:#2A332F}
+  .rc .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #8db8ad;padding-bottom:6px}
+  .rc .logo{font-family:'Sacramento',cursive;font-size:34px;line-height:1.5;color:#3d675d}
+  .rc .tt{font-family:'Gowun Batang',serif;font-size:22px;font-weight:700}
+  .rc .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;font-size:13px}
+  .rc .meta div{background:#f4f9f7;border-radius:8px;padding:6px 9px}
+  .rc .meta b{display:block;font-size:11px;color:#5C6A64;font-weight:400}
+  .rc .sum{display:flex;gap:16px;align-items:center;margin:10px 0}
+  .rc .sum .sc{font-family:'Do Hyeon';font-size:52px;color:#3d675d;line-height:1}
+  .rc .sum .sc small{font-size:20px}
+  .rc h4{font-family:'Gowun Batang',serif;font-size:15px;margin:14px 0 6px;color:#24443d}
+  .rc table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .rc th,.rc td{border-bottom:1px solid #DCE4DF;padding:6px 6px;text-align:left;vertical-align:top}
+  .rc th{background:#f4f9f7;font-weight:400;color:#5C6A64}
+  .rc .rb{height:10px;border-radius:999px;background:#EEF2EF;overflow:hidden;width:110px;display:inline-block;vertical-align:middle}
+  .rc .rb i{display:block;height:100%;background:#8db8ad}
+  .rc .cm{background:#f4f9f7;border-radius:10px;padding:10px 12px;font-size:13px;white-space:pre-wrap;min-height:40px}
+  .rc .foot{margin-top:18px;font-size:11px;color:#8B978F;display:flex;justify-content:space-between}
+  @media print{
+    @page{size:A4;margin:12mm}
+    body{background:#fff}
+    body.rc-print > *:not(#rcwrap){display:none !important}
+    body.rc-print #rcwrap{display:block !important}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="ops.html">← 슈국 운영</a>
+  <div class="hd">
+    <div><small>SHUEGUK · 입학</small><h1>입학</h1></div>
+    <p>문의 · 상담부터 입학테스트, 성적표, 등록, 시간표 배치까지 한 화면에서 끝냅니다.</p>
+  </div>
+  <div class="flow"><span><b>1</b>학생 정보</span><span><b>2</b>상담</span><span><b>3</b>입학테스트</span><span><b>4</b>성적표</span><span><b>5</b>결과 안내</span><span><b>6</b>등록</span><span><b>7</b>시간표 배치</span></div>
+  <div class="cols">
+    <div class="box side">
+      <div class="tools">
+        <input id="q" placeholder="이름 · 학교 찾기">
+        <button class="btn" id="newBtn">+ 새 학생</button>
+      </div>
+      <div class="tools" id="fil"></div>
+      <div class="list" id="list"><div class="empty">불러오는 중…</div></div>
+    </div>
+    <div id="det"><div class="box empty">왼쪽에서 학생을 고르거나 [+ 새 학생]으로 문의를 적어 주세요.</div></div>
+  </div>
+</div>
+
+<div class="modal" id="rcModal"><div class="pan" style="width:min(820px,100%)">
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><h3 style="margin:0">성적표 미리보기</h3>
+    <button class="btn main" id="rcPrint" style="margin-left:auto">인쇄 · PDF 저장</button><button class="btn ghost" id="rcClose">닫기</button></div>
+  <div id="rcPrev" style="overflow:auto"></div>
+</div></div>
+<div id="rcwrap"></div>
+
+<script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
+<script>
+'use strict';
+var SB = 'https://bangdbhqpphqqdwcledg.supabase.co', SBK = 'sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT';
+var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzhCncBwn-JlqXARC3wfrWUCuNHzlNK2df0bdhx-w78Xr8mzYUcIYZOJdRi9N4bHtsb/exec', SERVER_PW = 'sh';
+var S_BASE = 'https://coke4497-sys.github.io/shueguk-report/s.html?key=';
+var STAGES = ['문의', '상담 예정', '상담 완료', '입테 예정', '입테 완료', '결과 안내'];
+var VIAS = ['전화', '카카오톡', '카카오채널', '방문', '소개', '기타'];
+var CONSULT = [{ name: '박언호대표님', label: '박언호 대표님' }, { name: '이은지', label: '이은지 팀장님' }, { name: '남주혜', label: '남주혜 센터장님' }];
+var LADDER = ['초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3'];
+var LEFT_RE = /^(퇴원|n|no|off|x|중단|비재원|졸업)$/i;
+var PLAN = '27전체-정규', NPLAN = '27전체-내신', PLAN_UNTIL = '2026-12-14';
+var S = { rows: [], tests: [], members: null, me: null, sel: null, fil: '진행', q: '', res: {}, omr: {}, tt: null, plan: null };
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function sb(method, path, body, prefer){
+  var h = { apikey: SBK, 'Content-Type': 'application/json' };
+  if (prefer) h.Prefer = prefer; else if (method !== 'GET') h.Prefer = 'return=representation';
+  return fetch(SB + '/rest/v1' + path, { method: method, headers: h, body: body == null ? undefined : JSON.stringify(body) })
+    .then(function(r){ return r.text().then(function(t){
+      if (!r.ok){ var m = t; try { m = JSON.parse(t).message || t; } catch (e) {} throw new Error(m || ('HTTP ' + r.status)); }
+      return t ? JSON.parse(t) : null; }); });
+}
+function rpc(name, body){ return sb('POST', '/rpc/' + name, body || {}); }
+function act(action, target, detail, urgent){ try { if (window.shuegukActivity) shuegukActivity('입학', action, target, detail || '', !!urgent); } catch (e) {} }
+function todayKst(){ return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 10); }
+function nowKst(){ return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16); }
+/* 학원 학년도 = 12월 둘째 월요일에 바뀐다(리포트 CLAUDE.md '학원 학년도') — superstar wtNowYear 와 같은 규칙 */
+function nowYear(){
+  var t = todayKst(), y = +t.slice(0, 4), d = new Date(Date.UTC(y, 11, 1)), dow = d.getUTCDay();
+  var firstMon = 1 + ((8 - dow) % 7), secMon = firstMon + 7;
+  return t >= y + '-12-' + String(secMon).padStart(2, '0') ? y + 1 : y;
+}
+function shiftGrade(g, by){ var i = LADDER.indexOf(g); if (i < 0) return ''; var j = i + by; return j >= 0 && j < LADDER.length ? LADDER[j] : ''; }
+function gradeLabel(year, g){ var m = /^([초중고])([1-6])$/.exec(g || ''); return m ? year + ' ' + ({ 초: '초등', 중: '중등', 고: '고등' })[m[1]] + ' ' + m[2] + '학년' : ''; }
+function kstLocal(ts){ if (!ts) return ''; var d = new Date(ts); return isNaN(d) ? '' : d.toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16).replace(' ', 'T'); }
+function fromLocal(v){ return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v || '') ? v + ':00+09:00' : null; }
+function dtLabel(ts){
+  if (!ts) return ''; var v = kstLocal(ts), d = new Date(v.slice(0, 10) + 'T00:00:00Z'), h = +v.slice(11, 13), mi = v.slice(14, 16);
+  return (+v.slice(5, 7)) + '/' + (+v.slice(8, 10)) + ' (' + '일월화수목금토'[d.getUTCDay()] + ') ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + mi;
+}
+function phone(p){ p = String(p || '').replace(/\D/g, ''); return p.length === 11 ? p.slice(0, 3) + '-' + p.slice(3, 7) + '-' + p.slice(7) : p; }
+function stageIdx(s){ return STAGES.indexOf(s); }
+function consultLabel(n){ var c = CONSULT.filter(function(x){ return x.name === n; })[0]; return c ? c.label : (n || ''); }
+
+/* ── 불러오기 ── */
+function loadRows(){
+  return sb('GET', '/student_waitlist?kind=eq.' + encodeURIComponent('예비') + '&select=*&order=started_on.asc,id.asc&limit=2000').then(function(r){ S.rows = r || []; });
+}
+function loadTests(){ return sb('GET', '/adm_tests?active=is.true&select=key,title,grade,areas,files,ord&order=ord.asc,key.asc').then(function(r){ S.tests = r || []; }); }
+function loadMembers(){
+  if (S.members) return Promise.resolve(S.members);
+  return rpc('msg_members').then(function(r){ S.members = (r || []).filter(function(m){ return m && m.user_id && m.name; }); return S.members; }, function(){ S.members = []; return S.members; });
+}
+function loadResults(wid){
+  return sb('GET', '/adm_results?wait_id=eq.' + wid + '&select=*&order=created_at.desc').then(function(r){ S.res[wid] = r || []; return S.res[wid]; });
+}
+function boot(){
+  TeacherAuth.ready.then(function(ctx){ S.me = ctx && ctx.profile || null; }).catch(function(){});
+  Promise.all([loadRows(), loadTests().catch(function(){ S.tests = []; }), loadMembers()]).then(function(){
+    var m = /[?&]w=(\d+)/.exec(location.search); if (m) S.sel = +m[1];
+    drawFil(); drawList(); if (S.sel) openRow(S.sel);
+  }, function(e){ $('list').innerHTML = '<div class="empty">불러오지 못했습니다 — ' + esc(e.message) + '</div>'; });
+}
+function myName(){ return (S.me && S.me.display_name) || ''; }
+
+/* ── 왼쪽 목록 ── */
+var FILS = [['진행', '진행 중'], ['입학', '입학'], ['끝', '지난 기록'], ['전체', '전체']];
+function rowGroup(r){ return r.status === '대기' ? '진행' : (r.status === '입학' || r.status === '완료') ? '입학' : '끝'; }
+function drawFil(){
+  $('fil').innerHTML = FILS.map(function(f){
+    var n = S.rows.filter(function(r){ return f[0] === '전체' || rowGroup(r) === f[0]; }).length;
+    return '<button class="pill' + (S.fil === f[0] ? ' on' : '') + '" data-fil="' + f[0] + '">' + f[1] + ' ' + n + '</button>';
+  }).join('');
+}
+function stageTag(r){
+  if (r.status !== '대기') return '<span class="tag ' + (r.status === '입학' || r.status === '완료' ? 'done' : 'no') + '">' + esc(r.status === '완료' ? '입학' : r.status) + '</span>';
+  var i = stageIdx(r.cs_stage); return i >= 0 ? '<span class="tag s' + (i + 1) + '">' + esc(r.cs_stage) + '</span>' : '<span class="tag">상담 전</span>';
+}
+function drawList(){
+  var q = S.q.replace(/\s/g, '');
+  var list = S.rows.filter(function(r){ return (S.fil === '전체' || rowGroup(r) === S.fil) && (!q || (r.name + r.school).replace(/\s/g, '').indexOf(q) >= 0); });
+  if (S.fil !== '진행') list = list.slice().reverse();
+  $('list').innerHTML = list.length ? list.map(function(r){
+    return '<button class="row' + (S.sel === r.id ? ' on' : '') + '" data-w="' + r.id + '"><span class="n">' + esc(r.name) + '</span> <span class="s">' +
+      esc([r.year, r.grade, r.school].filter(Boolean).join(' ')) + '</span><div class="tags">' + stageTag(r) +
+      (r.test_score ? '<span class="tag sc">' + esc(r.test_score) + '</span>' : '') +
+      (r.cs_at && r.status === '대기' ? '<span class="tag">상담 ' + esc(dtLabel(r.cs_at)) + '</span>' : '') +
+      (r.test_at && r.status === '대기' ? '<span class="tag">입테 ' + esc(dtLabel(r.test_at)) + '</span>' : '') + '</div></button>';
+  }).join('') : '<div class="empty">학생이 없습니다.</div>';
+}
+
+/* ── 오른쪽 자세히 ── */
+function cur(){ return S.rows.filter(function(r){ return r.id === S.sel; })[0] || null; }
+function openRow(id){
+  S.sel = id; drawList();
+  var r = cur(); if (!r){ $('det').innerHTML = '<div class="box empty">학생을 찾지 못했습니다.</div>'; return; }
+  history.replaceState(null, '', '?w=' + id);
+  drawDet();
+  loadResults(id).then(drawDet, function(){});
+}
+function memberOpts(selId, lead){
+  var ms = S.members || [], used = {}, out = '<option value="">— 고르세요 —</option>';
+  if (lead){ out += '<optgroup label="입학상담">' + CONSULT.map(function(c){ var m = ms.filter(function(x){ return x.name === c.name; })[0]; if (!m) return ''; used[m.user_id] = 1;
+    return '<option value="' + esc(m.user_id) + '" data-n="' + esc(m.name) + '"' + (m.user_id === selId ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</optgroup>'; }
+  out += '<optgroup label="선생님">' + ms.filter(function(m){ return !used[m.user_id] && m.role !== 'assistant'; }).map(function(m){
+    return '<option value="' + esc(m.user_id) + '" data-n="' + esc(m.name) + '"' + (m.user_id === selId ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</optgroup>';
+  return out;
+}
+function opts(list, v, blank){ return (blank != null ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function(x){ return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+function gradeOpts(v){ return opts(LADDER, v, '—'); }
+function drawDet(){
+  var r = cur(); if (!r) return;
+  var res = S.res[r.id], last = res && res.filter(function(x){ return x.status === '제출'; })[0];
+  var html = '';
+  // 1 학생 정보
+  html += '<div class="step"><h2><span class="no">1</span>학생 정보<span class="st">대기 시작 ' + esc(r.started_on || '') + ' · 작성자 ' + esc(r.author_name || '') + '</span></h2>' +
+    '<div class="grid"><label class="f">이름<input id="i-name" value="' + esc(r.name) + '"></label>' +
+    '<label class="f">연도<input id="i-year" type="number" value="' + esc(r.year || '') + '"></label>' +
+    '<label class="f">학년 (적은 연도 기준)<select id="i-grade">' + gradeOpts(r.grade) + '</select></label>' +
+    '<label class="f">학교<input id="i-school" value="' + esc(r.school) + '"></label>' +
+    '<label class="f">학부모님 연락처<input id="i-pp" value="' + esc(phone(r.phone_parent)) + '"></label>' +
+    '<label class="f wide">메모<textarea id="i-memo">' + esc(r.memo) + '</textarea></label></div>' +
+    '<div class="acts"><button class="btn" data-save="info">저장</button><span class="msg" id="m-info"></span>' +
+    '<a class="msg" style="margin-left:auto" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#wait" target="_blank">대기 슈스에서 보기 ↗</a></div></div>';
+  // 2 상담
+  html += '<div class="step"><h2><span class="no">2</span>상담<span class="st">' + (r.cs_stage ? '지금 단계 · ' + esc(r.cs_stage) : '상담 기록 없음') + '</span></h2>' +
+    '<div class="grid"><label class="f">문의 경로<select id="c-via">' + opts(VIAS, r.cs_via, '—') + '</select></label>' +
+    '<label class="f">상담 맡은 분<select id="c-by">' + memberOpts(r.cs_by, true) + '</select></label>' +
+    '<label class="f">상담 일시<input id="c-at" type="datetime-local" value="' + esc(kstLocal(r.cs_at)) + '"></label>' +
+    '<label class="f wide">상담 내용<textarea id="c-note" placeholder="학생 상황 · 학부모님 요청 · 희망 시간">' + esc(r.cs_note) + '</textarea></label></div>' +
+    '<div class="acts"><button class="btn" data-save="cs">저장</button><label class="chk"><input type="checkbox" id="c-dm" checked>맡은 분께 슈톡 DM</label><span class="msg" id="m-cs"></span></div>' +
+    (r.cs_log && r.cs_log.length ? '<ul class="log">' + r.cs_log.slice().reverse().slice(0, 8).map(function(l){ return '<li>' + esc(l.at) + ' · ' + esc(l.by) + ' · ' + esc(l.what) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  // 3 입학테스트
+  var t = S.tests[0];
+  html += '<div class="step"><h2><span class="no">3</span>입학테스트<span class="st">' + (r.test_score ? '최근 점수 ' + esc(r.test_score) : '') + '</span></h2>';
+  if (!S.tests.length) html += '<div class="note warn">입학테스트가 아직 없습니다.</div>';
+  else {
+    html += '<div class="grid"><label class="f">시험지<select id="t-key">' + S.tests.map(function(x){ return '<option value="' + esc(x.key) + '">' + esc(x.title) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="f">입학테스트 맡은 분<select id="t-by">' + memberOpts(r.test_by, false) + '</select></label>' +
+      '<label class="f">테스트 일시<input id="t-at" type="datetime-local" value="' + esc(kstLocal(r.test_at)) + '"></label></div>' +
+      '<div class="acts"><button class="btn" data-save="test">일정 저장</button><label class="chk"><input type="checkbox" id="t-dm" checked>맡은 분께 슈톡 DM</label><span class="msg" id="m-test"></span></div>' +
+      '<div class="acts"><button class="btn ghost" data-pdf="student">시험지 인쇄 (학생용)</button><button class="btn ghost" data-pdf="teacher">정답·해설 인쇄</button>' +
+      '<button class="btn main" data-take="1">태블릿으로 응시 시작</button><button class="btn ghost" data-omr="1">답 직접 입력</button><span class="msg" id="m-take"></span></div>';
+    if (S.omr.open) html += omrHtml();
+    if (res && res.length){
+      html += res.map(function(x){
+        if (x.status !== '제출') return '<div class="res"><div class="top"><span class="tag s2">응시 중</span> <span class="msg">' + esc(dtLabel(x.started_at)) + ' 시작 · ' + esc(x.by_name) + '</span>' +
+          '<span class="linkbox">태블릿 주소 <code>' + esc(takeUrl(x.id)) + '</code> <button class="pill" data-copy="' + esc(takeUrl(x.id)) + '">복사</button> <a class="pill" href="' + esc(takeUrl(x.id)) + '" target="_blank">열기</a> <button class="pill" data-delres="' + x.id + '">지우기</button></span></div></div>';
+        return resHtml(x);
+      }).join('');
+    } else if (res) html += '<div class="note">아직 응시 기록이 없습니다. 학원 태블릿에서 [태블릿으로 응시 시작]을 누르면 학생이 바로 풀 수 있어요.</div>';
+  }
+  html += '</div>';
+  // 4 성적표
+  html += '<div class="step"><h2><span class="no">4</span>성적표</h2>' + (last ?
+    '<label class="f wide">상담 선생님 코멘트<textarea id="r-cm" placeholder="학부모님께 드릴 말씀 — 강점·보완할 점·추천 반">' + esc(last.comment) + '</textarea></label>' +
+    '<div class="acts"><button class="btn" data-save="cm" data-rid="' + last.id + '">코멘트 저장</button><button class="btn main" data-rc="' + last.id + '">성적표 인쇄</button><span class="msg" id="m-cm"></span></div>'
+    : '<div class="note">입학테스트를 제출하면 성적표를 만들 수 있습니다.</div>') + '</div>';
+  // 5 결과 안내
+  html += '<div class="step"><h2><span class="no">5</span>결과 안내<span class="st">' + (r.test_result ? esc(r.test_result) : '') + '</span></h2>' +
+    '<div class="seg2" id="o-res">' + ['합격', '보류', '탈락'].map(function(k){ return '<button class="pill' + (r.test_result === k ? ' on' : '') + '" data-out="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
+    '<label class="f wide" style="margin-top:10px">결과 안내 메모<textarea id="o-note" placeholder="안내한 날 · 학부모님 반응 · 등록 희망 시기">' + esc(r.result_note) + '</textarea></label>' +
+    '<div class="acts"><button class="btn" data-save="out">저장</button><span class="msg" id="m-out"></span></div></div>';
+  // 6 등록 + 7 시간표 배치
+  html += regHtml(r) + placeHtml(r);
+  $('det').innerHTML = html;
+  if (r.student_id || (r.status === '입학' && r.done_note)) fillPlace(r);
+}
+function takeUrl(id){ return location.href.replace(/admission\.html.*$/, 'adm_take.html?r=' + id); }
+function areaCls(p){ return p >= 0.8 ? '' : p >= 0.5 ? ' mid' : ' low'; }
+function diagOf(t, a){ var ar = ((t && t.areas) || []).filter(function(x){ return x.name === a.name; })[0]; if (!ar || !a.total) return ''; var p = a.correct / a.total; return p >= 0.8 ? ar.good : p >= 0.5 ? ar.mid : ar.low; }
+function testOf(key){ return S.tests.filter(function(x){ return x.key === key; })[0] || null; }
+function resHtml(x){
+  var t = testOf(x.test_key);
+  return '<div class="res"><div class="top"><span class="big">' + x.score + '<small>점</small></span><span class="msg">' + esc((t && t.title) || x.test_key) + ' · ' + x.correct + ' / ' + x.total + '문항 · ' +
+    esc(dtLabel(x.submitted_at)) + ' 제출</span><button class="pill" data-omr="' + x.id + '" style="margin-left:auto">답 고치기</button></div>' +
+    '<div class="bars">' + (x.areas || []).map(function(a){ var p = a.total ? a.correct / a.total : 0;
+      return '<div class="bar"><b>' + esc(a.name) + '</b><span class="tr"><i class="' + areaCls(p).trim() + '" style="width:' + Math.round(p * 100) + '%"></i></span><span>' + a.correct + ' / ' + a.total + '</span></div>'; }).join('') + '</div>' +
+    (x.wrong && x.wrong.length ? '<div class="wrongs">' + x.wrong.map(function(n){ return '<span>' + n + '번</span>'; }).join('') + '</div>' : '<div class="note">모두 맞혔습니다.</div>') + '</div>';
+}
+function omrHtml(){
+  var t = testOf(($('t-key') && $('t-key').value) || (S.tests[0] && S.tests[0].key)), a = S.omr.ans || {};
+  if (!t) return '';
+  return '<div class="res"><div class="top"><b>답 직접 입력</b><span class="msg">학생 답안지를 보고 번호를 눌러 주세요. 다시 누르면 지워져요.</span></div><div class="omr">' +
+    (t.areas || []).map(function(ar){
+      var h = '<div class="ar">' + esc(ar.name) + ' 영역</div>';
+      for (var n = ar.from; n <= ar.to; n++) h += '<div class="q"><b>' + n + '</b>' + [1,2,3,4,5].map(function(k){ return '<button data-pk="' + n + ':' + k + '" class="' + (a[n] === String(k) ? 'on' : '') + '">' + '①②③④⑤'[k - 1] + '</button>'; }).join('') + '</div>';
+      return h;
+    }).join('') + '</div><div class="acts"><button class="btn main" data-omrsave="1">채점하기</button><button class="btn ghost" data-omrclose="1">닫기</button><span class="msg" id="m-omr"></span></div></div>';
+}
+
+/* ── 저장 ── */
+function setMsg(id, t, k){ var e = $(id); if (e){ e.textContent = t; e.className = 'msg' + (k ? ' ' + k : ''); } }
+function logEntry(what){ return { at: nowKst().replace('T', ' '), by: myName() || '선생님', what: what }; }
+function patchRow(r, body, what){
+  if (what) body.cs_log = (r.cs_log || []).concat([logEntry(what)]).slice(-50);
+  return sb('PATCH', '/student_waitlist?id=eq.' + r.id, body).then(function(rows){
+    var nr = rows && rows[0]; if (nr){ for (var i = 0; i < S.rows.length; i++) if (S.rows[i].id === nr.id) S.rows[i] = nr; }
+    drawFil(); drawList(); return nr;
+  });
+}
+function advance(r, want){ return stageIdx(want) > stageIdx(r.cs_stage) ? want : r.cs_stage; }
+function saveInfo(r){
+  var name = $('i-name').value.trim(); if (!name){ setMsg('m-info', '이름을 적어 주세요.', 'err'); return; }
+  var y = +$('i-year').value; if (!(y >= 2020 && y <= 2040)){ setMsg('m-info', '연도를 확인해 주세요.', 'err'); return; }
+  patchRow(r, { name: name, year: y, grade: $('i-grade').value, school: $('i-school').value.trim(), phone_parent: $('i-pp').value.replace(/\D/g, ''), memo: $('i-memo').value.trim(), updated_by_name: myName() })
+    .then(function(){ drawDet(); setMsg('m-info', '저장했습니다.', 'ok'); }, function(e){ setMsg('m-info', '저장하지 못했습니다 — ' + e.message, 'err'); });
+}
+function selName(sel){ var o = sel.options[sel.selectedIndex]; return o && o.getAttribute('data-n') || ''; }
+function sendDm(r, to, toName, kind, at){
+  if (!to || to === (S.me && S.me.user_id)) return Promise.resolve(to ? '본인이 맡은 ' + kind + '은 DM을 보내지 않았어요.' : '');
+  var lines = ['[입학상담] ' + r.name + ' ' + kind + ' ' + dtLabel(at), '학생: ' + [r.year, r.grade, r.school].filter(Boolean).join(' '),
+    r.phone_parent ? '학부모님: ' + phone(r.phone_parent) : '', r.cs_via ? '문의 경로: ' + r.cs_via : '',
+    kind === '입학테스트' && r.cs_note ? '상담 내용: ' + r.cs_note : '', '보낸 사람: ' + (myName() || '') + ' · 슈국 운영 → 입학에서 자세히 볼 수 있어요.'].filter(Boolean);
+  var txt = lines.join('\n'); if (txt.length > 300) txt = txt.slice(0, 299) + '…';
+  return rpc('msg_note_send', { p_to: [to], p_text: txt }).then(function(rows){
+    (rows || []).forEach(function(t){ if (t && t.id) pushHand(t.id); });
+    return consultLabel(toName) + '께 ' + kind + ' 일정을 슈톡 DM으로 알렸어요.';
+  }, function(e){ return /no_recipient/.test(String(e.message)) ? '' : kind + ' DM을 보내지 못했어요 — 슈톡으로 직접 알려 주세요.'; });
+}
+function pushHand(taskId){
+  var s = null; try { s = JSON.parse(localStorage.getItem('shueguk_teacher_session_v2') || 'null'); } catch (e) {}
+  if (!s || !s.access_token) return;
+  var go = function(){ return fetch(SB + '/functions/v1/msg-push', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: SBK },
+    body: JSON.stringify({ action: 'hand', task_id: taskId }) }).then(function(x){ if (!x.ok) throw new Error('push'); }); };
+  go().catch(function(){ setTimeout(function(){ go().catch(function(){}); }, 5000); });
+}
+function saveCs(r){
+  var via = $('c-via').value, bySel = $('c-by'), by = bySel.value || null, byName = selName(bySel), at = fromLocal($('c-at').value), note = $('c-note').value.trim();
+  var want = note ? '상담 완료' : at ? '상담 예정' : via ? '문의' : '';
+  var changed = (by || '') !== (r.cs_by || '') || (at ? new Date(at).getTime() : 0) !== (r.cs_at ? new Date(r.cs_at).getTime() : 0);
+  var body = { cs_via: via, cs_by: by, cs_by_name: byName, cs_at: at, cs_note: note, cs_stage: want ? advance(r, want) : r.cs_stage, updated_by_name: myName() };
+  var what = '상담' + (at ? ' ' + dtLabel(at) : '') + (byName ? ' · ' + consultLabel(byName) : '') + (note && note !== r.cs_note ? ' · 내용 기록' : '');
+  patchRow(r, body, what).then(function(nr){
+    act('상담 저장', r.name, what, false);
+    var dm = changed && by && at && $('c-dm') && $('c-dm').checked ? sendDm(nr || r, by, byName, '상담', at) : Promise.resolve('');
+    return dm.then(function(t){ drawDet(); setMsg('m-cs', '저장했습니다. ' + t, 'ok'); });
+  }, function(e){ setMsg('m-cs', '저장하지 못했습니다 — ' + e.message, 'err'); });
+}
+function saveTest(r){
+  var bySel = $('t-by'), by = bySel.value || null, byName = selName(bySel), at = fromLocal($('t-at').value);
+  var changed = (by || '') !== (r.test_by || '') || (at ? new Date(at).getTime() : 0) !== (r.test_at ? new Date(r.test_at).getTime() : 0);
+  var body = { test_by: by, test_by_name: byName, test_at: at, cs_stage: at ? advance(r, '입테 예정') : r.cs_stage, updated_by_name: myName() };
+  patchRow(r, body, '입학테스트' + (at ? ' ' + dtLabel(at) : '') + (byName ? ' · ' + byName : '')).then(function(nr){
+    var dm = changed && by && at && $('t-dm') && $('t-dm').checked ? sendDm(nr || r, by, byName, '입학테스트', at) : Promise.resolve('');
+    return dm.then(function(t){ drawDet(); setMsg('m-test', '저장했습니다. ' + t, 'ok'); });
+  }, function(e){ setMsg('m-test', '저장하지 못했습니다 — ' + e.message, 'err'); });
+}
+function saveOut(r, pick){
+  var res = pick != null ? pick : r.test_result, note = $('o-note').value.trim();
+  patchRow(r, { test_result: res, result_note: note, cs_stage: res ? advance(r, '결과 안내') : r.cs_stage, updated_by_name: myName() }, '결과 안내' + (res ? ' · ' + res : ''))
+    .then(function(nr){
+      act('결과 안내', r.name, res || '', false);
+      if (res === '탈락' && nr && nr.status === '대기' && confirm(r.name + ' 학생을 입테탈락으로 바꿀까요? 진행 중 목록에서 빠지고 지난 기록에 남아요.')){
+        return patchRow(nr, { status: '입테탈락', done_note: note, done_by_name: myName() }, '입테탈락').then(function(){ drawDet(); setMsg('m-out', '입테탈락으로 바꿨습니다.', 'ok'); });
+      }
+      drawDet(); setMsg('m-out', '저장했습니다.', 'ok');
+    }, function(e){ setMsg('m-out', '저장하지 못했습니다 — ' + e.message, 'err'); });
+}
+
+/* ── 시험지 PDF ── */
+function openPdf(kind){
+  var t = testOf($('t-key').value), f = t && t.files && t.files[kind];
+  if (!f || !f.path){ setMsg('m-take', '이 시험의 ' + (kind === 'student' ? '학생용 시험지' : '정답·해설') + ' 파일이 없습니다.', 'err'); return; }
+  var w = window.open('', '_blank');
+  setMsg('m-take', '파일을 여는 중…');
+  fetch(SB + '/storage/v1/object/authenticated/adm-files/' + f.path.split('/').map(encodeURIComponent).join('/'), { headers: { apikey: SBK } })
+    .then(function(x){ if (!x.ok) throw new Error('HTTP ' + x.status); return x.blob(); })
+    .then(function(b){ var u = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); if (w) w.location.href = u; else location.href = u; setMsg('m-take', '새 창에서 인쇄해 주세요.', 'ok'); act('시험지 인쇄', t.title, kind === 'student' ? '학생용' : '정답·해설', false); },
+      function(e){ if (w) w.close(); setMsg('m-take', '파일을 열지 못했습니다 — ' + e.message, 'err'); });
+}
+
+/* ── 응시 ── */
+function startTake(r){
+  var key = $('t-key').value;
+  setMsg('m-take', '응시를 만드는 중…');
+  sb('POST', '/adm_results', { wait_id: r.id, test_key: key, name: r.name, school: r.school, grade: r.grade, by_name: myName() }).then(function(rows){
+    var x = rows && rows[0]; if (!x) throw new Error('만들지 못했어요');
+    act('입학테스트 시작', r.name, (testOf(key) || {}).title || key, false);
+    if (stageIdx(r.cs_stage) < stageIdx('입테 예정')) patchRow(r, { cs_stage: '입테 예정' }, '입학테스트 응시 시작');
+    return loadResults(r.id).then(function(){ drawDet(); window.open(takeUrl(x.id), '_blank'); setMsg('m-take', '새 창에서 학생이 풀면 됩니다. 다른 기기라면 아래 주소를 그 기기에서 여세요.', 'ok'); });
+  }).catch(function(e){ setMsg('m-take', '시작하지 못했습니다 — ' + e.message, 'err'); });
+}
+function omrSave(r){
+  var a = S.omr.ans || {}, key = $('t-key').value;
+  var go = S.omr.rid ? Promise.resolve({ id: S.omr.rid }) :
+    sb('POST', '/adm_results', { wait_id: r.id, test_key: key, name: r.name, school: r.school, grade: r.grade, by_name: myName() }).then(function(rows){ return rows[0]; });
+  setMsg('m-omr', '채점하는 중…');
+  go.then(function(x){ return rpc('adm_submit', { p_id: x.id, p_answers: a }); }).then(function(){
+    S.omr = {}; return Promise.all([loadResults(r.id), loadRows()]);
+  }).then(function(){ act('입학테스트 채점', r.name, '답 직접 입력', false); drawFil(); drawList(); drawDet(); },
+    function(e){ setMsg('m-omr', '채점하지 못했습니다 — ' + e.message, 'err'); });
+}
+function saveComment(r, rid){
+  var cm = $('r-cm').value.trim();
+  sb('PATCH', '/adm_results?id=eq.' + rid, { comment: cm, updated_at: new Date().toISOString() }).then(function(){
+    (S.res[r.id] || []).forEach(function(x){ if (x.id === rid) x.comment = cm; }); setMsg('m-cm', '저장했습니다.', 'ok');
+  }, function(e){ setMsg('m-cm', '저장하지 못했습니다 — ' + e.message, 'err'); });
+}
+
+/* ── 성적표 ── */
+function rcHtml(r, x){
+  var t = testOf(x.test_key) || { areas: [] }, items = S.items && S.items[x.test_key] || [];
+  var ask = {}; items.forEach(function(i){ ask[i.no] = i; });
+  var bar = function(a){ var p = a.total ? a.correct / a.total : 0; return '<span class="rb"><i style="width:' + Math.round(p * 100) + '%"></i></span>'; };
+  return '<div class="rc"><div class="top"><div><div class="logo">Shueguk</div><div class="tt">' + esc(t.title || '입학테스트') + ' 성적표</div></div>' +
+    '<div style="text-align:right;font-size:12px;color:#5C6A64">이수경국어학원<br>' + esc(dtLabel(x.submitted_at).replace(/\s[오][전후].*$/, '')) + ' 응시</div></div>' +
+    '<div class="meta"><div><b>이름</b>' + esc(r.name) + '</div><div><b>학교</b>' + esc(r.school || '—') + '</div><div><b>학년</b>' + esc([r.year, r.grade].filter(Boolean).join(' ')) + '</div><div><b>맞힌 문항</b>' + x.correct + ' / ' + x.total + '</div></div>' +
+    '<div class="sum"><div class="sc">' + x.score + '<small>점</small></div><div style="font-size:13px;color:#5C6A64">100점 만점 · 영역마다 맞힌 비율로 진단했습니다.</div></div>' +
+    '<h4>영역별 점수와 진단</h4><table><tr><th style="width:56px">영역</th><th style="width:150px">맞힌 수</th><th>진단</th></tr>' +
+    (x.areas || []).map(function(a){ return '<tr><td><b>' + esc(a.name) + '</b></td><td>' + bar(a) + ' ' + a.correct + ' / ' + a.total + '</td><td>' + esc(diagOf(t, a)) + '</td></tr>'; }).join('') + '</table>' +
+    '<h4>틀린 문항</h4>' + (x.wrong && x.wrong.length ? '<table><tr><th style="width:46px">번호</th><th style="width:56px">영역</th><th>묻는 내용</th></tr>' +
+      x.wrong.map(function(n){ var i = ask[n] || {}; return '<tr><td>' + n + '번</td><td>' + esc(i.area || '') + '</td><td>' + esc(i.ask || '') + '</td></tr>'; }).join('') + '</table>' : '<div class="cm">모든 문항을 맞혔습니다.</div>') +
+    '<h4>상담 선생님 코멘트</h4><div class="cm">' + esc(x.comment || '') + '</div>' +
+    '<div class="foot"><span>이수경국어 · 다르게 하기의 힘</span><span>' + esc(r.cs_by_name ? '상담 ' + consultLabel(r.cs_by_name) : '') + '</span></div></div>';
+}
+function openRc(r, rid){
+  var x = (S.res[r.id] || []).filter(function(y){ return y.id === rid; })[0]; if (!x) return;
+  if ($('r-cm')) x.comment = $('r-cm').value.trim();
+  var need = S.items && S.items[x.test_key] ? Promise.resolve() :
+    sb('GET', '/adm_tests?key=eq.' + encodeURIComponent(x.test_key) + '&select=items').then(function(rows){ S.items = S.items || {}; S.items[x.test_key] = (rows && rows[0] && rows[0].items) || []; });
+  need.then(function(){ $('rcPrev').innerHTML = rcHtml(r, x); $('rcModal').classList.add('on'); S.rcFor = [r, x]; });
+}
+function printRc(){
+  var p = S.rcFor; if (!p) return;
+  $('rcwrap').innerHTML = rcHtml(p[0], p[1]);
+  var old = document.title; document.title = p[0].name + ' 입학테스트 성적표';
+  document.body.classList.add('rc-print');
+  var done = function(){ document.body.classList.remove('rc-print'); document.title = old; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(ok){ setTimeout(ok, 3000); })]) : Promise.resolve()).then(function(){ window.print(); });
+  act('성적표 인쇄', p[0].name, p[1].score + '점', false);
+}
+
+/* ── 등록 ── */
+function regHtml(r){
+  var done = r.status === '입학' || r.status === '완료';
+  var h = '<div class="step"><h2><span class="no">6</span>등록<span class="st">' + (done ? '입학 처리됨' : '') + '</span></h2>';
+  if (done){
+    h += '<div class="note">이 학생은 입학 처리됐습니다' + (r.done_note ? ' — ' + esc(r.done_note) : '') + '. ' + (S.reg && S.reg.wid === r.id && S.reg.token ? '<a href="' + esc(S_BASE + S.reg.token) + '" target="_blank">학생 페이지 열기 ↗</a>' : '') + '</div></div>';
+    return h;
+  }
+  var y = r.year || nowYear(), gl = gradeLabel(y, r.grade);
+  return h + '<div class="grid"><label class="f">등록 이름<input id="g-name" value="' + esc(r.name) + '"></label>' +
+    '<label class="f">학년 (저장 값)<input id="g-grade" value="' + esc(gl) + '" placeholder="2027 중등 1학년"></label>' +
+    '<label class="f">학교<input id="g-school" value="' + esc(r.school) + '"></label>' +
+    '<label class="f">담당 선생님<input id="g-teacher" list="g-tl" placeholder="이름"><datalist id="g-tl">' + (S.members || []).filter(function(m){ return m.role !== 'assistant'; }).map(function(m){ return '<option value="' + esc(m.name) + '">'; }).join('') + '</datalist></label>' +
+    '<label class="f">학생 휴대폰<input id="g-pstu" inputmode="numeric" placeholder="01012345678"></label>' +
+    '<label class="f">학부모님1 휴대폰<input id="g-pp1" inputmode="numeric" value="' + esc(String(r.phone_parent || '').replace(/\D/g, '')) + '"></label>' +
+    '<label class="f">학부모님2 휴대폰 (선택)<input id="g-pp2" inputmode="numeric"></label>' +
+    '<label class="f wide">메모<input id="g-memo" value="' + esc((r.memo || '').slice(0, 80)) + '"></label></div>' +
+    '<div class="acts"><button class="btn main" data-reg="1">등록하기</button><span class="msg" id="m-reg">학생 페이지 접근코드가 만들어지고, 대기 슈스 줄은 입학으로 바뀝니다.</span></div>' +
+    '<div id="g-warn"></div></div>';
+}
+function stuAll(){
+  var out = [], page = function(from){
+    return sb('GET', '/students?select=id,seq,name,school,grade,student_id,enrolled,code&order=id.asc&offset=' + from + '&limit=1000').then(function(rows){ out = out.concat(rows || []); return rows && rows.length === 1000 ? page(from + 1000) : out; });
+  };
+  return page(0);
+}
+function randTok(){ var c = 'abcdefghijklmnopqrstuvwxyz0123456789', s = ''; for (var i = 0; i < 10; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
+function doRegister(r, force){
+  var name = $('g-name').value.trim(), grade = $('g-grade').value.trim(), school = $('g-school').value.trim();
+  var pstu = $('g-pstu').value.replace(/\D/g, ''), pp1 = $('g-pp1').value.replace(/\D/g, ''), pp2 = $('g-pp2').value.replace(/\D/g, '');
+  if (!name || !grade || !school){ setMsg('m-reg', '이름·학년·학교를 적어 주세요.', 'err'); return; }
+  if (!/^\d{4} (초등|중등|고등) [1-6]학년$/.test(grade)){ setMsg('m-reg', "학년은 '2027 중등 1학년'처럼 적어 주세요.", 'err'); return; }
+  if (pstu.length < 8 || pstu.length > 11){ setMsg('m-reg', '학생 휴대폰 번호를 확인해 주세요. (숫자 8~11자리)', 'err'); return; }
+  if (pp1.length < 8 || pp1.length > 11){ setMsg('m-reg', '학부모님1 휴대폰 번호를 확인해 주세요.', 'err'); return; }
+  if (pp2 && (pp2.length < 8 || pp2.length > 11)){ setMsg('m-reg', '학부모님2 번호를 확인해 주세요. (없으면 비워 두세요)', 'err'); return; }
+  var sid = pp1.slice(-8), base = name.replace(/[A-Za-z]$/, '');
+  setMsg('m-reg', '등록하는 중…');
+  stuAll().then(function(rows){
+    var warns = [], used = {}, maxSeq = 0;
+    rows.forEach(function(s){
+      maxSeq = Math.max(maxSeq, s.seq || 0); if (s.code) used[s.code] = 1;
+      if (!s.name || LEFT_RE.test(String(s.enrolled || ''))) return;
+      var who = s.name + ' (' + s.school + ' ' + s.grade + ')';
+      if (s.name === name) warns.push('같은 이름의 재원생이 있습니다: ' + who + ' — 동명이인이면 이름 뒤에 A·B를 붙여 등록하세요.');
+      else if (s.name.replace(/[A-Za-z]$/, '') === base) warns.push('접미사 동명이인이 있습니다: ' + who);
+      if (String(s.student_id || '').replace(/^'/, '') === sid) warns.push('같은 번호(8자리)의 재원생이 있습니다: ' + who + ' — 형제라면 그대로 등록하세요.');
+    });
+    if (warns.length && !force){
+      $('g-warn').innerHTML = '<div class="note warn"><b>확인해 주세요</b><ul style="margin:6px 0">' + warns.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('') + '</ul><button class="btn red" data-reg="force">그래도 등록하기</button></div>';
+      setMsg('m-reg', ''); return;
+    }
+    var token; do { token = randTok(); } while (used[token]);
+    var teacher = $('g-teacher').value.trim(), memo = $('g-memo').value.trim();
+    return sb('POST', '/students', { seq: maxSeq + 1, student_id: sid, name: name, school: school, grade: grade, teacher: teacher, memo: memo,
+      class_a: '', class_b: '', naeshin_a: '', naeshin_b: '', enrolled: '', code: token, student_phone: pstu.slice(-8), reg_date: todayKst(),
+      phone_student: pstu, phone_parent1: pp1, phone_parent2: pp2 }).then(function(ins){
+      var stu = ins && ins[0];
+      // 시트 사본 — 백엔드 addStudent 가 같은 접근코드로(학생정보 탭)
+      fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'addStudent', pw: SERVER_PW, force: '1', token: token,
+        name: name, school: school, grade: grade, sid: sid, sphone: pstu.slice(-8), teacher: teacher, memo: memo, classA: '', classB: '', progress: '', checkup: '' }) }).catch(function(){});
+      S.reg = { wid: r.id, token: token, name: name, stuId: stu && stu.id, school: school, grade: grade };
+      act('신입 등록', name + ' (' + school + ' ' + grade + ')', '입학 메뉴', true);
+      S.fil = '입학';
+      return patchRow(r, { status: '입학', done_note: '입학 메뉴에서 등록 · ' + todayKst(), done_by_name: myName(), updated_by_name: myName() }, '등록 · 입학');
+    }).then(function(){ drawDet(); var e = $('det').querySelector('[data-place]'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  }).catch(function(e){ setMsg('m-reg', '등록하지 못했습니다 — ' + e.message, 'err'); });
+}
+
+/* ── 시간표 배치 ── */
+function placeHtml(r){
+  var done = r.status === '입학' || r.status === '완료';
+  var h = '<div class="step"><h2><span class="no">7</span>시간표 배치</h2>';
+  if (!done) return h + '<div class="note">등록하면 반을 고를 수 있습니다.</div></div>';
+  return h + '<div id="pl-box"><div class="msg">반 목록을 불러오는 중…</div></div></div>';
+}
+function slotOf(c){ return c ? String(c.day) + String(c.start_time) : ''; }
+function ttGrade(nm){ var m = /([초중고])\s*([1-6])/.exec(String(nm || '')); return m ? m[1] + m[2] : ''; }
+function loadTT(){
+  if (S.tt) return Promise.resolve(S.tt);
+  return sb('GET', '/tt_classes?class_id=not.like.w*&select=book,class_id,name,day,start_time,teacher,location,roster,cap&order=book.asc,name.asc&limit=2000').then(function(rows){ S.tt = rows || []; return S.tt; });
+}
+function loadPlan(){
+  if (S.plan) return Promise.resolve(S.plan);
+  return Promise.all([
+    sb('GET', '/tt_plan_config?plan=in.(' + encodeURIComponent(PLAN) + ',' + encodeURIComponent(NPLAN) + ')&select=plan,classes'),
+    sb('GET', '/tt_plan_students?plan=eq.' + encodeURIComponent(PLAN) + '&excluded=is.false&select=ga,na&limit=10000')
+  ]).then(function(a){
+    var cfg = {}; (a[0] || []).forEach(function(x){ cfg[x.plan] = (x.classes || []).filter(function(c){ return c && c.id && c.id !== '__meta'; }); });
+    var cnt = {}; (a[1] || []).forEach(function(x){ [x.ga, x.na].forEach(function(id){ if (id) cnt[id] = (cnt[id] || 0) + 1; }); });
+    S.plan = { reg: cfg[PLAN] || [], ns: cfg[NPLAN] || [], cnt: cnt }; return S.plan;
+  });
+}
+function rosterN(c){ return String(c.roster || '').split(/\s+/).filter(String).length; }
+function ttOpt(c){ var n = rosterN(c); return '<option value="' + esc(c.book + '|' + c.class_id) + '">' + esc(c.name) + ' · ' + esc(c.day) + ' ' + esc(c.start_time) + (c.teacher ? ' · ' + esc(c.teacher) + 'T' : '') + ' · ' + n + '명' + (c.cap ? ' / 정원 ' + c.cap + (n >= c.cap ? ' · 마감' : '') : '') + '</option>'; }
+function fillPlace(r){
+  var stuName = (S.reg && S.reg.wid === r.id && S.reg.name) || r.name;
+  var nowG = shiftGrade(r.grade, nowYear() - (r.year || nowYear())), planG = shiftGrade(r.grade, 2027 - (r.year || nowYear()));
+  var usePlan = todayKst() < PLAN_UNTIL;
+  Promise.all([loadTT(), usePlan ? loadPlan() : Promise.resolve(null)]).then(function(a){
+    if (!$('pl-box')) return;
+    var tt = a[0], P = a[1], h = '';
+    var sel = function(book, label, id, kind){
+      var list = tt.filter(function(c){ return c.book === book; }), mine = list.filter(function(c){ return ttGrade(c.name) === nowG; });
+      if (mine.length) list = mine;
+      return '<label class="f">' + label + '<select id="' + id + '"><option value="">배정 안 함</option>' + list.map(ttOpt).join('') + '</select></label>';
+    };
+    h += '<div class="note">' + esc(stuName) + ' 학생을 반 명단에 넣습니다. 학년 ' + esc(nowG || '—') + ' 반을 먼저 보여 드려요' + (nowG ? '' : ' (지금 학년이 없어 모든 반)') + '.</div>';
+    h += '<div class="plsec" style="border:0;padding-top:4px"><h4>지금 시간표</h4><div class="grid">' + sel('정규', '정규 가 반', 'p-a') + sel('정규', '정규 나 반', 'p-b') + sel('내신', '내신 진도 반', 'p-p') + sel('내신', '내신 확인 반', 'p-c') + '</div>' +
+      '<div class="acts"><label class="chk"><input type="checkbox" id="p-pend">입학 예정 (등원 시작일)</label><input type="date" id="p-start" min="' + todayKst() + '" disabled style="border:1px solid #DFE5E1;border-radius:10px;padding:6px 8px"></div></div>';
+    if (P){
+      var list = P.reg.filter(function(c){ return c.grade === planG; });
+      var isGa = function(c){ return c.part === '가' || c.part === '문학' || c.part === '수업'; };
+      var po = function(c){ var n = P.cnt[c.id] || 0; return '<option value="' + esc(c.id) + '">' + esc(c.center || '') + ' · ' + esc(c.name || '') + ' · ' + esc(c.day || '') + ' ' + esc(c.start || '') + (c.teacher ? ' · ' + esc(c.teacher) + 'T' : '') + ' · ' + n + '명</option>'; };
+      h += '<div class="plsec"><h4>2027 전체 시간표 계획 <span class="seats">(12/14 개편 — ' + esc(planG || '—') + ' 반)</span></h4>' + (list.length ?
+        '<div class="grid"><label class="f">2027 가 반<select id="p27g"><option value="">배정 안 함</option>' + list.filter(isGa).map(po).join('') + '</select></label>' +
+        '<label class="f">2027 나 반<select id="p27n"><option value="">배정 안 함</option>' + list.filter(function(c){ return !isGa(c); }).map(po).join('') + '</select></label></div>' +
+        '<div class="seats">12/14 시간표 개편 때 이 계획대로 새 반이 만들어집니다. 개편 전에 등록한 학생은 여기에도 꼭 넣어 주세요.</div>'
+        : '<div class="seats">계획에 ' + esc(planG || '이 학년') + ' 반이 없습니다.</div>') + '</div>';
+    }
+    h += '<div class="acts"><button class="btn main" data-place="1">시간표에 넣기</button><span class="msg" id="m-pl"></span></div>';
+    $('pl-box').innerHTML = h;
+  }, function(e){ if ($('pl-box')) $('pl-box').innerHTML = '<div class="note warn">반 목록을 불러오지 못했습니다 — ' + esc(e.message) + '</div>'; });
+}
+function ttPick(id){ var v = $(id) && $(id).value; if (!v) return null; var p = v.split('|'); return (S.tt || []).filter(function(c){ return c.book === p[0] && c.class_id === p[1]; })[0] || null; }
+function ttAppend(nm, c, tok){
+  return sb('GET', '/tt_classes?book=eq.' + encodeURIComponent(c.book) + '&class_id=eq.' + encodeURIComponent(c.class_id) + '&select=roster').then(function(rows){
+    if (!rows || !rows.length) throw new Error('반을 찾을 수 없어요');
+    var old = String(rows[0].roster || ''), toks = old.split(/\s+/).filter(String);
+    var plain = function(t){ return String(t).replace(/^\s*\([^)]*\)\s*/, '').replace(/\(.*\)$/, ''); };
+    if (toks.some(function(t){ return plain(t) === nm; })) return 'had';
+    return sb('PATCH', '/tt_classes?book=eq.' + encodeURIComponent(c.book) + '&class_id=eq.' + encodeURIComponent(c.class_id) + '&roster=eq.' + encodeURIComponent(old),
+      { roster: (old.trim() ? old.trim() + ' ' : '') + (tok || nm) }).then(function(x){ if (!x || !x.length) throw new Error('다른 저장과 겹쳤어요 — 다시 눌러 주세요'); return 'ok'; });
+  });
+}
+function md(ymd){ return (+ymd.slice(5, 7)) + '/' + (+ymd.slice(8, 10)); }
+function doPlace(r){
+  var nm = (S.reg && S.reg.wid === r.id && S.reg.name) || r.name, school = (S.reg && S.reg.wid === r.id && S.reg.school) || r.school;
+  var picks = [['p-a', 'class_a'], ['p-b', 'class_b'], ['p-p', 'naeshin_a'], ['p-c', 'naeshin_b']].map(function(p){ return { c: ttPick(p[0]), col: p[1] }; }).filter(function(p){ return p.c; });
+  var ga = $('p27g') ? $('p27g').value : '', na = $('p27n') ? $('p27n').value : '';
+  var start = $('p-pend') && $('p-pend').checked ? $('p-start').value : '';
+  if ($('p-pend') && $('p-pend').checked && !(start > todayKst())){ setMsg('m-pl', '등원 시작일을 오늘보다 뒤 날짜로 골라 주세요.', 'err'); return; }
+  if (!picks.length && !ga && !na){ setMsg('m-pl', '반을 하나 이상 골라 주세요.', 'err'); return; }
+  var tok = start ? nm + '(' + md(start) + '부터)' : nm, reason = '신입 등록(입학 메뉴)' + (start ? ' · ' + md(start) + '부터 등원' : '');
+  var ok = [], fail = [], chain = Promise.resolve(), slots = {};
+  setMsg('m-pl', '넣는 중…');
+  picks.forEach(function(p){
+    chain = chain.then(function(){
+      return ttAppend(nm, p.c, tok).then(function(){
+        ok.push(p.c.name + ' ' + p.c.day + p.c.start_time); slots[p.col] = slotOf(p.c);
+        sb('POST', '/tt_log', { kind: '추가', student: nm, book: p.c.book, to_class_id: p.c.class_id, to_class: p.c.name, reason: reason, author: myName() }, 'return=minimal').catch(function(){});
+        fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'timetableAdd', pw: SERVER_PW, book: p.c.book, student: tok, toId: p.c.class_id, reason: reason }) }).catch(function(){});
+      }, function(e){ fail.push(p.c.name + ' (' + e.message + ')'); });
+    });
+  });
+  chain = chain.then(function(){
+    if (!Object.keys(slots).length) return;
+    var q = S.reg && S.reg.wid === r.id && S.reg.stuId ? 'id=eq.' + S.reg.stuId : 'name=eq.' + encodeURIComponent(nm) + '&school=eq.' + encodeURIComponent(school);
+    return sb('PATCH', '/students?' + q, slots, 'return=minimal').catch(function(){});
+  });
+  if (ga || na) chain = chain.then(function(){ return p27Save(nm, school, ga, na).then(function(m){ ok.push(m); }, function(e){ fail.push('2027 계획 (' + e.message + ')'); }); });
+  chain.then(function(){
+    S.tt = null; S.plan = null;
+    act('시간표 배치', nm, ok.join(', '), true);
+    patchRow(r, { done_note: (r.done_note || '') + ' · 시간표 ' + ok.length + '곳' }, '시간표 배치 · ' + ok.join(', ')).catch(function(){});
+    setMsg('m-pl', (ok.length ? '✓ 넣었습니다: ' + ok.join(', ') : '') + (fail.length ? ' — 못 넣은 반: ' + fail.join(', ') : ''), fail.length ? 'err' : 'ok');
+  });
+}
+function p27Save(nm, school, ga, na){
+  return loadPlan().then(function(P){
+    var nsHas = function(id){ return id && P.ns.some(function(x){ return x.id === 'N' + id; }) ? 'N' + id : ''; };
+    var rows = [{ plan: PLAN, ga: ga, na: na }], nga = nsHas(ga), nna = nsHas(na);
+    if (nga || nna) rows.push({ plan: NPLAN, ga: nga, na: nna });
+    return rows.reduce(function(pr, x){
+      return pr.then(function(){
+        return sb('GET', '/tt_plan_students?plan=eq.' + encodeURIComponent(x.plan) + '&student=eq.' + encodeURIComponent(nm) + '&select=id,school').then(function(ex){
+          var author = '입학 메뉴' + (myName() ? ' · ' + myName() : '');
+          if (ex && ex.length){
+            if (ex[0].school && ex[0].school !== school) throw new Error('같은 이름의 다른 학교(' + ex[0].school + ') 학생이 이미 계획에 있어요');
+            return sb('PATCH', '/tt_plan_students?id=eq.' + ex[0].id, { school: school, ga: x.ga, na: x.na, excluded: false, author: author, updated_at: new Date().toISOString() });
+          }
+          return sb('POST', '/tt_plan_students', { plan: x.plan, student: nm, school: school, ga: x.ga, na: x.na, excluded: false, src: '입학 메뉴', author: author });
+        });
+      });
+    }, Promise.resolve()).then(function(){ return '2027 시간표 계획'; });
+  });
+}
+
+/* ── 새 학생 ── */
+function newForm(){
+  S.sel = null; drawList(); history.replaceState(null, '', location.pathname);
+  var y = nowYear() + 1;
+  $('det').innerHTML = '<div class="step"><h2><span class="no">1</span>새 학생 · 문의 접수</h2><div class="grid">' +
+    '<label class="f">이름<input id="n-name"></label><label class="f">연도<input id="n-year" type="number" value="' + y + '"></label>' +
+    '<label class="f">학년 (적은 연도 기준)<select id="n-grade">' + gradeOpts('중1') + '</select></label><label class="f">학교<input id="n-school" placeholder="지금 다니는 학교"></label>' +
+    '<label class="f">학부모님 연락처<input id="n-pp" inputmode="numeric"></label><label class="f">문의 경로<select id="n-via">' + opts(VIAS, '', '—') + '</select></label>' +
+    '<label class="f wide">메모<textarea id="n-memo"></textarea></label></div>' +
+    '<div class="acts"><button class="btn main" id="n-save">문의 접수</button><span class="msg" id="m-new">대기 슈스 예비 명단에도 함께 들어갑니다.</span></div></div>';
+}
+function saveNew(){
+  var name = $('n-name').value.trim(), y = +$('n-year').value;
+  if (!name){ setMsg('m-new', '이름을 적어 주세요.', 'err'); return; }
+  if (!(y >= 2020 && y <= 2040)){ setMsg('m-new', '연도를 확인해 주세요.', 'err'); return; }
+  var via = $('n-via').value;
+  var body = { kind: '예비', name: name, year: y, grade: $('n-grade').value, school: $('n-school').value.trim(), phone_parent: $('n-pp').value.replace(/\D/g, ''),
+    memo: $('n-memo').value.trim(), author_name: myName(), cs_via: via, cs_stage: via ? '문의' : '', cs_log: [logEntry('문의 접수' + (via ? ' · ' + via : ''))] };
+  setMsg('m-new', '저장하는 중…');
+  sb('POST', '/student_waitlist', body).then(function(rows){
+    var x = rows && rows[0]; S.rows.push(x); S.fil = '진행'; drawFil(); act('문의 접수', name, via, false); openRow(x.id);
+  }, function(e){ setMsg('m-new', '저장하지 못했습니다 — ' + e.message, 'err'); });
+}
+
+/* ── 이벤트 ── */
+document.addEventListener('click', function(e){
+  var t = e.target.closest('button,a'); if (!t) return;
+  var r = cur(), d = t.dataset;
+  if (d.fil){ S.fil = d.fil; drawFil(); drawList(); return; }
+  if (d.w){ S.omr = {}; openRow(+d.w); return; }
+  if (t.id === 'newBtn'){ newForm(); return; }
+  if (t.id === 'n-save'){ saveNew(); return; }
+  if (t.id === 'rcClose'){ $('rcModal').classList.remove('on'); return; }
+  if (t.id === 'rcPrint'){ printRc(); return; }
+  if (!r) return;
+  if (d.save === 'info') saveInfo(r);
+  else if (d.save === 'cs') saveCs(r);
+  else if (d.save === 'test') saveTest(r);
+  else if (d.save === 'out') saveOut(r);
+  else if (d.save === 'cm') saveComment(r, +d.rid);
+  else if (d.out){ saveOut(r, r.test_result === d.out ? '' : d.out); }
+  else if (d.pdf) openPdf(d.pdf);
+  else if (d.take) startTake(r);
+  else if (d.omr){ var x = d.omr !== '1' && (S.res[r.id] || []).filter(function(y){ return y.id === +d.omr; })[0];
+    S.omr = { open: true, rid: x ? x.id : null, ans: x ? Object.assign({}, x.answers) : {} }; if (x && $('t-key')) $('t-key').value = x.test_key; drawDet(); }
+  else if (d.pk){ var p = d.pk.split(':'); S.omr.ans = S.omr.ans || {}; if (S.omr.ans[p[0]] === p[1]) delete S.omr.ans[p[0]]; else S.omr.ans[p[0]] = p[1];
+    t.parentNode.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b === t && S.omr.ans[p[0]] === p[1]); }); }
+  else if (d.omrsave) omrSave(r);
+  else if (d.omrclose){ S.omr = {}; drawDet(); }
+  else if (d.rc) openRc(r, +d.rc);
+  else if (d.copy){ (navigator.clipboard ? navigator.clipboard.writeText(d.copy) : Promise.reject()).then(function(){ t.textContent = '복사됨'; }, function(){ prompt('주소를 복사해 주세요', d.copy); }); }
+  else if (d.delres){ if (confirm('이 응시 기록을 지울까요?')) sb('DELETE', '/adm_results?id=eq.' + d.delres, null, 'return=minimal').then(function(){ return loadResults(r.id); }).then(drawDet); }
+  else if (d.reg) doRegister(r, d.reg === 'force');
+  else if (d.place) doPlace(r);
+});
+document.addEventListener('change', function(e){
+  if (e.target.id === 'p-pend'){ $('p-start').disabled = !e.target.checked; if (!e.target.checked) $('p-start').value = ''; }
+});
+$('q').addEventListener('input', function(){ S.q = this.value.trim(); drawList(); });
+$('rcModal').addEventListener('click', function(e){ if (e.target === this) this.classList.remove('on'); });
+setInterval(function(){ var r = cur(); if (r && S.res[r.id] && S.res[r.id].some(function(x){ return x.status === '응시 중'; }) && !S.omr.open)
+  Promise.all([loadResults(r.id), loadRows()]).then(function(){ drawFil(); drawList(); var a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) drawDet(); }); }, 15000);
+boot();
+</script>
+</body>
+</html>
