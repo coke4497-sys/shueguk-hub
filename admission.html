@@ -111,6 +111,8 @@
   .mk{display:flex;align-items:center;gap:10px;margin:4px 0}
   .mk b{width:72px;font-weight:400;color:#4F5C56}
   .rp .facts .mrow{display:flex;justify-content:space-between;align-items:center}
+  .rp .facts.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
+  .rp .facts.m3 .mrow{flex-direction:column;align-items:flex-start;gap:1.2mm;padding:2mm 3mm}
   .rp .facts .mo{display:flex;gap:2.2mm}
   .rp .facts .mo i{font-style:normal;display:inline-flex;align-items:center;gap:1mm;color:#8B978F}
   .rp .facts .mo i.on{color:#2A332F;font-weight:700}
@@ -442,7 +444,6 @@ function drawDet(){
     '<div class="note">성적표는 2쪽입니다 — 1쪽 문항 분석표·정오표·풀이 관찰 진단, 2쪽 국어 진단 결과지(학생·학부모님용).</div>' +
     '<div class="f wide"><span>풀이 관찰 진단 <small>(1쪽)</small></span>' + MARKS.map(function(m){ var v = (last.marks || {})[m.key] || '';
       return '<div class="mk"><b>' + esc(m.label) + '</b><div class="seg2">' + m.opts.map(function(o){ return '<button class="pill' + (v === o ? ' on' : '') + '" data-mark="' + m.key + ':' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>' +
-    '<label class="f wide">관찰 메모 <small>(1쪽 — 응시하는 모습을 보고 적어 주세요)</small><textarea id="r-ob" placeholder="예) 문법 영역을 먼저 풀었습니다. 독해 지문에서 밑줄을 그으며 읽었습니다. 마지막 5분은 검토에 썼습니다.">' + esc(last.observe || '') + '</textarea></label>' +
     '<label class="f wide">선생님 종합 의견 <small>(2쪽)</small><textarea id="r-cm" placeholder="강점 · 보완할 점 · 추천하는 공부 방법">' + esc(last.comment) + '</textarea></label>' +
     '<label class="f wide">배정 예정 시간 <small>(2쪽)</small><input id="r-slot" maxlength="200" placeholder="예) 정규 가 토 11:00 · 나 수 5:30 (12/16부터)" value="' + esc(last.slot_note || '') + '"></label>' +
     '<div class="acts"><button class="btn" data-save="cm" data-rid="' + last.id + '">저장</button><button class="btn main" data-rc="' + last.id + '">성적표 미리보기 · 인쇄</button><span class="msg" id="m-cm"></span></div>'
@@ -624,11 +625,11 @@ function omrSave(r){
 }
 function curMarks(){ var mk = {}; [].slice.call(document.querySelectorAll('[data-mark].on')).forEach(function(b){ var p = b.getAttribute('data-mark').split(':'); mk[p[0]] = p[1]; }); return mk; }
 function saveComment(r, rid){
-  var cm = $('r-cm').value.trim(), ob = $('r-ob') ? $('r-ob').value.trim() : '';
+  var cm = $('r-cm').value.trim();
   var sl = $('r-slot') ? $('r-slot').value.trim() : '';
   var mk = curMarks();
-  sb('PATCH', '/adm_results?id=eq.' + rid, { comment: cm, observe: ob, slot_note: sl, marks: mk, updated_at: new Date().toISOString() }).then(function(){
-    (S.res[r.id] || []).forEach(function(x){ if (x.id === rid){ x.comment = cm; x.observe = ob; x.slot_note = sl; x.marks = mk; } }); setMsg('m-cm', '저장했습니다.', 'ok');
+  sb('PATCH', '/adm_results?id=eq.' + rid, { comment: cm, slot_note: sl, marks: mk, updated_at: new Date().toISOString() }).then(function(){
+    (S.res[r.id] || []).forEach(function(x){ if (x.id === rid){ x.comment = cm; x.slot_note = sl; x.marks = mk; } }); setMsg('m-cm', '저장했습니다.', 'ok');
   }, function(e){ setMsg('m-cm', '저장하지 못했습니다 — ' + e.message, 'err'); });
 }
 
@@ -677,14 +678,9 @@ function rpPage1(r, x, t, key){
       '<div><b>풀이 시간</b><span class="num">' + esc(mmss(sv.sec)) + '</span></div><div><b>100점 환산</b><span class="num">' + x.score + '<small>점</small></span></div></div>' +
     '<div class="box"><div class="ttl"><h2>문항 분석표 · 정오표</h2><small>영역 · 평가 요소 · 정답과 학생 답</small></div>' +
       '<table class="an"><tr><th style="width:20mm">영역</th><th style="width:9mm">번호</th><th>평가 요소</th><th style="width:14mm">정답</th><th style="width:14mm">학생 답</th><th style="width:12mm">정오</th></tr>' + rows + '</table></div>' +
-    '<div class="box opin"><div class="ttl"><h2>풀이 관찰 진단</h2><small>응시 기록과 선생님 관찰</small></div><div class="obs">' +
-      '<div class="facts"><div><span>응시 방법</span><span>' + esc(via) + '</span></div><div><span>풀이 시간</span><span class="num">' + esc(mmss(sv.sec)) + '</span></div>' +
-        '<div><span>화면을 벗어난 기록</span><span class="num">' + (sv.away_n ? sv.away_n + '회 · ' + esc(mmss(sv.away_sec)) : (via === 'H WORK' ? '없음' : '—')) + '</span></div>' +
-        '<div><span>멈췄다가 이어 푼 횟수</span><span class="num">' + (via === 'H WORK' ? (sv.breaks || 0) + '회' : '—') + '</span></div>' +
-        '<div><span>답을 고르지 않은 문항</span><span class="num">' + miss + '개</span></div>' +
+    '<div class="box"><div class="ttl"><h2>풀이 관찰 진단</h2><small>선생님 관찰</small></div><div class="facts m3">' +
         MARKS.map(function(m){ var v = (x.marks || {})[m.key] || '';
-          return '<div class="mrow"><span>' + esc(m.label) + (m.key === 'time' ? ' (' + (t.minutes || 30) + '분)' : '') + '</span><span class="mo">' + m.opts.map(function(o){ return '<i class="' + (v === o ? 'on' : '') + '"><span class="ck">' + (v === o ? '✓' : '') + '</span>' + esc(o) + '</i>'; }).join('') + '</span></div>'; }).join('') + '</div>' +
-      '<div class="memo">' + esc(x.observe || '') + '</div></div></div>' + rpFoot(1) + '</section>';
+          return '<div class="mrow"><span>' + esc(m.label) + (m.key === 'time' ? ' (' + (t.minutes || 30) + '분)' : '') + '</span><span class="mo">' + m.opts.map(function(o){ return '<i class="' + (v === o ? 'on' : '') + '"><span class="ck">' + (v === o ? '✓' : '') + '</span>' + esc(o) + '</i>'; }).join('') + '</span></div>'; }).join('') + '</div></div>' + rpFoot(1) + '</section>';
 }
 function rpPage2(r, x, t){
   var n = x.total || 0, wrong = {}; (x.wrong || []).forEach(function(q){ wrong[q] = 1; });
@@ -706,7 +702,7 @@ function rpPage2(r, x, t){
 function rcHtml(r, x, key){ var t = testOf(x.test_key) || { areas: [], items: [] }; return rpPage1(r, x, t, key) + rpPage2(r, x, t); }
 function openRc(r, rid){
   var x = (S.res[r.id] || []).filter(function(y){ return y.id === rid; })[0]; if (!x) return;
-  if ($('r-cm')){ x.comment = $('r-cm').value.trim(); if ($('r-ob')) x.observe = $('r-ob').value.trim();
+  if ($('r-cm')){ x.comment = $('r-cm').value.trim();
     if ($('r-slot')) x.slot_note = $('r-slot').value.trim(); x.marks = curMarks(); }
   var t = testOf(x.test_key);
   (t && t.hw_code ? keyOf(t).catch(function(){ return null; }) : Promise.resolve(null)).then(function(key){
