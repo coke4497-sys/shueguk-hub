@@ -348,6 +348,17 @@
   .rp2 .nl .needle{position:absolute;top:-6.6mm;bottom:10.5mm;width:0;border-left:.5mm solid #111;z-index:1}
   .rp2 .nl .needle span{position:absolute;bottom:100%;left:0;transform:translateX(-50%);white-space:nowrap;font-size:7.8pt;background:#fff;padding:0 1mm .3mm}
   .rp2 .nl .needle .num{font-size:11pt}
+  /* 티쳐스 페이지 색 (2026-12-06 원장님 "컬러 반영" — 허브 index.html 팔레트: 바탕 #C6D5D2 · 흰 카드 · 칸 #EBF0ED · 선 #D7E3DD) */
+  .rp,.rp2{--sg:#D7E3DD;--sgl:#EBF0ED;--lv:#D7E3DD;--lvl:#EBF0ED;--s1:#EBF0ED;--s2:#D7E3DD;--s3:#A9C3BC}
+  .rp{background:#C6D5D2}
+  .rp .box,.rp2 .p2top{background:#fff;border:none;border-radius:4.5mm}
+  .rp .glance div{background:#fff;border-radius:3.5mm}
+  .rp .info{border-top:.5mm solid #2A332F;border-bottom:none}
+  .rp .info b,.rp .hdr .who{background:#fff}
+  .rp table.a2tab th{background:var(--sgl);border-bottom-color:var(--sg)}
+  .rp table.a2tab td{border-bottom-color:var(--sgl)}
+  .rp .ac .bar{background:var(--s2)}
+  .rp .foot{border-top-color:#AFC3BE}
   #rcPrev .rp{transform-origin:top left}
   @media print{
     @page{size:A4;margin:0}
@@ -762,9 +773,9 @@ function radarSvg(t, x){
   (x.areas || []).forEach(function(a){ by[a.name] = a.total ? a.correct / a.total : 0; });
   var ang = function(i){ return -Math.PI / 2 + i * Math.PI / 2; }, pt = function(i, k){ return [Math.cos(ang(i)) * R * k, Math.sin(ang(i)) * R * k]; };
   var g = '';
-  [0.25, 0.5, 0.75, 1].forEach(function(k){ g += '<polygon points="' + pos.map(function(_, i){ return pt(i, k).join(','); }).join(' ') + '" fill="none" stroke="#c9d9cf" stroke-width=".5"/>'; });
-  pos.forEach(function(_, i){ var p = pt(i, 1); g += '<line x1="0" y1="0" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#c9d9cf" stroke-width=".5"/>'; });
-  g += '<polygon points="' + pos.map(function(n, i){ return pt(i, Math.max(by[n] || 0, 0.02)).join(','); }).join(' ') + '" fill="#9fcdb1" fill-opacity=".55" stroke="#111" stroke-width=".9"/>';
+  [0.25, 0.5, 0.75, 1].forEach(function(k){ g += '<polygon points="' + pos.map(function(_, i){ return pt(i, k).join(','); }).join(' ') + '" fill="none" stroke="#D7E3DD" stroke-width=".5"/>'; });
+  pos.forEach(function(_, i){ var p = pt(i, 1); g += '<line x1="0" y1="0" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#D7E3DD" stroke-width=".5"/>'; });
+  g += '<polygon points="' + pos.map(function(n, i){ return pt(i, Math.max(by[n] || 0, 0.02)).join(','); }).join(' ') + '" fill="#A9C3BC" fill-opacity=".6" stroke="#111" stroke-width=".9"/>';
   pos.forEach(function(n, i){ var p = pt(i, by[n] || 0); g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.8" fill="#111"/>'; });
   var lab = [[0, -50, 'middle'], [50, 2, 'start'], [0, 55, 'middle'], [-50, 2, 'end']];
   pos.forEach(function(n, i){ g += '<text x="' + lab[i][0] + '" y="' + lab[i][1] + '" text-anchor="' + lab[i][2] + '" font-size="8" fill="#111" font-family="Gowun Batang">' + n + ' ' + Math.round((by[n] || 0) * 100) + '%</text>'; });
