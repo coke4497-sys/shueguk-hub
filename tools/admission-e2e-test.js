@@ -183,7 +183,7 @@ let nextRes = 100;
   ok(/풀이 관찰 진단/.test(p1) && /집중도/.test(p1) && /체감 난도/.test(p1) && /응시 시간 \(30분\)/.test(p1) && !/화면을 벗어난|멈췄다가|응시 방법|답을 고르지 않은/.test(p1) && !(await pg.$('#rcPrev .rp:nth-child(1) .memo')), '1쪽: 풀이 관찰 진단 = 세 항목만');
   ok(/응시 시간 \(30분\)/.test(p1) && (await pg.$$eval('#rcPrev .rp:nth-child(1) .mo i.on', es => es.map(e => e.textContent.replace(/\W*✓/, '')).join(','))) === '상,중,모자람', '1쪽: 집중도·체감 난도·응시 시간 표시');
   ok(/국어 진단 결과지/.test(p2) && /학생 · 학부모님용/.test(p2) && /총점\s*2\s*\/ 4/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .lv3 span.on')), '2쪽: 총점·수준');
-  ok(/사고 보통/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .ac.t0 .lv .on')) && (await pg.$$('#rcPrev .rp:nth-child(2) .cells i.x')).length === 2 && !!(await pg.$('#rcPrev .rp:nth-child(2) .radar svg polygon')), '2쪽: 영역 진단·틀린 번호·그래프');
+  ok(/사고 보통/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .ac.t0 .lv .on')) && (await pg.$$('#rcPrev .rp:nth-child(2) .cells > i.x')).length === 2 && !/붉은/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .radar svg polygon')), '2쪽: 영역 진단·틀린 번호·그래프');
   ok(/독서 기초부터/.test(p2) && /배정 예정 시간\s*정규 가 토 11:00 \(12\/16부터\)/.test(p2) && !/추천 학습/.test(p2), '2쪽: 종합 의견·배정 예정 시간');
   if (fail) console.log(p1, '\n', p2);
   if (SHOT){ await pg.evaluate(() => { document.getElementById('rcwrap').innerHTML = document.getElementById('rcPrev').innerHTML; document.body.classList.add('rc-print'); });
