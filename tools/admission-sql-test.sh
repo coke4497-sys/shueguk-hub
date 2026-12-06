@@ -22,10 +22,6 @@ create function auth.role() returns text language sql stable as $$ select coales
 grant usage on schema auth to anon, authenticated;
 grant execute on all functions in schema auth to anon, authenticated;
 grant usage on schema public to anon, authenticated, service_role;
-create schema storage;
-create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint);
-create table storage.objects (id bigserial, bucket_id text, name text);
-alter table storage.objects enable row level security;
 create table public.students (id bigint generated always as identity primary key, name text not null default '', school text not null default '', grade text not null default '');
 grant select on public.students to authenticated;
 SQL
@@ -33,28 +29,20 @@ for f in 202610290001_waitlist 202610300001_waitlist_status 202612060001_waitlis
   P -f supabase/migrations/$f.sql >/dev/null || { echo "마이그레이션 실패 $f"; exit 1; }
 done
 P -f supabase/migrations/202612060002_admission.sql >/dev/null && ok y y "다시 실행해도 오류 없음"
-ok "$(Q -c "select public from storage.buckets where id='adm-files'")" "f" "비공개 버킷"
-
 AUTH="set role authenticated; set request.jwt.claim.role = 'authenticated'; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';"
 echo "① 공개 키 차단"
 r=$(Q -c "set role anon; select count(*) from public.adm_tests;"); case "$r" in *"permission denied"*) ok y y "anon 시험 읽기 거절";; *) ok "$r" denied "anon 시험 읽기 거절";; esac
-r=$(Q -c "set role anon; select public.adm_submit(1, '{}');"); case "$r" in *"permission denied"*) ok y y "anon 채점 거절";; *) ok "$r" denied "anon 채점 거절";; esac
-
-echo "② 채점"
-Q -c "$AUTH insert into public.adm_tests (key, title, grade, items, areas) values ('t1','중1 입학 테스트','중1',
-  '[{\"no\":1,\"area\":\"사고\",\"ans\":\"5\"},{\"no\":2,\"area\":\"사고\",\"ans\":\"1\"},{\"no\":3,\"area\":\"문법\",\"ans\":\"2\"},{\"no\":4,\"area\":\"문법\",\"ans\":\"4\"}]',
-  '[{\"name\":\"사고\"},{\"name\":\"문법\"}]');" >/dev/null
+r=$(Q -c "set role anon; select count(*) from public.adm_results;"); case "$r" in *"permission denied"*) ok y y "anon 응시 읽기 거절";; *) ok "$r" denied "anon 응시 읽기 거절";; esac
+echo "② 교사 쓰기"
+Q -c "$AUTH insert into public.adm_tests (key, title, grade, items, areas, paper_id, hw_teacher, hw_code) values ('t1','중1 입학 테스트','중1',
+  '[{\"no\":1,\"area\":\"사고\",\"ask\":\"연상\"}]', '[{\"name\":\"사고\",\"from\":1,\"to\":1}]', 7, '이수경', '입학 테스트 · 중1');" >/dev/null
+ok "$(Q -c "select paper_id||'|'||hw_code from public.adm_tests where key='t1'")" "7|입학 테스트 · 중1" "시험 — 슈핏 문제지·H WORK 과제"
 wid=$(Q -c "$AUTH insert into public.student_waitlist (kind,name,year,grade,cs_stage) values ('예비','박보검',2027,'중1','상담 완료') returning id;" | head -1)
 rid=$(Q -c "$AUTH insert into public.adm_results (wait_id,test_key,name,by_name) values ($wid,'t1','박보검','고희주') returning id;" | head -1)
-r=$(Q -c "$AUTH select score||'|'||correct||'|'||total||'|'||wrong::text||'|'||status from public.adm_submit($rid, '{\"1\":\"5\",\"2\":\"3\",\"3\":\"2\"}');")
-ok "$r" "50|2|4|{2,4}|제출" "점수·맞힌 수·틀린 번호(빈 답은 틀림)"
-ok "$(Q -c "select areas::text from public.adm_results where id=$rid")" '[{"name": "사고", "total": 2, "correct": 1}, {"name": "문법", "total": 2, "correct": 1}]' "영역별"
-ok "$(Q -c "select test_score||'|'||cs_stage||'|'||jsonb_array_length(cs_log) from public.student_waitlist where id=$wid")" "50점|입테 완료|1" "대기 슈스 줄에 점수·단계·기록"
-Q -c "$AUTH update public.student_waitlist set cs_stage='결과 안내' where id=$wid" >/dev/null
-Q -c "$AUTH select public.adm_submit($rid, '{\"1\":\"5\",\"2\":\"1\",\"3\":\"2\",\"4\":\"4\"}');" >/dev/null
-ok "$(Q -c "select score||'|'||cs_stage||'|'||test_score from public.adm_results r join public.student_waitlist w on w.id=r.wait_id where r.id=$rid")" "100|결과 안내|100점" "다시 내면 다시 채점 · 뒤 단계는 그대로"
-r=$(Q -c "$AUTH select public.adm_submit($rid, '[1]');"); case "$r" in *bad_answers*) ok y y "모양이 틀린 답 거절";; *) ok "$r" bad_answers "모양이 틀린 답 거절";; esac
-r=$(Q -c "$AUTH select public.adm_submit(99999, '{}');"); case "$r" in *not_found*) ok y y "없는 응시 거절";; *) ok "$r" not_found "없는 응시 거절";; esac
+Q -c "$AUTH update public.adm_results set status='제출', score=100, correct=1, total=1, sub_id=1370, answers='{\"1\":\"5\"}' where id=$rid" >/dev/null
+ok "$(Q -c "select status||'|'||score||'|'||sub_id from public.adm_results where id=$rid")" "제출|100|1370" "응시 기록 고치기(H WORK 제출 잇기)"
+r=$(Q -c "$AUTH update public.adm_results set status='끝' where id=$rid"); case "$r" in *check*) ok y y "상태 제약";; *) ok "$r" check "상태 제약";; esac
+r=$(Q -c "$AUTH update public.adm_results set answers='[1]' where id=$rid"); case "$r" in *check*) ok y y "답 모양 제약";; *) ok "$r" check "답 모양 제약";; esac
 Q -c "$AUTH delete from public.student_waitlist where id=$wid" >/dev/null
 ok "$(Q -c "select coalesce(wait_id::text,'null') from public.adm_results where id=$rid")" "null" "대기 줄을 지워도 응시 기록은 남음"
 echo "통과 $pass · 실패 $fail"; [ $fail -eq 0 ]

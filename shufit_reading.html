@@ -1717,11 +1717,14 @@ function exBlocks(teacher){
   var out=[], n=0;
   selGroups(selQ()).forEach(function(g){
     var a=n+1, b=n+g.items.length;
-    out.push(exMk('<div class="xb instr" data-keepnext="1">'+(EX_DES==='A'?'※ ':'')+'['+(a===b?a:a+'~'+b)+'] 다음 글을 읽고 물음에 답하시오.</div>'));
     IMGCTX=g.x.imgs;
-    var P=g.x.pas, kids=P.blocks.map(function(bk){ return '<div class="pas">'+blockHtml(bk)+'</div>'; });
-    if(P.vocab) kids.push('<div class="pas"><div class="voc"><b>어휘 풀이</b><br>'+P.vocab.join('<br>')+'</div></div>');
-    out.push(exMk('<div class="xb passage pend" data-split="kids">'+kids.join('')+'</div>'));
+    var P=g.x.pas;
+    if(pasHas(P)){   // 지문 없는 묶음(입학테스트 사고·문법 — 자료는 문항 <보기>)은 안내문·지문 없이 문항만(2026-12-06)
+      out.push(exMk('<div class="xb instr" data-keepnext="1">'+(EX_DES==='A'?'※ ':'')+'['+(a===b?a:a+'~'+b)+'] 다음 글을 읽고 물음에 답하시오.</div>'));
+      var kids=P.blocks.map(function(bk){ return '<div class="pas">'+blockHtml(bk)+'</div>'; });
+      if(P.vocab) kids.push('<div class="pas"><div class="voc"><b>어휘 풀이</b><br>'+P.vocab.join('<br>')+'</div></div>');
+      out.push(exMk('<div class="xb passage pend" data-split="kids">'+kids.join('')+'</div>'));
+    }
     g.items.forEach(function(x){ n++; out.push(exMk('<div class="xb xq" data-split="none">'+exItem(x,n,teacher)+'</div>')); });
   });
   IMGCTX=null;
@@ -1870,7 +1873,7 @@ function selSecParts(teacher, split, list){
     var es=list.filter(function(x){return x.gid===gid}), x0=es[0], many=gids.length>1;
     IMGCTX=x0.imgs;
     var title=many?' · '+esc(x0.title):'';
-    var hasMain=es.some(function(x){return x.mat||!x.indep});
+    var hasMain=es.some(function(x){return x.mat||!x.indep}) && pasHas(x0.pas);
     if(hasMain){ B.push('<div class="bksec'+(B.length?'':' first')+'"><b>지문'+title+'</b></div>'); secs.push({name:'지문'+(many?' · '+x0.title:''), n:''}); pasB(x0.pas, CACHE[gid]||(CUR&&CUR.id===gid?CUR:null)); }
     var runs=[]; es.forEach(function(x){ var r=runs[runs.length-1]; if(r&&r.tag===x.tag&&!!r.mat===!!x.mat) r.items.push(x); else runs.push({tag:x.tag, mat:x.mat, items:[x]}); });
     runs.forEach(function(r){
@@ -1969,6 +1972,14 @@ function sbw(path, method, body, prefer){
 }
 function setMsg(k,t){ var m=$('#saveMsg'); m.className='msg '+(k||''); m.textContent=t||''; }
 function hwaMsg(k,t){ var m=$('#hwAssignMsg'); m.className='msg '+(k||''); m.textContent=t||''; }
+/* 주소 ?paper=문제지번호 — 그 문제지를 문제지함에서 바로 연다(입학 메뉴 [시험지 인쇄], 2026-12-06). 출제 선생님도 그 문제지의 선생님으로. */
+var PAPER_KICK=+((/[?&]paper=(\d+)/.exec(location.search)||[])[1]||0);
+function paperKick(){
+  if(!PAPER_KICK) return; var id=PAPER_KICK; PAPER_KICK=0;
+  var p=PAPERS.filter(function(x){ return x.id===id; })[0]; if(!p){ toast('문제지를 찾지 못했습니다'); return; }
+  $('#hTeacher').value=p.teacher; rebuildUsed(); drawUnusedLb(); drawLoad(); drawPrint();
+  setMode('shelf'); BA.papers=[id]; baDraw(); shOpenPaper(id);
+}
 function rebuildUsed(){
   var t=$('#hTeacher').value.trim(); USED={};
   ALLHW.forEach(function(h){ if(!h.data||!h.data.rd||(t&&h.teacher!==t)) return;
@@ -1982,6 +1993,7 @@ function loadHw(){
     ALLHW=r[0]||[]; PAPERS=r[2]||[]; PAPERS_OK=!!r[2];
     SCHOOLS=Array.from(new Set(r[1].filter(function(s){return !LEFT_RE.test(s.enrolled||'')}).map(function(s){return (s.school||'').trim()}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b,'ko')});
     drawTeachers(); rebuildUsed(); drawLoad(); drawPrint(); if(CUR) drawList(); baDraw(); baLoad();
+    paperKick();
   }).catch(function(e){ console.warn('H WORK 목록', e); });
 }
 $('#hTeacher').addEventListener('change',function(){ rebuildUsed(); drawUnusedLb(); drawLoad(); drawPrint(); if(CUR) drawList(); baDraw(); });
@@ -1994,7 +2006,9 @@ function srcBlock(b, imgs){
   if(b.bracket) return '<b>'+b.bracket+'</b> '+b.p;
   return b.p;
 }
+function pasHas(P){ return !!(P && ((P.blocks&&P.blocks.length) || (P.vocab&&P.vocab.length))); }
 function srcPassage(x){
+  if(!pasHas(x.pas)) return '';
   var P=x.pas, out=P.blocks.map(function(b){ var t=srcBlock(b,x.imgs); return /^<(div|table)/.test(t)?t:'<div class="psg">'+t+'</div>'; }).join('');
   if(P.vocab) out+='<div class="voc"><b>어휘 풀이</b><br>'+P.vocab.join('<br>')+'</div>';
   return out+'<div class="src">'+esc(x.srcname)+' · '+esc(x.title)+'</div>';
@@ -2038,13 +2052,13 @@ function saveHw(opt){
     btn.disabled=true; btn.textContent='출제 중…'; setMsg('','');
     var data={teacher:teacher, code:code, count:SEL.length, schools:SCHOOLS, items:{}, rd:{}, src:LIT?SC.src:'reading'};
     var pas={}, rows=SEL.map(function(x,i){
-      var k=hwKind(x.it), pid='rd:'+hstr(x.pkey)+':'+x.pkey.slice(0,40);
-      if(!pas[pid]) pas[pid]=srcPassage(x);
+      var k=hwKind(x.it), ph=srcPassage(x), pid=ph?'rd:'+hstr(x.pkey)+':'+x.pkey.slice(0,40):'';
+      if(pid && !pas[pid]) pas[pid]=ph;
       data.items[i+1]=k.item; data.rd[i+1]=x.id;
       return {code:code, no:i+1, qid:'rd'+x.id, book:''+SFN+'', html:srcItem(x.it,x.imgs), pid:pid, type:k.type, ans:String(k.ans||''), essay:String(k.essay||''),
               src:x.srcname+' · '+x.title+' · '+x.tag, err:false, active:true, expl:String(x.it.expl||''), wrong:''};
     });
-    return sbw('/hwork_src_passages?on_conflict=pid','POST',Object.keys(pas).map(function(k){return {pid:k,html:pas[k]}}),'resolution=merge-duplicates,return=minimal')
+    return (Object.keys(pas).length?sbw('/hwork_src_passages?on_conflict=pid','POST',Object.keys(pas).map(function(k){return {pid:k,html:pas[k]}}),'resolution=merge-duplicates,return=minimal'):Promise.resolve())
       .then(function(){ return sbw('/hwork_src_items?code=eq.'+encodeURIComponent(code),'DELETE'); })
       .then(function(){ return sbw('/hwork_src_items','POST',rows); })
       .then(function(){ return fetch(H_API,{method:'POST',body:JSON.stringify({action:'saveHomework',data:data})}).then(function(r){return r.json()}); })
@@ -2467,7 +2481,7 @@ window.SFEMBED={
   hwRows:function(paper){
     return rdEntries((paper.seq&&paper.seq.length)?paper.seq:paper.ids).then(function(r){
       return selQ(r.out).map(function(x){ var k=hwKind(x.it);
-        return {ref:'rd'+x.id, rid:x.id, unit:String(x.pkey).split('#')[0], unitTitle:x.title, html:srcItem(x.it,x.imgs), pid:'rd:'+hstr(x.pkey)+':'+x.pkey.slice(0,40), pas:srcPassage(x), item:k.item, type:k.type,
+        return {ref:'rd'+x.id, rid:x.id, unit:String(x.pkey).split('#')[0], unitTitle:x.title, html:srcItem(x.it,x.imgs), pid:srcPassage(x)?'rd:'+hstr(x.pkey)+':'+x.pkey.slice(0,40):'', pas:srcPassage(x), item:k.item, type:k.type,
                 ans:String(k.ans||''), essay:String(k.essay||''), src:x.srcname+' · '+x.title+' · '+x.tag, expl:String(x.it.expl||'')}; });
     });
   }
