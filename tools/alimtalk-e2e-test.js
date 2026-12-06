@@ -58,7 +58,7 @@ CLASSES.push({ book: '정규', class_id: 'r002', day: dowOf(KD(0)), start_time: 
 CLASSES.push({ book: '정규', class_id: 'r003', day: dowOf(KD(1)), start_time: '5:00', teacher: '선주', name: '정리정독 중2', roster: '이중등', location: '정리정독' });
 let LAST_FRI = KD(0); for (let i = 0; i < 7; i++) if (dowOf(KD(-i)) === '금'){ LAST_FRI = KD(-i); break; }
 const mdOf = y => (+y.slice(5, 7)) + '/' + (+y.slice(8, 10));
-const cancels = [];
+const cancels = [], LOG_FROM = [];
 let LOG = [{ ts: KD(-1) + ' 18:00', kind: 'notice_sched', student: '김철수', who: '학부모1', to: '01022220001', cls: '공지', date: 'N:2026-09-28|지난 안내', ok: true, message: '' },
   { ts: KD(-1) + ' 18:00', kind: 'notice_sched', student: '새친구', who: '학생', to: '01099990001', cls: '공지', date: 'N:2026-09-28|지난 안내', ok: true, message: '' },
   { ts: KD(-1) + ' 18:00', kind: 'notice_sched', student: '한동명', who: '학생', to: '01011110003', cls: '공지', date: 'N:2026-09-28|지난 안내', ok: true, message: '' }];
@@ -121,7 +121,7 @@ function applyFilter(rows, url){
           templates: { notice_mock: { label: '주말 실전 모의고사 신청 안내', saved: 'KA01TPmock' } }, notes: ['심사 중인 템플릿 1개'] }); }
         return json({ result: 'error' });
       }
-      const u = new URL(url); getsCalled.push(u.searchParams.get('action') + '|' + (u.searchParams.get('to') || ''));
+      const u = new URL(url); getsCalled.push(u.searchParams.get('action') + '|' + (u.searchParams.get('to') || '')); if (u.searchParams.get('action') === 'alimLog') LOG_FROM.push(u.searchParams.get('from'));
       if (u.searchParams.get('action') === 'alimConfig') return json(CFG);
       if (u.searchParams.get('action') === 'alimLog') return json({ result: 'success', rows: LOG });
       return json({ result: 'error' });
@@ -167,6 +167,24 @@ function applyFilter(rows, url){
   ok((await pg.$$eval('.logtbl thead th', els => els.map(e => e.textContent))).join('|') === '날짜|종류 · 제목|받을 학생|인원|상태', '표 머리 — 날짜·종류·제목·받을 학생·인원·상태');
   ok(/최근 7일 · 3건 · 3명/.test(await pg.textContent('#logSum')), '요약 n건 · m명 — ' + (await pg.textContent('#logSum')));
   ok((await pg.$$eval('.log-row .spill.ok', els => els.length)) === 1 && /전송 완료/.test(await pg.textContent('.log-row .st')), '상태 알약 전송 완료');
+  { // 기간·내가 보낸 것만 (2026-12-06 수정 요청 1277)
+    console.log('①-3 발송 내역 기간·내가 보낸 것만');
+    const extra = [{ ts: KD(-20) + ' 15:00', kind: 'notice_sched', student: '김철수', who: '학생', to: '01011110001', cls: '공지', date: 'N:' + KD(-20) + '|이십일 전 안내', ok: true, message: '', by: '테스트' },
+                   { ts: KD(-20) + ' 16:00', kind: 'notice_sched', student: '김철수', who: '학생', to: '01011110001', cls: '공지', date: 'N:' + KD(-20) + '|다른 선생님 안내', ok: true, message: '', by: '다른쌤' }];
+    LOG.push(...extra);
+    ok(await pg.$eval('#logDays button.on', b => b.textContent) === '최근 7일' && !/이십일 전/.test(await pg.textContent('#log')), '기본은 최근 7일 — 20일 전 기록 안 보임');
+    await pg.click('#logDays button[data-d="30"]'); await pg.waitForFunction(() => /최근 30일/.test(document.getElementById('logSum').textContent));
+    ok(/이십일 전 안내/.test(await pg.textContent('#log')) && /다른 선생님 안내/.test(await pg.textContent('#log')), '최근 30일 — 20일 전 기록이 보임');
+    ok(LOG_FROM[LOG_FROM.length - 1] === KD(-31), '30일도 예약 때문에 31일치를 받음 — from ' + LOG_FROM[LOG_FROM.length - 1]);
+    ok(/테스트 선생님/.test(await pg.textContent('#logMineLb')), '내가 보낸 것만 옆에 로그인 이름 — ' + (await pg.textContent('#logMineLb')));
+    await pg.check('#logMine'); await pg.waitForFunction(() => /내가 보낸 것/.test(document.getElementById('logSum').textContent));
+    ok(/이십일 전 안내/.test(await pg.textContent('#log')) && !/다른 선생님 안내/.test(await pg.textContent('#log')) && !/지난 안내/.test(await pg.textContent('#log')), '내가 보낸 것만 — 다른 선생님·보낸 사람 없는 기록은 빠짐');
+    await pg.click('#logDays button[data-d="0"]'); await pg.waitForFunction(() => /전체 기간/.test(document.getElementById('logSum').textContent));
+    ok(LOG_FROM[LOG_FROM.length - 1] === KD(-3650), '전체 — 오래전부터 받음');
+    ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('al_logv')).days) === 0, '고른 기간은 이 기기에 기억');
+    LOG.splice(LOG.indexOf(extra[0]), 2);
+    await pg.uncheck('#logMine'); await pg.click('#logDays button[data-d="7"]'); await pg.waitForFunction(() => /최근 7일 · /.test(document.getElementById('logSum').textContent));
+  }
   await pg.click('#tabs [data-tab="send"]');
   ok(await pg.isVisible('#tab-send') && location_(await pg.url()) === '', '[알림톡 보내기]로 돌아오면 해시 없음');
   ok(await pg.isVisible('#prevFold .prev') && !(await pg.isVisible('#prevFold summary')), '넓은 화면 — 미리보기는 오른쪽에 늘 펼침(요약 줄 없음)');
