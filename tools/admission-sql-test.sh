@@ -25,7 +25,7 @@ grant usage on schema public to anon, authenticated, service_role;
 create table public.students (id bigint generated always as identity primary key, name text not null default '', school text not null default '', grade text not null default '');
 grant select on public.students to authenticated;
 SQL
-for f in 202610290001_waitlist 202610300001_waitlist_status 202612060001_waitlist_consult 202612060002_admission; do
+for f in 202610290001_waitlist 202610300001_waitlist_status 202612060001_waitlist_consult 202612060002_admission 202612060003_adm_intake; do
   P -f supabase/migrations/$f.sql >/dev/null || { echo "마이그레이션 실패 $f"; exit 1; }
 done
 P -f supabase/migrations/202612060002_admission.sql >/dev/null && ok y y "다시 실행해도 오류 없음"
@@ -45,4 +45,13 @@ r=$(Q -c "$AUTH update public.adm_results set status='끝' where id=$rid"); case
 r=$(Q -c "$AUTH update public.adm_results set answers='[1]' where id=$rid"); case "$r" in *check*) ok y y "답 모양 제약";; *) ok "$r" check "답 모양 제약";; esac
 Q -c "$AUTH delete from public.student_waitlist where id=$wid" >/dev/null
 ok "$(Q -c "select coalesce(wait_id::text,'null') from public.adm_results where id=$rid")" "null" "대기 줄을 지워도 응시 기록은 남음"
+echo "③ 입학 신청서(202612060003)"
+P -f supabase/migrations/202612060003_adm_intake.sql >/dev/null && ok y y "신청서 — 다시 실행해도 오류 없음"
+r=$(Q -c "set role anon; select count(*) from public.adm_intakes;"); case "$r" in *"permission denied"*) ok y y "anon 신청서 읽기 거절";; *) ok "$r" denied "anon 신청서 읽기 거절";; esac
+wid=$(Q -c "$AUTH insert into public.student_waitlist (kind,name,year,grade) values ('예비','김신청',2027,'중1') returning id;" | head -1)
+iid=$(Q -c "$AUTH insert into public.adm_intakes (wait_id,data,terms_ver,terms,agree,signer_name,signer_rel,signature,signed_at) values ($wid,'{\"student\":{\"name\":\"김신청\"}}','v1','[{\"key\":\"privacy\"}]','{\"privacy\":{\"ok\":true}}','김엄마','어머니','data:image/png;base64,AAAA',now()) returning id;" | head -1)
+ok "$(Q -c "select signer_name||'|'||terms_ver from public.adm_intakes where id=$iid")" "김엄마|v1" "교사 신분으로 신청서 저장"
+r=$(Q -c "$AUTH insert into public.adm_intakes (wait_id,terms) values ($wid,'{}');"); case "$r" in *check*) ok y y "문구 사본 모양 제약";; *) ok "$r" check "문구 사본 모양 제약";; esac
+Q -c "$AUTH delete from public.student_waitlist where id=$wid" >/dev/null
+ok "$(Q -c "select coalesce(wait_id::text,'null') from public.adm_intakes where id=$iid")" "null" "대기 줄을 지워도 신청서(동의 기록)는 남음"
 echo "통과 $pass · 실패 $fail"; [ $fail -eq 0 ]

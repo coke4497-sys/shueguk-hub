@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이수경국어 · 입학 신청서</title>
+<script src="assets/teacher-auth.js" data-mode="protected"></script>
+<!-- 입학 신청서 · 동의서 (2026-12-06 원장님 — 입학상담 때 학부모님·학생이 학원 패드에 직접 적고 동의·서명, 마이그레이션 202612060003)
+     · 학원 패드(선생님 로그인)에서 입학 메뉴의 [패드로 입학 신청서 받기]가 adm_intake.html?w=대기줄번호 로 연다.
+     · 순서: 1 학생 정보 → 2 학부모님 → 3 학습 상황 → 4 동의(개인정보 · 수강료 환불 · 출결·학습 태도) → 5 손가락 서명 → 제출.
+     · 제출하면 adm_intakes 한 줄(동의한 문구 사본 TERMS·서명 그림 포함) + 대기 슈스 줄의 이름·학교·학년·학부모님 연락처를 고친다.
+     · 동의 문구 TERMS 는 클로슈 초안(원장님 확인 전) — 바꾸면 TERMS_VER 도 올릴 것(지난 신청서는 그때 문구 사본을 그대로 갖는다). -->
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&family=Sacramento&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Gowun Dodum',sans-serif;background:#E4EFEA;color:#2A332F;-webkit-tap-highlight-color:transparent}
+  .top{position:sticky;top:0;z-index:5;background:rgba(228,239,234,.97);padding:14px 20px 10px;display:flex;align-items:center;gap:14px}
+  .logo{font-family:'Sacramento',cursive;font-size:30px;line-height:1.4;color:#3d675d}
+  .tt{font-family:'Gowun Batang',serif;font-size:21px;font-weight:700}
+  .steps{margin-left:auto;display:flex;gap:6px}
+  .steps i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#fff;color:#8B978F;display:flex;align-items:center;justify-content:center;font-family:'Do Hyeon';font-size:16px}
+  .steps i.on{background:#4a4266;color:#fff}.steps i.done{background:#cfe3db;color:#3d675d}
+  .wrap{max-width:820px;margin:0 auto;padding:8px 18px 130px}
+  .card{background:#fff;border-radius:24px;padding:22px 24px;margin-bottom:14px}
+  h2{font-family:'Gowun Batang',serif;font-size:22px;margin:0 0 4px}
+  .sub{color:#5C6A64;font-size:15px;margin:0 0 16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+  .f{display:flex;flex-direction:column;gap:6px;font-size:15px;color:#4F5C56}
+  .f.wide{grid-column:1/-1}
+  .f b{color:#C8463F;font-weight:400}
+  input,select,textarea{font:inherit;font-size:18px;border:1.5px solid #DFE5E1;border-radius:14px;background:#fafbf9;padding:12px 14px;color:#2A332F;width:100%}
+  textarea{min-height:90px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#8db8ad;background:#fff}
+  .pills{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{border:0;border-radius:999px;background:#f1f4f1;color:#4F5C56;padding:11px 18px;font-size:16px;cursor:pointer;font-family:inherit}
+  .pill.on{background:#4a4266;color:#fff}
+  .term{border:1.5px solid #DFE5E1;border-radius:18px;padding:16px 18px;margin-bottom:14px}
+  .term h3{font-family:'Gowun Batang',serif;font-size:18px;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+  .term h3 small{font-family:'Gowun Dodum';font-size:13px;color:#fff;background:#C8463F;border-radius:999px;padding:2px 9px}
+  .term .body{font-size:15px;line-height:1.75;color:#33443c;max-height:300px;overflow:auto;background:#fafbf9;border-radius:12px;padding:12px 14px}
+  .term .body p{margin:0 0 8px}.term .body ul{margin:0 0 8px;padding-left:20px}
+  .term table{border-collapse:collapse;width:100%;font-size:14px;margin:4px 0 8px}
+  .term td,.term th{border:1px solid #DCE4DF;padding:6px 8px;text-align:left}
+  .term th{background:#f1f6f3;font-weight:400}
+  .agree{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:18px;cursor:pointer;user-select:none}
+  .agree i{font-style:normal;width:34px;height:34px;border-radius:10px;border:2px solid #9aa9a2;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;flex:none}
+  .term.ok{border-color:#8db8ad;background:#f6fbf9}.term.ok .agree i{background:#4a4266;border-color:#4a4266}
+  .all{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700;padding:14px 18px;background:#f1eef7;border-radius:18px;margin-bottom:14px;cursor:pointer}
+  .all i{font-style:normal;width:34px;height:34px;border-radius:10px;border:2px solid #9aa9a2;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px}
+  .all.on i{background:#4a4266;border-color:#4a4266}
+  .padwrap{position:relative;border:2px dashed #b9cfc6;border-radius:18px;background:#fff;height:240px;touch-action:none}
+  #pad{width:100%;height:100%;display:block;border-radius:16px}
+  .padwrap .ph.hide{display:none}
+  .padwrap .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b3c2bb;font-size:20px;pointer-events:none}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -4px 18px rgba(42,51,47,.08);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .btn{border:0;border-radius:16px;padding:15px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit}
+  .btn.main{background:#4a4266;color:#fff}.btn.ghost{background:#f1f4f1;color:#4F5C56}
+  .btn:disabled{opacity:.45}
+  .msg{font-size:15px;color:#C8463F;flex:1;text-align:center}
+  .center{text-align:center;padding:70px 20px}
+  .center h2{font-size:28px;margin:12px 0}
+  .center p{color:#5C6A64;font-size:17px;line-height:1.7}
+  .hide{display:none}
+  @media (max-width:640px){ .grid{grid-template-columns:1fr} .steps{display:none} }
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><p>불러오는 중…</p></div></div>
+<script>
+'use strict';
+var SB = 'https://bangdbhqpphqqdwcledg.supabase.co', SBK = 'sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT';
+var WID = +((/[?&]w=(\d+)/.exec(location.search) || [])[1] || 0), KEY = 'adm_intake_' + WID;
+var GRADES = ['초4','초5','초6','중1','중2','중3','고1','고2','고3'];
+var RELS = ['어머니', '아버지', '기타'];
+var VIAS = ['지인 소개', '형제자매 재원', '인터넷 검색', '블로그·SNS', '전단·현수막', '지나가다', '기타'];
+var DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+/* ── 동의 문구 — 클로슈 초안(2026-12-06, 원장님 확인 전). 바꾸면 TERMS_VER 를 올린다. ── */
+var TERMS_VER = '2026-12-06 초안';
+var TERMS = [
+  { key: 'privacy', title: '개인정보 수집·이용 동의', body:
+    '<p>이수경국어학원은 수강 등록과 학습 관리를 위해 아래와 같이 개인정보를 수집·이용합니다.</p>' +
+    '<table><tr><th style="width:28%">수집 항목</th><td>학생 이름·학교·학년·생년월일·연락처, 학부모님 성함·관계·연락처</td></tr>' +
+    '<tr><th>이용 목적</th><td>수강 등록, 출결·학습 관리, 학습 결과와 학원 소식 안내(카카오 알림톡·문자), 수강료 안내, 상담</td></tr>' +
+    '<tr><th>보유 기간</th><td>퇴원 후 1년까지 보관한 뒤 파기합니다. 법령에서 보관 기간을 정한 정보는 그 기간 동안 보관합니다.</td></tr></table>' +
+    '<p>동의를 거부할 수 있습니다. 다만 동의하지 않으시면 수강 등록과 학습 관리가 어렵습니다.</p>' },
+  { key: 'refund', title: '수강료 및 환불 규정', body:
+    '<p>수강료는 월 회차(주 1회 수업은 4회, 주 2회 수업은 8회)를 기준으로 안내합니다.</p>' +
+    '<p>환불은 「학원의 설립·운영 및 과외교습에 관한 법률 시행령」 제18조의 기준을 따릅니다.</p>' +
+    '<table><tr><th style="width:52%">환불을 요청한 때</th><th>돌려드리는 금액</th></tr>' +
+    '<tr><td>수업 시작 전</td><td>낸 수강료 전액</td></tr>' +
+    '<tr><td>총 수업 시간의 1/3이 지나기 전</td><td>낸 수강료의 2/3</td></tr>' +
+    '<tr><td>총 수업 시간의 1/2이 지나기 전</td><td>낸 수강료의 1/2</td></tr>' +
+    '<tr><td>총 수업 시간의 1/2이 지난 뒤</td><td>돌려드리지 않습니다</td></tr></table>' +
+    '<p>수강 기간이 1개월을 넘으면 환불을 요청한 달은 위 기준으로, 그 다음 달부터는 남은 달의 수강료 전액을 돌려드립니다.</p>' },
+  { key: 'conduct', title: '출결 및 학습 태도 규정', body:
+    '<ul><li>결석할 때는 수업 전에 학원에 알려 주십시오. 미리 알린 결석은 보충 수업을 안내해 드립니다.</li>' +
+    '<li><b>연락 없이 결석(무단 결석)한 횟수가 3회가 되면 권고 퇴원</b> 처리합니다.</li>' +
+    '<li>잦은 지각, 과제 미이행, 수업 태도 불량이 이어지면 아래 절차를 거칩니다.<br>' +
+    '① 담당 선생님 상담 → ② 학부모님께 경고 안내 → ③ 개선되지 않으면 <b>권고 퇴원</b></li>' +
+    '<li>권고 퇴원 때의 수강료는 위 환불 규정에 따라 정산합니다.</li></ul>' }
+];
+var F = { stu: {}, p1: { rel: '어머니' }, p2: {}, via: [], days: [], study: {}, agree: {}, signer: '', srel: '어머니' };
+var STEP = 1, ROW = null, INK = false;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function sb(method, path, body, prefer){
+  var h = { apikey: SBK, 'Content-Type': 'application/json' }; if (prefer) h.Prefer = prefer;
+  return fetch(SB + '/rest/v1' + path, { method: method, headers: h, body: body == null ? undefined : JSON.stringify(body) })
+    .then(function(r){ return r.text().then(function(t){ if (!r.ok){ var m = t; try { m = JSON.parse(t).message || t; } catch (e) {} throw new Error(m); } return t ? JSON.parse(t) : null; }); });
+}
+function save(){ try { var c = Object.assign({}, F); delete c.agree; sessionStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
+function digits(v){ return String(v || '').replace(/\D/g, ''); }
+function phone(v){ var p = digits(v); return p.length === 11 ? p.slice(0, 3) + '-' + p.slice(3, 7) + '-' + p.slice(7) : p; }
+function center(h, p){ $('app').innerHTML = '<div class="center"><div class="logo">Shueguk</div><h2>' + h + '</h2><p>' + (p || '') + '</p></div>'; }
+function inp(id, val, ph, type){ return '<input id="' + id + '" value="' + esc(val || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (type ? ' inputmode="' + type + '"' : '') + '>'; }
+function sel(id, list, v, blank){ return '<select id="' + id + '">' + (blank != null ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function(x){ return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'; }
+function pills(name, list, on){ return '<div class="pills">' + list.map(function(x){ return '<button type="button" class="pill' + (on.indexOf(x) >= 0 ? ' on' : '') + '" data-pill="' + name + '" data-v="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>'; }
+
+function body(){
+  if (STEP === 1) return '<div class="card"><h2>학생 정보</h2><p class="sub">학생에 대해 알려 주세요. <b style="color:#C8463F">*</b> 표시는 꼭 적어 주세요.</p><div class="grid">' +
+    '<label class="f"><span>학생 이름 <b>*</b></span>' + inp('s-name', F.stu.name) + '</label>' +
+    '<label class="f">생년월일' + '<input id="s-birth" type="date" value="' + esc(F.stu.birth || '') + '"></label>' +
+    '<label class="f"><span>학교 <b>*</b></span>' + inp('s-school', F.stu.school, '예) 화정중') + '</label>' +
+    '<label class="f"><span>학년 <b>*</b></span>' + sel('s-grade', GRADES, F.stu.grade, '고르세요') + '</label>' +
+    '<label class="f wide">학생 휴대전화' + inp('s-phone', F.stu.phone, '010-0000-0000', 'tel') + '</label></div></div>';
+  if (STEP === 2) return '<div class="card"><h2>학부모님 정보</h2><p class="sub">학습 결과와 학원 소식은 이 번호로 안내해 드립니다.</p><div class="grid">' +
+    '<label class="f"><span>학부모님 성함 <b>*</b></span>' + inp('p1-name', F.p1.name) + '</label>' +
+    '<label class="f"><span>학생과의 관계 <b>*</b></span>' + sel('p1-rel', RELS, F.p1.rel) + '</label>' +
+    '<label class="f wide"><span>학부모님 휴대전화 <b>*</b></span>' + inp('p1-phone', F.p1.phone, '010-0000-0000', 'tel') + '</label></div></div>' +
+    '<div class="card"><h2>학부모님 2 <small style="font-size:14px;color:#8B978F;font-family:Gowun Dodum">(선택)</small></h2><p class="sub">함께 안내를 받으실 분이 계시면 적어 주세요.</p><div class="grid">' +
+    '<label class="f">성함' + inp('p2-name', F.p2.name) + '</label>' +
+    '<label class="f">관계' + sel('p2-rel', RELS, F.p2.rel, '고르세요') + '</label>' +
+    '<label class="f wide">휴대전화' + inp('p2-phone', F.p2.phone, '010-0000-0000', 'tel') + '</label></div></div>';
+  if (STEP === 3) return '<div class="card"><h2>학원을 알게 된 경로</h2><p class="sub">해당하는 것을 모두 눌러 주세요.</p>' + pills('via', VIAS, F.via) +
+    '<div class="grid" style="margin-top:14px"><label class="f">소개해 주신 분' + inp('v-ref', F.study.ref, '예) 김○○ 어머니') + '</label>' +
+    '<label class="f">함께 다니는 형제자매' + inp('v-sib', F.study.sib, '예) 김○○ 고1') + '</label></div></div>' +
+    '<div class="card"><h2>학습 상황</h2><p class="sub">아는 만큼만 적어 주셔도 괜찮아요.</p><div class="grid">' +
+    '<label class="f wide">지금까지 다닌 국어 학원·공부 방법' + '<textarea id="t-prev">' + esc(F.study.prev || '') + '</textarea></label>' +
+    '<label class="f wide">최근 국어 성적이나 어려워하는 부분' + '<textarea id="t-level">' + esc(F.study.level || '') + '</textarea></label>' +
+    '<div class="f wide">희망하는 수업 요일' + pills('days', DAYS, F.days) + '</div>' +
+    '<label class="f wide">희망 시간·다른 학원 일정' + inp('t-time', F.study.time, '예) 평일 6시 이후, 수요일 수학') + '</label>' +
+    '<label class="f wide">선생님께 알려 주실 점 (건강·성격 등)' + '<textarea id="t-note">' + esc(F.study.note || '') + '</textarea></label></div></div>';
+  if (STEP === 4){
+    var all = TERMS.every(function(t){ return F.agree[t.key]; });
+    return '<div class="card"><h2>동의 사항</h2><p class="sub">내용을 읽고 항목마다 [동의합니다]를 눌러 주세요. 세 항목 모두 동의해야 등록할 수 있습니다.</p>' +
+      '<div class="all' + (all ? ' on' : '') + '" data-all="1"><i>' + (all ? '✓' : '') + '</i>아래 내용을 모두 읽었고 모두 동의합니다</div>' +
+      TERMS.map(function(t){ var ok = !!F.agree[t.key];
+        return '<div class="term' + (ok ? ' ok' : '') + '"><h3>' + esc(t.title) + '<small>필수</small></h3><div class="body">' + t.body + '</div>' +
+          '<div class="agree" data-agree="' + t.key + '"><i>' + (ok ? '✓' : '') + '</i>동의합니다</div></div>'; }).join('') + '</div>';
+  }
+  return '<div class="card"><h2>서명</h2><p class="sub">학부모님께서 아래 칸에 손가락으로 서명해 주세요.</p><div class="grid" style="margin-bottom:14px">' +
+    '<label class="f"><span>서명하시는 분 <b>*</b></span>' + inp('g-name', F.signer || F.p1.name) + '</label>' +
+    '<label class="f">학생과의 관계' + sel('g-rel', RELS, F.srel || F.p1.rel) + '</label></div>' +
+    '<div class="padwrap"><canvas id="pad"></canvas><div class="ph" id="padph">여기에 서명해 주세요</div></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span style="color:#5C6A64;font-size:15px">' + esc(new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })) + '</span><button type="button" class="btn ghost" data-clear="1" style="padding:10px 20px;font-size:15px">다시 쓰기</button></div></div>';
+}
+function draw(){
+  $('app').innerHTML = '<div class="top"><span class="logo">Shueguk</span><span class="tt">이수경국어 입학 신청서</span><span class="steps">' +
+    [1, 2, 3, 4, 5].map(function(n){ return '<i class="' + (n === STEP ? 'on' : n < STEP ? 'done' : '') + '">' + n + '</i>'; }).join('') + '</span></div>' +
+    '<div class="wrap">' + body() + '</div><div class="bar"><button class="btn ghost" id="prev"' + (STEP === 1 ? ' style="visibility:hidden"' : '') + '>이전</button><span class="msg" id="msg"></span>' +
+    '<button class="btn main" id="next">' + (STEP === 5 ? '제출하기' : '다음') + '</button></div>';
+  window.scrollTo(0, 0);
+  if (STEP === 5) padInit();
+}
+function grab(){
+  var v = function(id){ var e = $(id); return e ? e.value.trim() : undefined; };
+  if (STEP === 1) F.stu = { name: v('s-name'), birth: v('s-birth'), school: v('s-school'), grade: v('s-grade'), phone: v('s-phone') };
+  if (STEP === 2){ F.p1 = { name: v('p1-name'), rel: v('p1-rel'), phone: v('p1-phone') }; F.p2 = { name: v('p2-name'), rel: v('p2-rel'), phone: v('p2-phone') }; }
+  if (STEP === 3) F.study = { ref: v('v-ref'), sib: v('v-sib'), prev: v('t-prev'), level: v('t-level'), time: v('t-time'), note: v('t-note') };
+  if (STEP === 5){ F.signer = v('g-name'); F.srel = v('g-rel'); }
+  save();
+}
+function check(){
+  if (STEP === 1){ if (!F.stu.name) return '학생 이름을 적어 주세요.'; if (!F.stu.school) return '학교를 적어 주세요.'; if (!F.stu.grade) return '학년을 골라 주세요.';
+    if (F.stu.phone && digits(F.stu.phone).length < 10) return '학생 휴대전화 번호를 다시 확인해 주세요.'; }
+  if (STEP === 2){ if (!F.p1.name) return '학부모님 성함을 적어 주세요.'; if (digits(F.p1.phone).length < 10) return '학부모님 휴대전화 번호를 적어 주세요.';
+    if (F.p2.phone && digits(F.p2.phone).length < 10) return '학부모님 2 휴대전화 번호를 다시 확인해 주세요.'; }
+  if (STEP === 4){ var miss = TERMS.filter(function(t){ return !F.agree[t.key]; }); if (miss.length) return '\'' + miss[0].title + '\'에 동의해 주세요.'; }
+  if (STEP === 5){ if (!F.signer) return '서명하시는 분의 성함을 적어 주세요.'; if (!INK) return '서명 칸에 서명해 주세요.'; }
+  return '';
+}
+/* ── 손가락 서명 ── */
+function padInit(){
+  var c = $('pad'), ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1, last = null;
+  c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr; ctx.scale(dpr, dpr);
+  ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1f2a25'; INK = false;
+  var at = function(e){ var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', function(e){ c.setPointerCapture(e.pointerId); if ($('msg')) $('msg').textContent = ''; last = at(e); ctx.beginPath(); ctx.arc(last[0], last[1], 1.2, 0, 6.3); ctx.fillStyle = '#1f2a25'; ctx.fill(); });
+  c.addEventListener('pointermove', function(e){ if (!last) return; var p = at(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); last = p;
+    if (!INK){ INK = true; $('padph').classList.add('hide'); } });
+  var up = function(){ last = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+}
+function padData(){
+  var c = $('pad'), o = document.createElement('canvas'), w = 600, h = Math.round(600 * c.height / c.width);
+  o.width = w; o.height = h; var x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(c, 0, 0, w, h);
+  return o.toDataURL('image/png');
+}
+function submit(btn){
+  btn.disabled = true; btn.textContent = '제출하는 중…';
+  var now = new Date().toISOString(), agree = {};
+  TERMS.forEach(function(t){ agree[t.key] = { ok: true, at: F.agree[t.key] }; });
+  var data = { student: F.stu, parent1: F.p1, parent2: F.p2, via: F.via, ref: F.study.ref, sibling: F.study.sib,
+    study: { prev: F.study.prev, level: F.study.level, days: F.days, time: F.study.time, note: F.study.note } };
+  var row = { wait_id: WID, data: data, terms_ver: TERMS_VER, terms: TERMS.map(function(t){ return { key: t.key, title: t.title, body: t.body }; }), agree: agree,
+    signer_name: F.signer, signer_rel: F.srel || '', signature: padData(), signed_at: now, by_name: (window.__me && window.__me.display_name) || '' };
+  sb('POST', '/adm_intakes', row, 'return=minimal').then(function(){
+    var w = { name: F.stu.name, school: F.stu.school, grade: F.stu.grade, phone_parent: digits(F.p1.phone), updated_by_name: '입학 신청서' };
+    var lg = (ROW && ROW.cs_log || []).concat([{ at: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16), by: '입학 신청서', what: '패드 입학 신청서·동의서 제출 · 서명 ' + F.signer + (F.srel ? '(' + F.srel + ')' : '') }]).slice(-50);
+    w.cs_log = lg;
+    return sb('PATCH', '/student_waitlist?id=eq.' + WID, w, 'return=minimal').catch(function(){});
+  }).then(function(){
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
+    try { if (window.shuegukActivity) shuegukActivity('입학', '입학 신청서', F.stu.name, '동의 3항목 · 서명 ' + F.signer, false); } catch (e) {}
+    center('제출했습니다', '감사합니다. 입학 신청서와 동의서가 학원에 전달되었습니다.<br>패드를 선생님께 돌려주세요.');
+  }, function(e){ btn.disabled = false; btn.textContent = '제출하기'; $('msg').textContent = '제출하지 못했습니다 — 선생님께 알려 주세요. (' + e.message + ')'; });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest('button,[data-agree],[data-all]'); if (!t) return;
+  var d = t.dataset;
+  if (d.pill){ grab(); var arr = d.pill === 'via' ? F.via : F.days, i = arr.indexOf(d.v); if (i >= 0) arr.splice(i, 1); else arr.push(d.v); t.classList.toggle('on'); save(); return; }
+  if (d.agree){ F.agree[d.agree] = F.agree[d.agree] ? 0 : new Date().toISOString(); draw(); return; }
+  if (d.all){ var all = TERMS.every(function(x){ return F.agree[x.key]; }); TERMS.forEach(function(x){ F.agree[x.key] = all ? 0 : (F.agree[x.key] || new Date().toISOString()); }); draw(); return; }
+  if (d.clear){ var c = $('pad'); c.getContext('2d').clearRect(0, 0, c.width, c.height); INK = false; $('padph').classList.remove('hide'); return; }
+  if (t.id === 'prev'){ grab(); STEP--; draw(); return; }
+  if (t.id === 'next'){ grab(); var m = check(); if (m){ $('msg').textContent = m; return; } if (STEP < 5){ STEP++; draw(); } else submit(t); }
+});
+if (!WID) center('학생을 먼저 고르세요', '입학 메뉴에서 학생을 고른 뒤 [패드로 입학 신청서 받기]를 눌러 열어 주세요.');
+else {
+  try { var sv = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (sv) { F = Object.assign(F, sv); F.agree = {}; } } catch (e) {}
+  (window.TeacherAuth && TeacherAuth.ready ? TeacherAuth.ready.then(function(c){ window.__me = c && c.profile; }).catch(function(){}) : Promise.resolve()).then(function(){
+    return sb('GET', '/student_waitlist?id=eq.' + WID + '&select=id,name,school,grade,phone_parent,cs_log');
+  }).then(function(rows){
+    ROW = rows && rows[0]; if (!ROW){ center('학생을 찾지 못했습니다', '입학 메뉴에서 다시 열어 주세요.'); return; }
+    if (!F.stu.name){ F.stu = { name: ROW.name || '', school: ROW.school || '', grade: GRADES.indexOf(ROW.grade) >= 0 ? ROW.grade : '' }; if (ROW.phone_parent) F.p1.phone = phone(ROW.phone_parent); }
+    draw();
+  }).catch(function(e){ center('열지 못했습니다', esc(e.message)); });
+}
+</script>
+<script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
+</body>
+</html>

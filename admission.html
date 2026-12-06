@@ -104,6 +104,32 @@
   .plsec{border-top:1px dashed #DCE4DF;margin-top:14px;padding-top:12px}
   .plsec h4{margin:0 0 6px;font-size:14px}
 
+  /* 입학 신청서(패드) 줄 · 풀이 관찰 표시 */
+  .intk{margin-top:12px;border-top:1px dashed #DCE4DF;padding-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .intk .tag{background:#eaf3ef;color:#3d675d;border-radius:999px;padding:4px 12px;font-size:13px}
+  .intk .tag.no{background:#fbeeea;color:#a3443a}
+  .mk{display:flex;align-items:center;gap:10px;margin:4px 0}
+  .mk b{width:72px;font-weight:400;color:#4F5C56}
+  .rp .facts .mrow{display:flex;justify-content:space-between;align-items:center}
+  .rp .facts .mo{display:flex;gap:2.2mm}
+  .rp .facts .mo i{font-style:normal;display:inline-flex;align-items:center;gap:1mm;color:#8B978F}
+  .rp .facts .mo i.on{color:#2A332F;font-weight:700}
+  .rp .facts .mo i.on .ck{background:#4a4266;border-color:#4a4266;color:#fff}
+  /* 입학 신청서 인쇄 */
+  .ik{width:210mm;min-height:296mm;box-sizing:border-box;padding:12mm 14mm;margin:0 auto 8mm;background:#fff;box-shadow:0 2px 14px rgba(42,51,47,.12);font-family:'Gowun Dodum',sans-serif;color:#2A332F;font-size:9.6pt;line-height:1.55}
+  .ik h1{font-family:'Gowun Batang',serif;font-size:18pt;margin:0 0 1mm}
+  .ik .k{font-size:8.6pt;color:#5f9488}
+  .ik h2{font-family:'Gowun Batang',serif;font-size:11.5pt;margin:4mm 0 1.5mm;color:#24443d}
+  .ik table{width:100%;border-collapse:collapse;font-size:9pt}
+  .ik th,.ik td{border:.25mm solid #d4e0db;padding:1.4mm 2mm;text-align:left;vertical-align:top}
+  .ik th{background:#f4f9f7;font-weight:400;color:#5f7a73;width:28mm}
+  .ik .tm{border:.25mm solid #d4e0db;border-radius:2mm;padding:2mm 3mm;margin-bottom:2mm;font-size:8.6pt}
+  .ik .tm h3{font-size:9.6pt;margin:0 0 1mm;display:flex;justify-content:space-between}
+  .ik .tm h3 span{color:#3d675d;font-weight:400}
+  .ik .tm table{font-size:8.2pt}.ik .tm th{width:auto}
+  .ik .tm p,.ik .tm ul{margin:0 0 1mm}
+  .ik .sig{display:flex;justify-content:flex-end;align-items:center;gap:5mm;margin-top:4mm}
+  .ik .sig img{height:22mm;border-bottom:.3mm solid #9aa9a2}
   /* 성적표 (A4 2쪽 — 2026-12-06 원장님: 1쪽 문항 분석표·정오표·풀이 관찰 진단 / 2쪽 국어 진단 결과지) */
   #rcwrap{display:none}
   .rp{width:210mm;height:296.5mm;box-sizing:border-box;padding:9mm 12mm 7mm;margin:0 auto 8mm;background:#fff;box-shadow:0 2px 14px rgba(42,51,47,.12);
@@ -215,7 +241,7 @@
 </div>
 
 <div class="modal" id="rcModal"><div class="pan" style="width:min(820px,100%)">
-  <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><h3 style="margin:0">성적표 미리보기</h3>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><h3 style="margin:0" id="rcTitle">성적표 미리보기</h3>
     <button class="btn main" id="rcPrint" style="margin-left:auto">인쇄 · PDF 저장</button><button class="btn ghost" id="rcClose">닫기</button></div>
   <div id="rcPrev" style="overflow:auto"></div>
 </div></div>
@@ -232,7 +258,7 @@ var VIAS = ['전화', '카카오톡', '카카오채널', '방문', '소개', '�
 var CONSULT = [{ name: '박언호대표님', label: '박언호 대표님' }, { name: '이은지', label: '이은지 팀장님' }, { name: '남주혜', label: '남주혜 센터장님' }];
 var LADDER = ['초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3'];
 var LEFT_RE = /^(퇴원|n|no|off|x|중단|비재원|졸업)$/i;
-var COURSES = ['기본 개념반', '내신 대비반', '수능 실전반', '문법 보강', '독해 보강'];
+var MARKS = [{ key: 'focus', label: '집중도', opts: ['상', '중', '하'] }, { key: 'diff', label: '체감 난도', opts: ['상', '중', '하'] }, { key: 'time', label: '응시 시간', opts: ['충분', '적당', '모자람'] }];
 var PLAN = '27전체-정규', NPLAN = '27전체-내신', PLAN_UNTIL = '2026-12-14';
 var S = { rows: [], tests: [], members: null, me: null, sel: null, fil: '진행', q: '', res: {}, omr: {}, tt: null, plan: null };
 function $(id){ return document.getElementById(id); }
@@ -271,7 +297,7 @@ function consultLabel(n){ var c = CONSULT.filter(function(x){ return x.name === 
 function loadRows(){
   return sb('GET', '/student_waitlist?kind=eq.' + encodeURIComponent('예비') + '&select=*&order=started_on.asc,id.asc&limit=2000').then(function(r){ S.rows = r || []; });
 }
-function loadTests(){ return sb('GET', '/adm_tests?active=is.true&select=key,title,grade,areas,items,paper_id,hw_teacher,hw_code,ord&order=ord.asc,key.asc').then(function(r){ S.tests = r || []; }); }
+function loadTests(){ return sb('GET', '/adm_tests?active=is.true&select=key,title,grade,areas,items,paper_id,hw_teacher,hw_code,minutes,ord&order=ord.asc,key.asc').then(function(r){ S.tests = r || []; }); }
 function loadMembers(){
   if (S.members) return Promise.resolve(S.members);
   return rpc('msg_members').then(function(r){ S.members = (r || []).filter(function(m){ return m && m.user_id && m.name; }); return S.members; }, function(){ S.members = []; return S.members; });
@@ -321,7 +347,7 @@ function openRow(id){
   var r = cur(); if (!r){ $('det').innerHTML = '<div class="box empty">학생을 찾지 못했습니다.</div>'; return; }
   history.replaceState(null, '', '?w=' + id);
   drawDet();
-  loadResults(id).then(drawDet, function(){});
+  Promise.all([loadResults(id), loadIntakes(id).catch(function(){})]).then(drawDet, function(){});
 }
 function memberOpts(selId, lead){
   var ms = S.members || [], used = {}, out = '<option value="">— 고르세요 —</option>';
@@ -346,7 +372,7 @@ function drawDet(){
     '<label class="f">학부모님 연락처<input id="i-pp" value="' + esc(phone(r.phone_parent)) + '"></label>' +
     '<label class="f wide">메모<textarea id="i-memo">' + esc(r.memo) + '</textarea></label></div>' +
     '<div class="acts"><button class="btn" data-save="info">저장</button><span class="msg" id="m-info"></span>' +
-    '<a class="msg" style="margin-left:auto" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#wait" target="_blank">대기 슈스에서 보기 ↗</a></div></div>';
+    '<a class="msg" style="margin-left:auto" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#wait" target="_blank">대기 슈스에서 보기 ↗</a></div>' + intakeHtml(r) + '</div>';
   // 2 상담
   html += '<div class="step"><h2><span class="no">2</span>상담<span class="st">' + (r.cs_stage ? '지금 단계 · ' + esc(r.cs_stage) : '상담 기록 없음') + '</span></h2>' +
     '<div class="grid"><label class="f">문의 경로<select id="c-via">' + opts(VIAS, r.cs_via, '—') + '</select></label>' +
@@ -380,10 +406,11 @@ function drawDet(){
   // 4 성적표
   html += '<div class="step"><h2><span class="no">4</span>성적표</h2>' + (last ?
     '<div class="note">성적표는 2쪽입니다 — 1쪽 문항 분석표·정오표·풀이 관찰 진단, 2쪽 국어 진단 결과지(학생·학부모님용).</div>' +
-    '<label class="f wide">풀이 관찰 진단 <small>(1쪽 — 응시하는 모습을 보고 적어 주세요)</small><textarea id="r-ob" placeholder="예) 문법 영역을 먼저 풀었습니다. 독해 지문에서 밑줄을 그으며 읽었습니다. 마지막 5분은 검토에 썼습니다.">' + esc(last.observe || '') + '</textarea></label>' +
+    '<div class="f wide"><span>풀이 관찰 진단 <small>(1쪽)</small></span>' + MARKS.map(function(m){ var v = (last.marks || {})[m.key] || '';
+      return '<div class="mk"><b>' + esc(m.label) + '</b><div class="seg2">' + m.opts.map(function(o){ return '<button class="pill' + (v === o ? ' on' : '') + '" data-mark="' + m.key + ':' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>' +
+    '<label class="f wide">관찰 메모 <small>(1쪽 — 응시하는 모습을 보고 적어 주세요)</small><textarea id="r-ob" placeholder="예) 문법 영역을 먼저 풀었습니다. 독해 지문에서 밑줄을 그으며 읽었습니다. 마지막 5분은 검토에 썼습니다.">' + esc(last.observe || '') + '</textarea></label>' +
     '<label class="f wide">선생님 종합 의견 <small>(2쪽)</small><textarea id="r-cm" placeholder="강점 · 보완할 점 · 추천하는 공부 방법">' + esc(last.comment) + '</textarea></label>' +
-    '<div class="f wide"><span>추천 학습 과정</span><div class="seg2" id="r-co">' + COURSES.map(function(k){ return '<button class="pill' + ((last.courses || []).indexOf(k) >= 0 ? ' on' : '') + '" data-course="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') +
-      '<input id="r-cx" placeholder="그 밖에 (직접 적기)" value="' + esc((last.courses || []).filter(function(k){ return COURSES.indexOf(k) < 0; })[0] || '') + '" style="width:160px"></div></div>' +
+    '<label class="f wide">배정 예정 시간 <small>(2쪽)</small><input id="r-slot" maxlength="200" placeholder="예) 정규 가 토 11:00 · 나 수 5:30 (12/16부터)" value="' + esc(last.slot_note || '') + '"></label>' +
     '<div class="acts"><button class="btn" data-save="cm" data-rid="' + last.id + '">저장</button><button class="btn main" data-rc="' + last.id + '">성적표 미리보기 · 인쇄</button><span class="msg" id="m-cm"></span></div>'
     : '<div class="note">입학테스트를 제출하면 성적표를 만들 수 있습니다.</div>') + '</div>';
   // 5 결과 안내
@@ -561,12 +588,13 @@ function omrSave(r){
   }).then(function(){ S.omr = {}; return Promise.all([loadResults(r.id), loadRows()]); })
     .then(function(){ drawFil(); drawList(); drawDet(); }, function(e){ setMsg('m-omr', '채점하지 못했습니다 — ' + e.message, 'err'); });
 }
+function curMarks(){ var mk = {}; [].slice.call(document.querySelectorAll('[data-mark].on')).forEach(function(b){ var p = b.getAttribute('data-mark').split(':'); mk[p[0]] = p[1]; }); return mk; }
 function saveComment(r, rid){
   var cm = $('r-cm').value.trim(), ob = $('r-ob') ? $('r-ob').value.trim() : '';
-  var co = [].slice.call(document.querySelectorAll('#r-co [data-course].on')).map(function(b){ return b.getAttribute('data-course'); });
-  var cx = $('r-cx') ? $('r-cx').value.trim() : ''; if (cx) co.push(cx.slice(0, 30));
-  sb('PATCH', '/adm_results?id=eq.' + rid, { comment: cm, observe: ob, courses: co, updated_at: new Date().toISOString() }).then(function(){
-    (S.res[r.id] || []).forEach(function(x){ if (x.id === rid){ x.comment = cm; x.observe = ob; x.courses = co; } }); setMsg('m-cm', '저장했습니다.', 'ok');
+  var sl = $('r-slot') ? $('r-slot').value.trim() : '';
+  var mk = curMarks();
+  sb('PATCH', '/adm_results?id=eq.' + rid, { comment: cm, observe: ob, slot_note: sl, marks: mk, updated_at: new Date().toISOString() }).then(function(){
+    (S.res[r.id] || []).forEach(function(x){ if (x.id === rid){ x.comment = cm; x.observe = ob; x.slot_note = sl; x.marks = mk; } }); setMsg('m-cm', '저장했습니다.', 'ok');
   }, function(e){ setMsg('m-cm', '저장하지 못했습니다 — ' + e.message, 'err'); });
 }
 
@@ -619,7 +647,9 @@ function rpPage1(r, x, t, key){
       '<div class="facts"><div><span>응시 방법</span><span>' + esc(via) + '</span></div><div><span>풀이 시간</span><span class="num">' + esc(mmss(sv.sec)) + '</span></div>' +
         '<div><span>화면을 벗어난 기록</span><span class="num">' + (sv.away_n ? sv.away_n + '회 · ' + esc(mmss(sv.away_sec)) : (via === 'H WORK' ? '없음' : '—')) + '</span></div>' +
         '<div><span>멈췄다가 이어 푼 횟수</span><span class="num">' + (via === 'H WORK' ? (sv.breaks || 0) + '회' : '—') + '</span></div>' +
-        '<div><span>답을 고르지 않은 문항</span><span class="num">' + miss + '개</span></div></div>' +
+        '<div><span>답을 고르지 않은 문항</span><span class="num">' + miss + '개</span></div>' +
+        MARKS.map(function(m){ var v = (x.marks || {})[m.key] || '';
+          return '<div class="mrow"><span>' + esc(m.label) + (m.key === 'time' ? ' (' + (t.minutes || 30) + '분)' : '') + '</span><span class="mo">' + m.opts.map(function(o){ return '<i class="' + (v === o ? 'on' : '') + '"><span class="ck">' + (v === o ? '✓' : '') + '</span>' + esc(o) + '</i>'; }).join('') + '</span></div>'; }).join('') + '</div>' +
       '<div class="memo">' + esc(x.observe || '') + '</div></div></div>' + rpFoot(1) + '</section>';
 }
 function rpPage2(r, x, t){
@@ -632,34 +662,72 @@ function rpPage2(r, x, t){
       '<div class="pw">이 영역이 보는 힘 — ' + esc(ar.power || '') + '</div><div class="cells">' + cells + '<em>붉은 번호 = 틀린 문항</em></div><div class="lv">' +
       [['상', ar.good], ['중', ar.mid], ['하', ar.low]].map(function(z){ return '<div class="' + (z[0] === l ? 'on' : '') + '"><b><span class="ck">' + (z[0] === l ? '✓' : '') + '</span>' + z[0] + '</b><span>' + esc(z[1] || '') + '</span></div>'; }).join('') + '</div></div>';
   }).join('');
-  var co = x.courses || [], extra = co.filter(function(k){ return COURSES.indexOf(k) < 0; });
   return '<section class="rp">' + rpHead(t, '국어 진단 결과지', '학생 · 학부모님용') + rpInfo(r, x) +
     '<div class="box tot"><div class="sc"><span style="font-family:\'Gowun Batang\';font-weight:700;font-size:12pt;margin-right:3mm">총점</span><span class="num">' + x.correct + '</span><span class="of">/ ' + n + '</span></div>' +
       '<div class="lv3">' + lv.map(function(l){ return '<span class="' + (l === cur ? 'on' : '') + '"><span class="ck">' + (l === cur ? '✓' : '') + '</span>' + l[0] + ' (' + l[1] + '~' + l[2] + ')</span>'; }).join('') + '</div>' + radarSvg(t, x) + '</div>' +
     '<div class="areas">' + cards + '</div>' +
     '<div class="box opin"><div class="ttl"><h2>선생님 종합 의견</h2></div><div class="memo">' + esc(x.comment || '') + '</div></div>' +
-    '<div class="box"><div class="ttl"><h2>추천 학습 과정</h2></div><div class="crs">' + COURSES.concat(extra.length ? extra : ['']).map(function(k){ var on = !!k && co.indexOf(k) >= 0;
-      return '<span class="' + (on ? 'on' : '') + '"><span class="ck">' + (on ? '✓' : '') + '</span>' + (k ? esc(k) : '그 밖에 ______________') + '</span>'; }).join('') + '</div></div>' + rpFoot(2) + '</section>';
+    '<div class="box"><div class="ttl"><h2>배정 예정 시간</h2></div><div class="memo" style="min-height:13mm">' + esc(x.slot_note || '') + '</div></div>' + rpFoot(2) + '</section>';
 }
 function rcHtml(r, x, key){ var t = testOf(x.test_key) || { areas: [], items: [] }; return rpPage1(r, x, t, key) + rpPage2(r, x, t); }
 function openRc(r, rid){
   var x = (S.res[r.id] || []).filter(function(y){ return y.id === rid; })[0]; if (!x) return;
   if ($('r-cm')){ x.comment = $('r-cm').value.trim(); if ($('r-ob')) x.observe = $('r-ob').value.trim();
-    var co = [].slice.call(document.querySelectorAll('#r-co [data-course].on')).map(function(b){ return b.getAttribute('data-course'); }); var cx = $('r-cx') && $('r-cx').value.trim(); if (cx) co.push(cx); x.courses = co; }
+    if ($('r-slot')) x.slot_note = $('r-slot').value.trim(); x.marks = curMarks(); }
   var t = testOf(x.test_key);
   (t && t.hw_code ? keyOf(t).catch(function(){ return null; }) : Promise.resolve(null)).then(function(key){
-    $('rcPrev').innerHTML = rcHtml(r, x, key); $('rcModal').classList.add('on'); S.rcFor = [r, x, key];
+    $('rcPrev').innerHTML = rcHtml(r, x, key); $('rcTitle').textContent = '성적표 미리보기'; $('rcModal').classList.add('on'); S.rcFor = [r, x, key]; S.ikFor = null;
   });
 }
 function printRc(){
-  var p = S.rcFor; if (!p) return;
-  $('rcwrap').innerHTML = rcHtml(p[0], p[1], p[2]);
-  var old = document.title; document.title = p[0].name + ' 입학테스트 진단 결과지';
+  var p = S.rcFor, k = S.ikFor; if (!p && !k) return;
+  $('rcwrap').innerHTML = p ? rcHtml(p[0], p[1], p[2]) : intakeDoc(k[0], k[1]);
+  var old = document.title; document.title = p ? p[0].name + ' 입학테스트 진단 결과지' : k[0].name + ' 입학 신청서';
   document.body.classList.add('rc-print');
   var done = function(){ document.body.classList.remove('rc-print'); document.title = old; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(ok){ setTimeout(ok, 3000); })]) : Promise.resolve()).then(function(){ window.print(); });
-  act('성적표 인쇄', p[0].name, p[1].score + '점', false);
+  if (p) act('성적표 인쇄', p[0].name, p[1].score + '점', false); else act('입학 신청서 인쇄', k[0].name, '', false);
+}
+
+/* ── 입학 신청서 · 동의서 (패드, 2026-12-06 원장님 — 마이그레이션 202612060003) ──
+ * [패드로 입학 신청서 받기] = adm_intake.html?w=번호 를 새 창으로(학원 패드). 학부모님이 적고 동의 3항목·손가락 서명 → adm_intakes.
+ * 여기서는 받은 신청서를 보여 주고(인쇄), 6 등록의 학생·학부모님2 연락처를 미리 채운다. */
+function loadIntakes(wid){
+  return sb('GET', '/adm_intakes?wait_id=eq.' + wid + '&select=*&order=created_at.desc').then(function(r){ (S.ik = S.ik || {})[wid] = r || []; return S.ik[wid]; });
+}
+function intakeOf(r){ return ((S.ik || {})[r.id] || [])[0] || null; }
+function intakeVal(r, k){ var x = intakeOf(r), d = x && x.data || {}; if (k === 'sp') return String((d.student || {}).phone || '').replace(/\D/g, ''); if (k === 'p2') return String((d.parent2 || {}).phone || '').replace(/\D/g, ''); return ''; }
+function intakeHtml(r){
+  var x = intakeOf(r);
+  return '<div class="intk"><b style="font-weight:400;color:#4F5C56">입학 신청서 · 동의서</b>' +
+    (x ? '<span class="tag">받음 · ' + esc(dtLabel(x.signed_at || x.created_at)) + ' · 서명 ' + esc(x.signer_name) + (x.signer_rel ? '(' + esc(x.signer_rel) + ')' : '') + '</span><button class="pill" data-intakeview="' + x.id + '">신청서 보기 · 인쇄</button>'
+       : '<span class="tag no">아직 받지 않음</span>') +
+    '<button class="btn ghost" data-intake="1" style="margin-left:auto">' + (x ? '패드로 다시 받기' : '패드로 입학 신청서 받기') + '</button></div>';
+}
+function intakeOpen(r){
+  window.open('adm_intake.html?w=' + r.id, '_blank');
+  setMsg('m-info', '새 창(패드)에서 학부모님이 작성하고 서명하면 여기에 표시됩니다.', 'ok');
+  var n = 0, iv = setInterval(function(){ n++; loadIntakes(r.id).then(function(){ if (intakeOf(r) && S.sel === r.id){ clearInterval(iv); Promise.all([loadRows()]).then(function(){ drawList(); drawDet(); }); } }); if (n > 80) clearInterval(iv); }, 15000);
+}
+function ikRow(k, v){ return '<tr><th>' + esc(k) + '</th><td>' + (v ? esc(v) : '') + '</td></tr>'; }
+function intakeDoc(r, x){
+  var d = x.data || {}, s = d.student || {}, p1 = d.parent1 || {}, p2 = d.parent2 || {}, st = d.study || {};
+  var dt = function(ts){ return ts ? new Date(ts).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' }) : ''; };
+  return '<div class="ik"><div class="k">이수경국어학원 · 입학 신청서</div><h1>입학 신청서 · 동의서</h1>' +
+    '<h2>학생</h2><table>' + ikRow('이름', s.name) + ikRow('학교 · 학년', [s.school, s.grade].filter(Boolean).join(' ')) + ikRow('생년월일', s.birth) + ikRow('휴대전화', phone(s.phone)) + '</table>' +
+    '<h2>학부모님</h2><table>' + ikRow('학부모님 1', [p1.name, p1.rel ? '(' + p1.rel + ')' : '', phone(p1.phone)].filter(Boolean).join(' ')) +
+      ikRow('학부모님 2', [p2.name, p2.rel ? '(' + p2.rel + ')' : '', phone(p2.phone)].filter(Boolean).join(' ')) + '</table>' +
+    '<h2>알게 된 경로 · 학습 상황</h2><table>' + ikRow('알게 된 경로', (d.via || []).join(', ') + (d.ref ? ' · 소개: ' + d.ref : '')) + ikRow('형제자매 재원', d.sibling) +
+      ikRow('다닌 학원·공부 방법', st.prev) + ikRow('국어 성적·어려운 점', st.level) + ikRow('희망 요일·시간', [(st.days || []).join(' '), st.time].filter(Boolean).join(' · ')) + ikRow('알려 주실 점', st.note) + '</table>' +
+    '<h2>동의 사항 <small style="font-family:Gowun Dodum;font-weight:400;font-size:8pt;color:#7c8c85">(문구 ' + esc(x.terms_ver) + ')</small></h2>' +
+    (x.terms || []).map(function(t){ var a = (x.agree || {})[t.key] || {}; return '<div class="tm"><h3>' + esc(t.title) + '<span>' + (a.ok ? '✓ 동의함 · ' + esc(dt(a.at)) : '동의 안 함') + '</span></h3>' + t.body + '</div>'; }).join('') +
+    '<div class="sig"><span>' + esc(dt(x.signed_at)) + '</span><span>서명 ' + esc(x.signer_name) + (x.signer_rel ? ' (' + esc(x.signer_rel) + ')' : '') + '</span>' + (x.signature ? '<img src="' + esc(x.signature) + '" alt="서명">' : '') + '</div></div>';
+}
+function intakeView(r, id){
+  var x = ((S.ik || {})[r.id] || []).filter(function(y){ return y.id === id; })[0]; if (!x) return;
+  $('rcPrev').innerHTML = intakeDoc(r, x); $('rcTitle').textContent = '입학 신청서 · 동의서'; $('rcModal').classList.add('on');
+  S.rcFor = null; S.ikFor = [r, x];
 }
 
 /* ── 등록 ── */
@@ -675,9 +743,9 @@ function regHtml(r){
     '<label class="f">학년 (저장 값)<input id="g-grade" value="' + esc(gl) + '" placeholder="2027 중등 1학년"></label>' +
     '<label class="f">학교<input id="g-school" value="' + esc(r.school) + '"></label>' +
     '<label class="f">담당 선생님<input id="g-teacher" list="g-tl" placeholder="이름"><datalist id="g-tl">' + (S.members || []).filter(function(m){ return m.role !== 'assistant'; }).map(function(m){ return '<option value="' + esc(m.name) + '">'; }).join('') + '</datalist></label>' +
-    '<label class="f">학생 휴대폰<input id="g-pstu" inputmode="numeric" placeholder="01012345678"></label>' +
+    '<label class="f">학생 휴대폰<input id="g-pstu" inputmode="numeric" placeholder="01012345678" value="' + esc(intakeVal(r, 'sp')) + '"></label>' +
     '<label class="f">학부모님1 휴대폰<input id="g-pp1" inputmode="numeric" value="' + esc(String(r.phone_parent || '').replace(/\D/g, '')) + '"></label>' +
-    '<label class="f">학부모님2 휴대폰 (선택)<input id="g-pp2" inputmode="numeric"></label>' +
+    '<label class="f">학부모님2 휴대폰 (선택)<input id="g-pp2" inputmode="numeric" value="' + esc(intakeVal(r, 'p2')) + '"></label>' +
     '<label class="f wide">메모<input id="g-memo" value="' + esc((r.memo || '').slice(0, 80)) + '"></label></div>' +
     '<div class="acts"><button class="btn main" data-reg="1">등록하기</button><span class="msg" id="m-reg">학생 페이지 접근코드가 만들어지고, 대기 슈스 줄은 입학으로 바뀝니다.</span></div>' +
     '<div id="g-warn"></div></div>';
@@ -899,7 +967,9 @@ document.addEventListener('click', function(e){
   else if (d.omrsave) omrSave(r);
   else if (d.omrclose){ S.omr = {}; drawDet(); }
   else if (d.rc) openRc(r, +d.rc);
-  else if (d.course){ t.classList.toggle('on'); }
+  else if (d.mark){ var mm = d.mark.split(':'); t.parentNode.querySelectorAll('[data-mark]').forEach(function(b){ if (b !== t) b.classList.remove('on'); }); t.classList.toggle('on'); }
+  else if (d.intake) intakeOpen(r);
+  else if (d.intakeview) intakeView(r, +d.intakeview);
   else if (d.copy){ (navigator.clipboard ? navigator.clipboard.writeText(d.copy) : Promise.reject()).then(function(){ t.textContent = '복사됨'; }, function(){ prompt('주소를 복사해 주세요', d.copy); }); }
   else if (d.delres){ if (confirm('이 응시 기록을 지울까요?')) sb('DELETE', '/adm_results?id=eq.' + d.delres, null, 'return=minimal').then(function(){ return loadResults(r.id); }).then(drawDet); }
   else if (d.reg) doRegister(r, d.reg === 'force');
