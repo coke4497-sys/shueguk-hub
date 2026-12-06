@@ -165,9 +165,9 @@
   .rp table.an td.ask{text-align:left}
   .rp table.an td.alt2{text-align:center}
   .rp .ck2{font-weight:700}
-  .rp .a2note{margin-top:1.6mm;font-size:7.8pt;line-height:1.5;background:#f6f4fa;border-radius:2mm;padding:1.4mm 2.6mm}
+  .rp .a2note{margin-top:1.6mm;font-size:7.8pt;line-height:1.5;background:#f3f7f4;border-radius:2mm;padding:1.4mm 2.6mm}
   .rp .a2note b{margin-right:1.5mm}
-  .rp .ttl .a2s{margin-left:auto;background:#ece8f5;border-radius:999px;padding:.4mm 2.5mm}
+  .rp .ttl .a2s{margin-left:auto;background:#e8f0eb;border-radius:999px;padding:.4mm 2.5mm}
   .rp table.an td.ar{font-family:'Gowun Batang',serif;font-weight:700;font-size:9.4pt;border-bottom:.3mm solid #fff}
   .rp table.an td.ar small{display:block;font-family:'Gowun Dodum';font-weight:400;font-size:7.6pt;color:#5f7a73}
   .rp table.an tr.x td:not(.ar){background:#fdf3f2}
@@ -216,10 +216,10 @@
   .rp .crs{display:flex;flex-wrap:wrap;gap:2mm 4mm;font-size:9pt}
   .rp .crs span{display:inline-flex;align-items:center;gap:1.4mm;color:#7c8c85}
   .rp .crs span.on{color:#2A332F;font-weight:700}
-  /* 성적표 색·글꼴 (2026-12-06 원장님: 로고 = 새크라멘토 · 색 = 연한 세이지·연보라 두 가지만 · 글씨 = 검정 · 글꼴 = 도현체·고운바탕·백설기) */
+  /* 성적표 색·글꼴 (2026-12-06 원장님: 로고 = 새크라멘토 · 색 = 연한 세이지 한 가지만(처음 세이지·연보라 두 가지였다가 같은 날 "컬러는 연한 세이지만") · 글씨 = 검정 · 글꼴 = 도현체·고운바탕·백설기) */
   @font-face{font-family:'ShuegukSac';src:url('assets/fonts/Sacramento-Regular.woff2') format('woff2');font-display:block}
   @font-face{font-family:'Baekseolgi';src:local('HU백설기'),local('HUBaekSeolGi'),local('HU백설기 Regular'),local('HUBaeksulgi')}
-  .rp{--sg:#e8f0eb;--sgl:#f3f7f4;--lv:#ece8f5;--lvl:#f6f4fa;--ink:#111;color:var(--ink);font-family:'Baekseolgi','Gowun Dodum',sans-serif}
+  .rp{--sg:#e8f0eb;--sgl:#f3f7f4;--lv:#e8f0eb;--lvl:#f3f7f4;--ink:#111;color:var(--ink);font-family:'Baekseolgi','Gowun Dodum',sans-serif}
   .rp *{color:inherit}
   .rp h1,.rp h2,.rp .ttl h2,.rp .ac .h b,.rp table.an td.ar{font-family:'Gowun Batang',serif;color:var(--ink)}
   .rp .num,.rp .tot .sc .of,.rp .ac .h .s{font-family:'Do Hyeon';color:var(--ink)}
@@ -666,7 +666,7 @@ function radarSvg(t, x){
   var g = '';
   [0.25, 0.5, 0.75, 1].forEach(function(k){ g += '<polygon points="' + pos.map(function(_, i){ return pt(i, k).join(','); }).join(' ') + '" fill="none" stroke="#c9d9cf" stroke-width=".5"/>'; });
   pos.forEach(function(_, i){ var p = pt(i, 1); g += '<line x1="0" y1="0" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#c9d9cf" stroke-width=".5"/>'; });
-  g += '<polygon points="' + pos.map(function(n, i){ return pt(i, Math.max(by[n] || 0, 0.02)).join(','); }).join(' ') + '" fill="#ece8f5" fill-opacity=".9" stroke="#111" stroke-width="1"/>';
+  g += '<polygon points="' + pos.map(function(n, i){ return pt(i, Math.max(by[n] || 0, 0.02)).join(','); }).join(' ') + '" fill="#e8f0eb" fill-opacity=".9" stroke="#111" stroke-width="1"/>';
   pos.forEach(function(n, i){ var p = pt(i, by[n] || 0); g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.8" fill="#111"/>'; });
   var lab = [[0, -50, 'middle'], [50, 2, 'start'], [0, 55, 'middle'], [-50, 2, 'end']];
   pos.forEach(function(n, i){ g += '<text x="' + lab[i][0] + '" y="' + lab[i][1] + '" text-anchor="' + lab[i][2] + '" font-size="7.5" fill="#111" font-family="Gowun Batang">' + n + ' ' + Math.round((by[n] || 0) * 100) + '%</text>'; });
