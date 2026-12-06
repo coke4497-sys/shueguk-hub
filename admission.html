@@ -66,6 +66,8 @@
   .tag.done{background:#DCEBE4;color:#335a4f} .tag.no{background:#F6E1E1;color:#8a3f35} .tag.sc{background:#4a4266;color:#fff}
   .empty{color:var(--muted);font-size:13.5px;padding:30px 10px;text-align:center}
   .step{background:var(--card);border-radius:20px;padding:18px 20px;margin-bottom:14px}
+  .step h3.sub{font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:17px;color:#3d675d;margin:14px 0 8px}
+  .step h3.sub:first-of-type{margin-top:2px}
   .step h2{display:flex;align-items:center;gap:10px;font-family:'Gowun Batang',serif;font-size:19px;margin:0 0 12px}
   .step h2 .no{font-family:'Do Hyeon';font-weight:400;background:var(--lav);color:var(--lav-d);border-radius:999px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
   .step h2 .st{margin-left:auto;font-family:'Gowun Dodum';font-size:12.5px;font-weight:400;color:var(--muted)}
@@ -421,6 +423,7 @@ var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzhCncBwn-JlqXARC3wfrWUC
 var S_BASE = 'https://coke4497-sys.github.io/shueguk-report/s.html?key=';
 var STAGES = ['문의', '상담 예정', '상담 완료', '입테 예정', '입테 완료', '결과 안내'];
 var VIAS = ['전화', '카카오톡', '카카오채널', '방문', '소개', '기타'];
+var TEST_LOCS = ['본원', '화정센터', '민초센터', '정리정독', '도래울센터'];
 var CONSULT = [{ name: '박언호대표님', label: '박언호 대표님' }, { name: '이은지', label: '이은지 팀장님' }, { name: '남주혜', label: '남주혜 센터장님' }];
 var LADDER = ['초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3'];
 var LEFT_RE = /^(퇴원|n|no|off|x|중단|비재원|졸업)$/i;
@@ -450,6 +453,13 @@ function nowYear(){
 function shiftGrade(g, by){ var i = LADDER.indexOf(g); if (i < 0) return ''; var j = i + by; return j >= 0 && j < LADDER.length ? LADDER[j] : ''; }
 function gradeLabel(year, g){ var m = /^([초중고])([1-6])$/.exec(g || ''); return m ? year + ' ' + ({ 초: '초등', 중: '중등', 고: '고등' })[m[1]] + ' ' + m[2] + '학년' : ''; }
 function kstLocal(ts){ if (!ts) return ''; var d = new Date(ts); return isNaN(d) ? '' : d.toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16).replace(' ', 'T'); }
+function timeOpts(v){
+  var out = '<option value="">— 시간 —</option>', has = false;
+  for (var m = 9 * 60; m <= 22 * 60; m += 30){ var hm = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), h = Math.floor(m / 60);
+    if (hm === v) has = true; out += '<option value="' + hm + '"' + (hm === v ? ' selected' : '') + '>' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + hm.slice(3) + '</option>'; }
+  if (v && !has) out += '<option value="' + esc(v) + '" selected>' + esc(v) + '</option>';
+  return out;
+}
 function fromLocal(v){ return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v || '') ? v + ':00+09:00' : null; }
 function dtLabel(ts){
   if (!ts) return ''; var v = kstLocal(ts), d = new Date(v.slice(0, 10) + 'T00:00:00Z'), h = +v.slice(11, 13), mi = v.slice(14, 16);
@@ -546,16 +556,24 @@ function drawDet(){
     '<label class="f">학년 (적은 연도 기준)<select id="i-grade">' + gradeOpts(r.grade) + '</select></label>' +
     '<label class="f">학교<input id="i-school" value="' + esc(r.school) + '"></label>' +
     '<label class="f">학부모님 연락처<input id="i-pp" value="' + esc(phone(r.phone_parent)) + '"></label>' +
+    '<label class="f">문의 경로<select id="c-via">' + opts(VIAS, r.cs_via, '—') + '</select></label>' +
     '<label class="f wide">메모<textarea id="i-memo">' + esc(r.memo) + '</textarea></label></div>' +
     '<div class="acts"><button class="btn" data-save="info">저장</button><span class="msg" id="m-info"></span>' +
     '<a class="msg" style="margin-left:auto" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#wait" target="_blank">대기 슈스에서 보기 ↗</a></div>' + intakeHtml(r) + '</div>';
-  // 2 상담
-  html += '<div class="step"><h2><span class="no">2</span>상담<span class="st">' + (r.cs_stage ? '지금 단계 · ' + esc(r.cs_stage) : '상담 기록 없음') + '</span></h2>' +
-    '<div class="grid"><label class="f">문의 경로<select id="c-via">' + opts(VIAS, r.cs_via, '—') + '</select></label>' +
-    '<label class="f">상담 맡은 분<select id="c-by">' + memberOpts(r.cs_by, true) + '</select></label>' +
-    '<label class="f">상담 일시<input id="c-at" type="datetime-local" value="' + esc(kstLocal(r.cs_at)) + '"></label>' +
-    '<label class="f wide">상담 내용<textarea id="c-note" placeholder="학생 상황 · 학부모님 요청 · 희망 시간">' + esc(r.cs_note) + '</textarea></label></div>' +
-    '<div class="acts"><button class="btn" data-save="cs">저장</button><label class="chk"><input type="checkbox" id="c-dm" checked>맡은 분께 슈톡 DM</label><span class="msg" id="m-cs"></span></div>' +
+  // 2 1차 상담 · 입학테스트 일정 예약 (2026-12-06 원장님)
+  var tv = kstLocal(r.test_at), modeOk = 'cs_mode' in r, locOk = 'test_loc' in r;
+  html += '<div class="step"><h2><span class="no">2</span>1차 상담 · 입학테스트 일정 예약<span class="st">' + (r.cs_stage ? '지금 단계 · ' + esc(r.cs_stage) : '상담 기록 없음') + '</span></h2>' +
+    '<h3 class="sub">1차 상담</h3>' +
+    '<div class="grid"><label class="f">상담 맡은 분<select id="c-by">' + memberOpts(r.cs_by, true) + '</select></label>' +
+    (modeOk ? '<div class="f"><span>상담 방식</span><div class="seg2" id="c-mode">' + ['대면', '전화'].map(function(k){ return '<button class="pill' + (r.cs_mode === k ? ' on' : '') + '" data-mode="' + k + '">' + k + '</button>'; }).join('') + '</div></div>' : '') +
+    '<label class="f wide">메모<textarea id="c-note" placeholder="학생 상황 · 학부모님 요청 · 희망 시간">' + esc(r.cs_note) + '</textarea></label></div>' +
+    '<div class="acts"><button class="btn" data-save="cs">상담 저장</button><label class="chk"><input type="checkbox" id="c-dm" checked>맡은 분께 슈톡 DM</label><span class="msg" id="m-cs"></span></div>' +
+    '<h3 class="sub">입학테스트 일정 예약</h3>' +
+    '<div class="grid">' + (locOk ? '<label class="f">장소<select id="t-loc">' + opts(TEST_LOCS.indexOf(r.test_loc) < 0 && r.test_loc ? TEST_LOCS.concat([r.test_loc]) : TEST_LOCS, r.test_loc, '— 고르세요 —') + '</select></label>' : '') +
+    '<label class="f">날짜<input id="t-date" type="date" value="' + esc(tv.slice(0, 10)) + '"></label>' +
+    '<label class="f">시간<select id="t-time">' + timeOpts(tv.slice(11, 16)) + '</select></label>' +
+    '<label class="f">담당자<select id="t-by">' + memberOpts(r.test_by, false) + '</select></label></div>' +
+    '<div class="acts"><button class="btn" data-save="test">일정 저장</button><label class="chk"><input type="checkbox" id="t-dm" checked>담당자께 슈톡 DM</label><span class="msg" id="m-test"></span></div>' +
     (r.cs_log && r.cs_log.length ? '<ul class="log">' + r.cs_log.slice().reverse().slice(0, 8).map(function(l){ return '<li>' + esc(l.at) + ' · ' + esc(l.by) + ' · ' + esc(l.what) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   // 3 입학테스트
   var t = S.tests[0];
@@ -563,9 +581,7 @@ function drawDet(){
   if (!S.tests.length) html += '<div class="note warn">입학테스트가 아직 없습니다.</div>';
   else {
     html += '<div class="grid"><label class="f">시험지<select id="t-key">' + S.tests.map(function(x){ return '<option value="' + esc(x.key) + '">' + esc(x.title) + '</option>'; }).join('') + '</select></label>' +
-      '<label class="f">입학테스트 맡은 분<select id="t-by">' + memberOpts(r.test_by, false) + '</select></label>' +
-      '<label class="f">테스트 일시<input id="t-at" type="datetime-local" value="' + esc(kstLocal(r.test_at)) + '"></label></div>' +
-      '<div class="acts"><button class="btn" data-save="test">일정 저장</button><label class="chk"><input type="checkbox" id="t-dm" checked>맡은 분께 슈톡 DM</label><span class="msg" id="m-test"></span></div>' +
+      '<div class="f"><span>일정</span><div class="msg">' + (r.test_at ? esc(dtLabel(r.test_at)) + (r.test_loc ? ' · ' + esc(r.test_loc) : '') + (r.test_by_name ? ' · ' + esc(r.test_by_name) : '') : '2단계에서 입학테스트 일정을 예약해 주세요.') + '</div></div></div>' +
       '<div class="acts">' + (t.paper_id ? '<a class="btn ghost" href="shufit_reading.html?paper=' + t.paper_id + '" target="_blank" data-paper="1">시험지 인쇄 (슈핏 문제지함) ↗</a>' : '<span class="msg err">이 시험의 슈핏 문제지가 아직 없습니다.</span>') +
       (t.hw_code ? '<button class="btn main" data-take="1">태블릿으로 응시 시작 (H WORK)</button>' : '') + '<button class="btn ghost" data-omr="1">답 직접 입력</button><span class="msg" id="m-take"></span></div>' +
       '<div class="note">시험지는 슈핏 문제지함에서 [시험지 인쇄]로 학교 시험지 양식(A형·B형)과 교사용(정답·해설)을 고릅니다. 태블릿 응시는 H WORK 과제로 풀고, 학생에게는 \'제출 완료\'만 보여요.</div>';
@@ -640,19 +656,22 @@ function advance(r, want){ return stageIdx(want) > stageIdx(r.cs_stage) ? want :
 function saveInfo(r){
   var name = $('i-name').value.trim(); if (!name){ setMsg('m-info', '이름을 적어 주세요.', 'err'); return; }
   var y = +$('i-year').value; if (!(y >= 2020 && y <= 2040)){ setMsg('m-info', '연도를 확인해 주세요.', 'err'); return; }
-  patchRow(r, { name: name, year: y, grade: $('i-grade').value, school: $('i-school').value.trim(), phone_parent: $('i-pp').value.replace(/\D/g, ''), memo: $('i-memo').value.trim(), updated_by_name: myName() })
+  var via = $('c-via') ? $('c-via').value : r.cs_via;
+  patchRow(r, { name: name, year: y, grade: $('i-grade').value, school: $('i-school').value.trim(), phone_parent: $('i-pp').value.replace(/\D/g, ''), memo: $('i-memo').value.trim(),
+    cs_via: via, cs_stage: via && !r.cs_stage ? '문의' : r.cs_stage, updated_by_name: myName() })
     .then(function(){ drawDet(); setMsg('m-info', '저장했습니다.', 'ok'); }, function(e){ setMsg('m-info', '저장하지 못했습니다 — ' + e.message, 'err'); });
 }
 function selName(sel){ var o = sel.options[sel.selectedIndex]; return o && o.getAttribute('data-n') || ''; }
 function sendDm(r, to, toName, kind, at){
   if (!to || to === (S.me && S.me.user_id)) return Promise.resolve(to ? '본인이 맡은 ' + kind + '은 DM을 보내지 않았어요.' : '');
-  var lines = ['[입학상담] ' + r.name + ' ' + kind + ' ' + dtLabel(at), '학생: ' + [r.year, r.grade, r.school].filter(Boolean).join(' '),
+  var lines = ['[입학상담] ' + r.name + ' ' + kind + (at ? ' ' + dtLabel(at) : ' 맡음') + (kind === '입학테스트' && r.test_loc ? ' · ' + r.test_loc : '') + (kind !== '입학테스트' && r.cs_mode ? ' · ' + r.cs_mode : ''),
+    '학생: ' + [r.year, r.grade, r.school].filter(Boolean).join(' '),
     r.phone_parent ? '학부모님: ' + phone(r.phone_parent) : '', r.cs_via ? '문의 경로: ' + r.cs_via : '',
     kind === '입학테스트' && r.cs_note ? '상담 내용: ' + r.cs_note : '', '보낸 사람: ' + (myName() || '') + ' · 슈국 운영 → 입학에서 자세히 볼 수 있어요.'].filter(Boolean);
   var txt = lines.join('\n'); if (txt.length > 300) txt = txt.slice(0, 299) + '…';
   return rpc('msg_note_send', { p_to: [to], p_text: txt }).then(function(rows){
     (rows || []).forEach(function(t){ if (t && t.id) pushHand(t.id); });
-    return consultLabel(toName) + '께 ' + kind + ' 일정을 슈톡 DM으로 알렸어요.';
+    return consultLabel(toName) + '께 ' + kind + (at ? ' 일정' : '') + '을 슈톡 DM으로 알렸어요.';
   }, function(e){ return /no_recipient/.test(String(e.message)) ? '' : kind + ' DM을 보내지 못했어요 — 슈톡으로 직접 알려 주세요.'; });
 }
 function pushHand(taskId){
@@ -663,22 +682,27 @@ function pushHand(taskId){
   go().catch(function(){ setTimeout(function(){ go().catch(function(){}); }, 5000); });
 }
 function saveCs(r){
-  var via = $('c-via').value, bySel = $('c-by'), by = bySel.value || null, byName = selName(bySel), at = fromLocal($('c-at').value), note = $('c-note').value.trim();
-  var want = note ? '상담 완료' : at ? '상담 예정' : via ? '문의' : '';
-  var changed = (by || '') !== (r.cs_by || '') || (at ? new Date(at).getTime() : 0) !== (r.cs_at ? new Date(r.cs_at).getTime() : 0);
-  var body = { cs_via: via, cs_by: by, cs_by_name: byName, cs_at: at, cs_note: note, cs_stage: want ? advance(r, want) : r.cs_stage, updated_by_name: myName() };
-  var what = '상담' + (at ? ' ' + dtLabel(at) : '') + (byName ? ' · ' + consultLabel(byName) : '') + (note && note !== r.cs_note ? ' · 내용 기록' : '');
+  var bySel = $('c-by'), by = bySel.value || null, byName = selName(bySel), note = $('c-note').value.trim();
+  var mb = document.querySelector('#c-mode .pill.on'), mode = mb ? mb.getAttribute('data-mode') : '';
+  var want = note ? '상담 완료' : by ? '상담 예정' : '';
+  var changed = (by || '') !== (r.cs_by || '');
+  var body = { cs_by: by, cs_by_name: byName, cs_note: note, cs_stage: want ? advance(r, want) : r.cs_stage, updated_by_name: myName() };
+  if ('cs_mode' in r) body.cs_mode = mode;
+  var what = '1차 상담' + (byName ? ' · ' + consultLabel(byName) : '') + (mode ? ' · ' + mode : '') + (note && note !== r.cs_note ? ' · 메모 기록' : '');
   patchRow(r, body, what).then(function(nr){
     act('상담 저장', r.name, what, false);
-    var dm = changed && by && at && $('c-dm') && $('c-dm').checked ? sendDm(nr || r, by, byName, '상담', at) : Promise.resolve('');
+    var dm = changed && by && $('c-dm') && $('c-dm').checked ? sendDm(nr || r, by, byName, '1차 상담', null) : Promise.resolve('');
     return dm.then(function(t){ drawDet(); setMsg('m-cs', '저장했습니다. ' + t, 'ok'); });
   }, function(e){ setMsg('m-cs', '저장하지 못했습니다 — ' + e.message, 'err'); });
 }
 function saveTest(r){
-  var bySel = $('t-by'), by = bySel.value || null, byName = selName(bySel), at = fromLocal($('t-at').value);
-  var changed = (by || '') !== (r.test_by || '') || (at ? new Date(at).getTime() : 0) !== (r.test_at ? new Date(r.test_at).getTime() : 0);
+  var bySel = $('t-by'), by = bySel.value || null, byName = selName(bySel), d = $('t-date').value, tm = $('t-time').value, loc = $('t-loc') ? $('t-loc').value : (r.test_loc || '');
+  if ((d && !tm) || (!d && tm)){ setMsg('m-test', '날짜와 시간을 함께 골라 주세요.', 'err'); return; }
+  var at = d && tm ? fromLocal(d + 'T' + tm) : null;
+  var changed = (by || '') !== (r.test_by || '') || (at ? new Date(at).getTime() : 0) !== (r.test_at ? new Date(r.test_at).getTime() : 0) || loc !== (r.test_loc || '');
   var body = { test_by: by, test_by_name: byName, test_at: at, cs_stage: at ? advance(r, '입테 예정') : r.cs_stage, updated_by_name: myName() };
-  patchRow(r, body, '입학테스트' + (at ? ' ' + dtLabel(at) : '') + (byName ? ' · ' + byName : '')).then(function(nr){
+  if ('test_loc' in r) body.test_loc = loc;
+  patchRow(r, body, '입학테스트 예약' + (at ? ' ' + dtLabel(at) : '') + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')).then(function(nr){
     var dm = changed && by && at && $('t-dm') && $('t-dm').checked ? sendDm(nr || r, by, byName, '입학테스트', at) : Promise.resolve('');
     return dm.then(function(t){ drawDet(); setMsg('m-test', '저장했습니다. ' + t, 'ok'); });
   }, function(e){ setMsg('m-test', '저장하지 못했습니다 — ' + e.message, 'err'); });
@@ -1197,6 +1221,7 @@ document.addEventListener('click', function(e){
   else if (d.omrsave) omrSave(r);
   else if (d.omrclose){ S.omr = {}; drawDet(); }
   else if (d.rc) openRc(r, +d.rc);
+  else if (d.mode){ t.parentNode.querySelectorAll('[data-mode]').forEach(function(b){ if (b !== t) b.classList.remove('on'); }); t.classList.toggle('on'); }
   else if (d.mark){ var mm = d.mark.split(':'); t.parentNode.querySelectorAll('[data-mark]').forEach(function(b){ if (b !== t) b.classList.remove('on'); }); t.classList.toggle('on'); }
   else if (d.intake) intakeOpen(r);
   else if (d.intakeview) intakeView(r, +d.intakeview);
