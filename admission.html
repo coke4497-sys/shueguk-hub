@@ -37,6 +37,11 @@
   .box{background:var(--card);border-radius:20px;padding:16px}
   .side{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
   @media(max-width:900px){.side{position:static;max-height:none}}
+  /* 학생을 고르면 목록 대신 학생 화면 (2026-12-06 원장님 "아래에 메뉴가 뜨는게 아니라 학생 메뉴로 창이 바뀌어야") */
+  body.stu .cols{grid-template-columns:1fr} body.stu .side{display:none}
+  #backbar{display:none;align-items:center;gap:10px;margin:0 0 12px}
+  body.stu #backbar{display:flex}
+  #backbar .who{font-family:'Do Hyeon';font-size:22px} #backbar .who small{font-family:'Gowun Dodum',sans-serif;font-size:13px;color:var(--muted);margin-left:6px}
   .tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
   .tools input{flex:1;min-width:120px;border:1px solid #DCE4DF;border-radius:10px;padding:8px 10px;background:#fafbf9}
   .pill{border:0;border-radius:999px;padding:6px 12px;background:#F2F5F3;color:var(--muted);cursor:pointer;font-size:13px}
@@ -396,7 +401,8 @@
       <div class="tools" id="fil"></div>
       <div class="list" id="list"><div class="empty">불러오는 중…</div></div>
     </div>
-    <div id="det"><div class="box empty">왼쪽에서 학생을 고르거나 [+ 새 학생]으로 문의를 적어 주세요.</div></div>
+    <div id="detw"><div id="backbar"><button class="btn ghost" id="backBtn">← 학생 목록</button><span class="who" id="backWho"></span></div>
+    <div id="det"><div class="box empty">왼쪽에서 학생을 고르거나 [+ 새 학생]으로 문의를 적어 주세요.</div></div></div>
   </div>
 </div>
 
@@ -502,8 +508,17 @@ function drawList(){
 
 /* ── 오른쪽 자세히 ── */
 function cur(){ return S.rows.filter(function(r){ return r.id === S.sel; })[0] || null; }
+function stuView(on, who){
+  document.body.classList.toggle('stu', !!on);
+  $('backWho').innerHTML = who || '';
+  if (on) window.scrollTo(0, 0);
+}
+function listView(){
+  S.sel = null; stuView(false); drawList(); history.replaceState(null, '', location.pathname);
+  $('det').innerHTML = '<div class="box empty">왼쪽에서 학생을 고르거나 [+ 새 학생]으로 문의를 적어 주세요.</div>';
+}
 function openRow(id){
-  S.sel = id; drawList();
+  S.sel = id; drawList(); stuView(true);
   var r = cur(); if (!r){ $('det').innerHTML = '<div class="box empty">학생을 찾지 못했습니다.</div>'; return; }
   history.replaceState(null, '', '?w=' + id);
   drawDet();
@@ -521,6 +536,7 @@ function opts(list, v, blank){ return (blank != null ? '<option value="">' + esc
 function gradeOpts(v){ return opts(LADDER, v, '—'); }
 function drawDet(){
   var r = cur(); if (!r) return;
+  $('backWho').innerHTML = esc(r.name) + '<small>' + esc([r.year, r.grade, r.school].filter(Boolean).join(' ')) + '</small>';
   var res = S.res[r.id], last = res && res.filter(function(x){ return x.status === '제출'; })[0];
   var html = '';
   // 1 학생 정보
@@ -1129,6 +1145,7 @@ function p27Save(nm, school, ga, na){
 /* ── 새 학생 ── */
 function newForm(){
   S.sel = null; drawList(); history.replaceState(null, '', location.pathname);
+  stuView(true, '새 학생<small>문의 접수</small>');
   var y = nowYear() + 1;
   $('det').innerHTML = '<div class="step"><h2><span class="no">1</span>새 학생 · 문의 접수</h2><div class="grid">' +
     '<label class="f">이름<input id="n-name"></label><label class="f">연도<input id="n-year" type="number" value="' + y + '"></label>' +
@@ -1157,6 +1174,7 @@ document.addEventListener('click', function(e){
   if (d.fil){ S.fil = d.fil; drawFil(); drawList(); return; }
   if (d.w){ S.omr = {}; openRow(+d.w); return; }
   if (t.id === 'newBtn'){ newForm(); return; }
+  if (t.id === 'backBtn'){ listView(); return; }
   if (t.id === 'n-save'){ saveNew(); return; }
   if (t.id === 'rcClose'){ $('rcModal').classList.remove('on'); return; }
   if (t.id === 'rcPrint'){ printRc(); return; }
