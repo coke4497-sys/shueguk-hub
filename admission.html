@@ -167,7 +167,7 @@
   .rp .ck2{font-weight:700}
   .rp .a2note{margin-top:1.6mm;font-size:7.8pt;line-height:1.5;background:#f3f7f4;border-radius:2mm;padding:1.4mm 2.6mm}
   .rp .a2note b{margin-right:1.5mm}
-  .rp .ttl .a2s{margin-left:auto;background:#e8f0eb;border-radius:999px;padding:.4mm 2.5mm}
+  .rp .ttl .a2s{margin-left:auto;background:#cde6d6;border-radius:999px;padding:.4mm 2.5mm}
   .rp table.an td.ar{font-family:'Gowun Batang',serif;font-weight:700;font-size:9.4pt;border-bottom:.3mm solid #fff}
   .rp table.an td.ar small{display:block;font-family:'Gowun Dodum';font-weight:400;font-size:7.6pt;color:#5f7a73}
   .rp table.an tr.x td:not(.ar){background:#fdf3f2}
@@ -222,7 +222,7 @@
   /* 성적표 색·글꼴 (2026-12-06 원장님: 로고 = 새크라멘토 · 색 = 연한 세이지 한 가지만(처음 세이지·연보라 두 가지였다가 같은 날 "컬러는 연한 세이지만") · 글씨 = 검정 · 글꼴 = 도현체·고운바탕·백설기) */
   @font-face{font-family:'ShuegukSac';src:url('assets/fonts/Sacramento-Regular.woff2') format('woff2');font-display:block}
   @font-face{font-family:'Baekseolgi';src:local('HU백설기'),local('HUBaekSeolGi'),local('HU백설기 Regular'),local('HUBaeksulgi')}
-  .rp{--sg:#e8f0eb;--sgl:#f3f7f4;--lv:#e8f0eb;--lvl:#f3f7f4;--ink:#111;color:var(--ink);font-family:'Baekseolgi','Gowun Dodum',sans-serif}
+  .rp{--sg:#cde6d6;--sgl:#f1f7f3;--lv:#cde6d6;--lvl:#f1f7f3;--ink:#111;color:var(--ink);font-family:'Baekseolgi','Gowun Dodum',sans-serif}
   .rp *{color:inherit}
   .rp h1,.rp h2,.rp .ttl h2,.rp .ac .h b,.rp table.an td.ar{font-family:'Gowun Batang',serif;color:var(--ink)}
   .rp .num,.rp .tot .sc .of,.rp .ac .h .s{font-family:'Do Hyeon';color:var(--ink)}
@@ -233,11 +233,14 @@
   .rp .info{border-top:.5mm solid var(--ink);border-bottom:.3mm solid var(--sg)}
   .rp .info b{background:var(--sg)}
   .rp .box{border-color:var(--sg)}
-  .rp .glance div,.rp .facts div,.rp table.an th{background:var(--sgl)}
+  .rp .glance div,.rp table.an th{background:var(--sgl)}
+  .rp .facts div{background:#fff}
+  .rp table.an td{background:#fff}
+  .rp .box.tot,.rp .bot2 .box{background:#fff}
   .rp table.an th{border-bottom-color:var(--sg)}
   .rp table.an td{border-bottom-color:var(--sgl)}
-  .rp .tn.t0,.rp .tn.t2,.rp .ac.t0,.rp .ac.t3{background:var(--sg)}
-  .rp .tn.t1,.rp .tn.t3,.rp .ac.t1,.rp .ac.t2{background:var(--lv)}
+  .rp .tn.t0,.rp .tn.t1,.rp .tn.t2,.rp .tn.t3{background:var(--sgl)}
+  .rp .ac.t0,.rp .ac.t1,.rp .ac.t2,.rp .ac.t3,.rp .box{background:var(--sgl)}
   .rp table.an tr.x td:not(.ar){background:var(--lvl)}
   .rp .ox.o{border-color:var(--ink);color:var(--ink)}
   .rp .ox.x,.rp .ac .cells i.x{background:var(--lv);color:var(--ink);box-shadow:inset 0 0 0 .35mm var(--ink)}
@@ -255,7 +258,7 @@
   .rp .foot{border-top-color:var(--sg)}
   /* 영역 카드 안 항목 (2026-12-06 원장님 "각 영역 내 항목 디자인 개선") */
   .rp .ac{gap:1.6mm;padding:3mm 3.6mm}
-  .rp .ac .bar{height:1.2mm;border-radius:999px;background:#fff;overflow:hidden}
+  .rp .ac .bar{height:1.2mm;border-radius:999px;background:#cde6d6;overflow:hidden}
   .rp .ac .bar i{display:block;height:100%;background:#111;border-radius:999px}
   .rp .ac .pw{font-size:8.4pt;line-height:1.45}
   .rp .ac .cells{gap:1.1mm;align-items:center}
@@ -271,6 +274,16 @@
   .rp .ac .lv div.on b{background:#111;color:#fff}
   .rp .ac .lv div.on span{font-weight:700}
   .rp .tot .sc .num,.rp .glance .num,.rp .facts .num,.rp .tot .sc .of{color:#111}
+  /* 동그라미 줄이기 (2026-12-06 원장님 "동그라미가 많아 정신이 없습니다") */
+  .rp .ox,.rp .ox.o,.rp .ox.x{border:none;background:none;box-shadow:none;width:auto;height:auto;border-radius:0;font-size:10pt;color:#111}
+  .rp .ox.x{font-weight:700}
+  .rp .ac .cells{display:flex;align-items:baseline;gap:2mm}
+  .rp .ac .cells .cl{font-size:7.6pt;font-style:normal}
+  .rp .ac .cells .wq{font-family:'Do Hyeon';font-size:10.5pt;letter-spacing:.02em}
+  .rp .ac .lv div b{width:auto;height:auto;border:none;border-radius:0;background:none;font-size:9.4pt}
+  .rp .ac .lv div.on b{background:none;color:#111}
+  .rp .lv3 span{gap:3mm}
+  .rp .lv3 span b{font-family:'Gowun Batang',serif;font-size:10pt;width:5mm}
   #rcPrev .rp{transform-origin:top left}
   @media print{
     @page{size:A4;margin:0}
@@ -687,7 +700,7 @@ function radarSvg(t, x){
   var g = '';
   [0.25, 0.5, 0.75, 1].forEach(function(k){ g += '<polygon points="' + pos.map(function(_, i){ return pt(i, k).join(','); }).join(' ') + '" fill="none" stroke="#c9d9cf" stroke-width=".5"/>'; });
   pos.forEach(function(_, i){ var p = pt(i, 1); g += '<line x1="0" y1="0" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#c9d9cf" stroke-width=".5"/>'; });
-  g += '<polygon points="' + pos.map(function(n, i){ return pt(i, Math.max(by[n] || 0, 0.02)).join(','); }).join(' ') + '" fill="#e8f0eb" fill-opacity=".9" stroke="#111" stroke-width="1"/>';
+  g += '<polygon points="' + pos.map(function(n, i){ return pt(i, Math.max(by[n] || 0, 0.02)).join(','); }).join(' ') + '" fill="#cde6d6" fill-opacity=".9" stroke="#111" stroke-width="1"/>';
   pos.forEach(function(n, i){ var p = pt(i, by[n] || 0); g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.8" fill="#111"/>'; });
   var lab = [[0, -50, 'middle'], [50, 2, 'start'], [0, 55, 'middle'], [-50, 2, 'end']];
   pos.forEach(function(n, i){ g += '<text x="' + lab[i][0] + '" y="' + lab[i][1] + '" text-anchor="' + lab[i][2] + '" font-size="7.5" fill="#111" font-family="Gowun Batang">' + n + ' ' + Math.round((by[n] || 0) * 100) + '%</text>'; });
@@ -741,16 +754,17 @@ function rpPage2(r, x, t){
   var lv = totLv(n), cur = lv.filter(function(l){ return x.correct >= l[1]; })[0] || lv[2];
   var cards = (t.areas || []).map(function(ar, ai){
     var a = (x.areas || []).filter(function(y){ return y.name === ar.name; })[0] || { correct: 0, total: ar.to - ar.from + 1 }, l = lvOf(a.total ? a.correct / a.total : 0), cells = '';
-    for (var q = ar.from; q <= ar.to; q++) cells += '<i class="' + (wrong[q] ? 'x' : '') + '">' + q + '</i>';
+    var wq = []; for (var q = ar.from; q <= ar.to; q++) if (wrong[q]) wq.push(q);
+    cells = wq.length ? '<em class="cl">틀린 문항</em><span class="wq">' + wq.join(' · ') + '번</span>' : '<span class="wq">모두 맞혔습니다</span>';
     var pct = a.total ? Math.round(a.correct / a.total * 100) : 0;
     return '<div class="ac t' + ai + '"><div class="h"><b>' + esc(ar.name) + ' 영역</b><small>' + esc(ar.sub || '') + ' · ' + ar.from + '~' + ar.to + '번</small><span class="s">' + a.correct + '<small> / ' + a.total + '</small></span></div>' +
       '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="pw">' + esc(ar.power || '') + '</div><div class="cells"><em class="cl">문항</em>' + cells + '<em class="lg"><i class="x"></i>틀린 문항</em></div><div class="lv">' +
+      '<div class="pw">' + esc(ar.power || '') + '</div><div class="cells">' + cells + '</div><div class="lv">' +
       [['상', ar.good], ['중', ar.mid], ['하', ar.low]].map(function(z){ return '<div class="' + (z[0] === l ? 'on' : '') + '"><b>' + z[0] + '</b><span>' + esc(z[1] || '') + '</span></div>'; }).join('') + '</div></div>';
   }).join('');
   return '<section class="rp">' + rpHead(t, '국어 진단 결과지', '학생 · 학부모님용') + rpInfo(r, x) +
     '<div class="box tot"><div class="tl"><div class="sc"><span style="font-family:\'Gowun Batang\';font-weight:700;font-size:12pt;margin-right:3mm">총점</span><span class="num">' + x.correct + '</span><span class="of">/ ' + n + '</span></div>' +
-      '<div class="lv3">' + lv.map(function(l){ return '<span class="' + (l === cur ? 'on' : '') + '"><span class="ck">' + (l === cur ? '✓' : '') + '</span>' + l[0] + ' (' + l[1] + '~' + l[2] + ')</span>'; }).join('') + '</div></div>' + radarSvg(t, x) + '</div>' +
+      '<div class="lv3">' + lv.map(function(l){ return '<span class="' + (l === cur ? 'on' : '') + '"><b>' + l[0] + '</b>' + l[1] + '~' + l[2] + '점</span>'; }).join('') + '</div></div>' + radarSvg(t, x) + '</div>' +
     '<div class="areas">' + cards + '</div>' +
     '<div class="bot2"><div class="box opin"><div class="ttl"><h2>선생님 종합 의견</h2></div><div class="memo">' + esc(x.comment || '') + '</div></div>' +
     '<div class="box opin"><div class="ttl"><h2>배정 예정 시간</h2></div><div class="memo">' + esc(x.slot_note || '') + '</div></div></div>' + rpFoot(2) + '</section>';
