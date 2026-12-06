@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>이수경국어 · 입학 신청서</title>
+<title>이수경국어 · 입학 카드</title>
 <script src="assets/teacher-auth.js" data-mode="protected"></script>
 <!-- 입학 신청서 · 동의서 (2026-12-06 원장님 — 입학상담 때 학부모님·학생이 학원 패드에 직접 적고 동의·서명, 마이그레이션 202612060003)
      · 학원 패드(선생님 로그인)에서 입학 메뉴의 [패드로 입학 신청서 받기]가 adm_intake.html?w=대기줄번호 로 연다.
@@ -162,7 +162,7 @@ function body(){
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span style="color:#5C6A64;font-size:15px">' + esc(new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })) + '</span><button type="button" class="btn ghost" data-clear="1" style="padding:10px 20px;font-size:15px">다시 쓰기</button></div></div>';
 }
 function draw(){
-  $('app').innerHTML = '<div class="top"><button type="button" class="back" id="toMenu">← 입학 메뉴</button><span class="logo">Shueguk</span><span class="tt">이수경국어 입학 신청서</span><span class="steps">' +
+  $('app').innerHTML = '<div class="top"><button type="button" class="back" id="toMenu">← 입학 메뉴</button><span class="logo">Shueguk</span><span class="tt">이수경국어 입학 카드</span><span class="steps">' +
     [1, 2, 3, 4, 5].map(function(n){ return '<i class="' + (n === STEP ? 'on' : n < STEP ? 'done' : '') + '">' + n + '</i>'; }).join('') + '</span></div>' +
     '<div class="wrap">' + body() + '</div><div class="bar"><button class="btn ghost" id="prev"' + '>' + (STEP === 1 ? '← 입학 메뉴' : '이전') + '</button><span class="msg" id="msg"></span>' +
     '<button class="btn main" id="next">' + (STEP === 5 ? '제출하기' : '다음') + '</button></div>';
@@ -211,14 +211,14 @@ function submit(btn){
   var row = { wait_id: WID, data: data, terms_ver: TERMS_VER, terms: TERMS.map(function(t){ return { key: t.key, title: t.title, body: t.body }; }), agree: agree,
     signer_name: F.signer, signer_rel: F.srel || '', signature: padData(), signed_at: now, by_name: (window.__me && window.__me.display_name) || '' };
   sb('POST', '/adm_intakes', row, 'return=minimal').then(function(){
-    var w = { name: F.stu.name, school: F.stu.school, grade: F.stu.grade, phone_parent: digits(F.p1.phone), updated_by_name: '입학 신청서' };
-    var lg = (ROW && ROW.cs_log || []).concat([{ at: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16), by: '입학 신청서', what: '패드 입학 신청서·동의서 제출 · 서명 ' + F.signer + (F.srel ? '(' + F.srel + ')' : '') }]).slice(-50);
+    var w = { name: F.stu.name, school: F.stu.school, grade: F.stu.grade, phone_parent: digits(F.p1.phone), updated_by_name: '입학 카드' };
+    var lg = (ROW && ROW.cs_log || []).concat([{ at: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16), by: '입학 카드', what: '패드 입학 카드·동의서 제출 · 서명 ' + F.signer + (F.srel ? '(' + F.srel + ')' : '') }]).slice(-50);
     w.cs_log = lg;
     return sb('PATCH', '/student_waitlist?id=eq.' + WID, w, 'return=minimal').catch(function(){});
   }).then(function(){
     try { sessionStorage.removeItem(KEY); } catch (e) {}
-    try { if (window.shuegukActivity) shuegukActivity('입학', '입학 신청서', F.stu.name, '동의 3항목 · 서명 ' + F.signer, false); } catch (e) {}
-    center('제출했습니다', '감사합니다. 입학 신청서와 동의서가 학원에 전달되었습니다.<br>패드를 선생님께 돌려주세요.');
+    try { if (window.shuegukActivity) shuegukActivity('입학', '입학 카드', F.stu.name, '동의 3항목 · 서명 ' + F.signer, false); } catch (e) {}
+    center('제출했습니다', '감사합니다. 입학 카드와 동의서가 학원에 전달되었습니다.<br>패드를 선생님께 돌려주세요.');
   }, function(e){ btn.disabled = false; btn.textContent = '제출하기'; $('msg').textContent = '제출하지 못했습니다 — 선생님께 알려 주세요. (' + e.message + ')'; });
 }
 document.addEventListener('click', function(e){
@@ -232,7 +232,7 @@ document.addEventListener('click', function(e){
   if (t.id === 'prev'){ grab(); STEP--; draw(); return; }
   if (t.id === 'next'){ grab(); var m = check(); if (m){ $('msg').textContent = m; return; } if (STEP < 5){ STEP++; draw(); } else submit(t); }
 });
-if (!WID) center('학생을 먼저 고르세요', '입학 메뉴에서 학생을 고른 뒤 [패드로 입학 신청서 받기]를 눌러 열어 주세요.');
+if (!WID) center('학생을 먼저 고르세요', '입학 메뉴에서 학생을 고른 뒤 [패드로 입학 카드 작성]을 눌러 열어 주세요.');
 else {
   try { var sv = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (sv) { F = Object.assign(F, sv); F.agree = {}; } } catch (e) {}
   (window.TeacherAuth && TeacherAuth.ready ? TeacherAuth.ready.then(function(c){ window.__me = c && c.profile; }).catch(function(){}) : Promise.resolve()).then(function(){
