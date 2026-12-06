@@ -15,6 +15,7 @@
   *{box-sizing:border-box}
   body{margin:0;font-family:'Gowun Dodum',sans-serif;background:#E4EFEA;color:#2A332F;-webkit-tap-highlight-color:transparent}
   .top{position:sticky;top:0;z-index:5;background:rgba(228,239,234,.97);padding:14px 20px 10px;display:flex;align-items:center;gap:14px}
+  .back{border:0;background:#fff;color:#4F5C56;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;white-space:nowrap}
   .logo{font-family:'Sacramento',cursive;font-size:30px;line-height:1.4;color:#3d675d}
   .tt{font-family:'Gowun Batang',serif;font-size:21px;font-weight:700}
   .steps{margin-left:auto;display:flex;gap:6px}
@@ -111,7 +112,13 @@ function sb(method, path, body, prefer){
 function save(){ try { var c = Object.assign({}, F); delete c.agree; sessionStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
 function digits(v){ return String(v || '').replace(/\D/g, ''); }
 function phone(v){ var p = digits(v); return p.length === 11 ? p.slice(0, 3) + '-' + p.slice(3, 7) + '-' + p.slice(7) : p; }
-function center(h, p){ $('app').innerHTML = '<div class="center"><div class="logo">Shueguk</div><h2>' + h + '</h2><p>' + (p || '') + '</p></div>'; }
+// 입학 메뉴로 (2026-12-06 원장님 "뒤로 가기 버튼이 없어요") — 쓰던 내용은 이 기기에 남아 다시 열면 이어 씀(동의는 다시)
+function toMenu(){
+  if ($('next') && !confirm('입학 메뉴로 돌아갈까요?\n적은 내용은 이 패드에 남아 있어 다시 열면 이어서 쓸 수 있습니다. (동의·서명은 다시 받습니다)')) return;
+  if ($('next')) grab();
+  location.href = 'admission.html' + (WID ? '?w=' + WID : '');
+}
+function center(h, p){ $('app').innerHTML = '<div class="top"><button type="button" class="back" id="toMenu">← 입학 메뉴</button></div><div class="center"><div class="logo">Shueguk</div><h2>' + h + '</h2><p>' + (p || '') + '</p></div>'; }
 function inp(id, val, ph, type){ return '<input id="' + id + '" value="' + esc(val || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (type ? ' inputmode="' + type + '"' : '') + '>'; }
 function sel(id, list, v, blank){ return '<select id="' + id + '">' + (blank != null ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function(x){ return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'; }
 function pills(name, list, on){ return '<div class="pills">' + list.map(function(x){ return '<button type="button" class="pill' + (on.indexOf(x) >= 0 ? ' on' : '') + '" data-pill="' + name + '" data-v="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>'; }
@@ -155,9 +162,9 @@ function body(){
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span style="color:#5C6A64;font-size:15px">' + esc(new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })) + '</span><button type="button" class="btn ghost" data-clear="1" style="padding:10px 20px;font-size:15px">다시 쓰기</button></div></div>';
 }
 function draw(){
-  $('app').innerHTML = '<div class="top"><span class="logo">Shueguk</span><span class="tt">이수경국어 입학 신청서</span><span class="steps">' +
+  $('app').innerHTML = '<div class="top"><button type="button" class="back" id="toMenu">← 입학 메뉴</button><span class="logo">Shueguk</span><span class="tt">이수경국어 입학 신청서</span><span class="steps">' +
     [1, 2, 3, 4, 5].map(function(n){ return '<i class="' + (n === STEP ? 'on' : n < STEP ? 'done' : '') + '">' + n + '</i>'; }).join('') + '</span></div>' +
-    '<div class="wrap">' + body() + '</div><div class="bar"><button class="btn ghost" id="prev"' + (STEP === 1 ? ' style="visibility:hidden"' : '') + '>이전</button><span class="msg" id="msg"></span>' +
+    '<div class="wrap">' + body() + '</div><div class="bar"><button class="btn ghost" id="prev"' + '>' + (STEP === 1 ? '← 입학 메뉴' : '이전') + '</button><span class="msg" id="msg"></span>' +
     '<button class="btn main" id="next">' + (STEP === 5 ? '제출하기' : '다음') + '</button></div>';
   window.scrollTo(0, 0);
   if (STEP === 5) padInit();
@@ -221,6 +228,7 @@ document.addEventListener('click', function(e){
   if (d.agree){ F.agree[d.agree] = F.agree[d.agree] ? 0 : new Date().toISOString(); draw(); return; }
   if (d.all){ var all = TERMS.every(function(x){ return F.agree[x.key]; }); TERMS.forEach(function(x){ F.agree[x.key] = all ? 0 : (F.agree[x.key] || new Date().toISOString()); }); draw(); return; }
   if (d.clear){ var c = $('pad'); c.getContext('2d').clearRect(0, 0, c.width, c.height); INK = false; $('padph').classList.remove('hide'); return; }
+  if (t.id === 'toMenu' || (t.id === 'prev' && STEP === 1)){ toMenu(); return; }
   if (t.id === 'prev'){ grab(); STEP--; draw(); return; }
   if (t.id === 'next'){ grab(); var m = check(); if (m){ $('msg').textContent = m; return; } if (STEP < 5){ STEP++; draw(); } else submit(t); }
 });
