@@ -313,7 +313,7 @@
   .rp2 .scale .mk:after{content:none}
   .rp2 .radar .rk{font-size:7.6pt;margin-top:-1mm}
   .rp2 .p2chart{background:#fff}
-  .rp2 .crow{display:grid;grid-template-columns:30mm 1fr 25mm 8mm;gap:3mm;align-items:center;padding:1.15mm 0;border-bottom:.2mm solid var(--s1)}
+  .rp2 .crow{display:grid;grid-template-columns:40mm 1fr 25mm 8mm;gap:3mm;align-items:center;padding:1.15mm 0;border-bottom:.2mm solid var(--s1)}
   .rp2 .crow:last-child{border-bottom:0}
   .rp2 .crow.head{padding:0;border:0;height:3.5mm}
   .rp2 .crow .cn b{font-family:'Gowun Batang',serif;font-size:10pt}
@@ -359,6 +359,15 @@
   .rp table.a2tab td{border-bottom-color:var(--sgl)}
   .rp .ac .bar{background:var(--s2)}
   .rp .foot{border-top-color:#AFC3BE}
+  /* 포인트 컬러 (2026-12-06 원장님 "포인트 컬러 반영" — 티쳐스 첫 화면 메뉴 아이콘 넷: 연노랑·연핑크·연보라·연하늘 = 사고·독해·문학·문법) */
+  .rp{--c0:#F9EFD0;--c0m:#E9D49A;--c1:#F7E2DE;--c1m:#E6BDB4;--c2:#EDE4F4;--c2m:#CDBEE0;--c3:#E9EDF8;--c3m:#BFC9E6}
+  .rp .tn.t0{background:var(--c0)}.rp .tn.t1{background:var(--c1)}.rp .tn.t2{background:var(--c2)}.rp .tn.t3{background:var(--c3)}
+  .rp2 .crow.c0 .fill{background:var(--c0m)}.rp2 .crow.c1 .fill{background:var(--c1m)}.rp2 .crow.c2 .fill{background:var(--c2m)}.rp2 .crow.c3 .fill{background:var(--c3m)}
+  .rp2 .crow .cn b:before{content:'';display:inline-block;width:2.4mm;height:2.4mm;border-radius:.7mm;margin-right:1.6mm;vertical-align:.1mm}
+  .rp2 .crow.c0 .cn b:before{background:var(--c0m)}.rp2 .crow.c1 .cn b:before{background:var(--c1m)}.rp2 .crow.c2 .cn b:before{background:var(--c2m)}.rp2 .crow.c3 .cn b:before{background:var(--c3m)}
+  .rp2 .dg.c0{background:var(--c0)}.rp2 .dg.c1{background:var(--c1)}.rp2 .dg.c2{background:var(--c2)}.rp2 .dg.c3{background:var(--c3)}
+  .rp2 .dg .tag{background:#fff;border-color:#fff}
+  .rp2 .dg .tag.t상{background:#111;color:#fff;border-color:#111}
   #rcPrev .rp{transform-origin:top left}
   @media print{
     @page{size:A4;margin:0}
@@ -831,11 +840,11 @@ function rpPage2(r, x, t){
   var n = x.total || 0, wrong = {}; (x.wrong || []).forEach(function(q){ wrong[q] = 1; });
   var lv = totLv(n), cur = lv.filter(function(l){ return x.correct >= l[1]; })[0] || lv[2];
   var pctAll = n ? Math.round(x.correct / n * 100) : 0;
-  var A = (t.areas || []).map(function(ar){
+  var A = (t.areas || []).map(function(ar, ai){
     var a = (x.areas || []).filter(function(y){ return y.name === ar.name; })[0] || { correct: 0, total: ar.to - ar.from + 1 };
     var p = a.total ? a.correct / a.total : 0, wq = [];
     for (var q = ar.from; q <= ar.to; q++) if (wrong[q]) wq.push(q);
-    return { ar: ar, a: a, p: p, l: lvOf(p), wq: wq };
+    return { ar: ar, a: a, p: p, l: lvOf(p), wq: wq, c: 'c' + (ai % 4) };
   });
   // 수준 눈금 — 하·중·상 구간 폭은 점수 범위만큼, 표시는 내 점수 자리
   // 수준 눈금 (2026-12-06 원장님 "명료하지 않아요") — 0점~만점 수직선, 하·중·상 띠, 내 점수 바늘
@@ -855,12 +864,12 @@ function rpPage2(r, x, t){
     '</div>' + radarSvg(t, x) + '</div>';
   var chart = '<div class="box p2chart"><div class="ttl"><h2>영역별 성취</h2><small>맞힌 비율 · 50% 이상 중 · 75% 이상 상</small></div>' +
     '<div class="crow head"><span></span><span class="track"><i class="gl" style="left:50%">중</i><i class="gl" style="left:75%">상</i></span><span></span><span></span></div>' +
-    A.map(function(z){ return '<div class="crow"><span class="cn"><b>' + esc(z.ar.name) + '</b><small>' + esc(z.ar.sub || '') + '</small></span>' +
+    A.map(function(z){ return '<div class="crow ' + z.c + '"><span class="cn"><b>' + esc(z.ar.name) + '</b><small>' + esc(z.ar.sub || '') + '</small></span>' +
       '<span class="track"><i class="fill" style="width:' + Math.max(z.p * 100, 0.8) + '%"></i><i class="gl" style="left:50%"></i><i class="gl" style="left:75%"></i></span>' +
       '<span class="cv"><b class="num">' + z.a.correct + '</b> / ' + z.a.total + ' <small>' + Math.round(z.p * 100) + '%</small></span><span class="tag t' + z.l + '">' + z.l + '</span></div>'; }).join('') + '</div>';
   var cards = '<div class="p2diag">' + A.map(function(z){
     var d = z.l === '상' ? z.ar.good : z.l === '중' ? z.ar.mid : z.ar.low;
-    return '<div class="dg"><div class="dh"><b>' + esc(z.ar.name) + ' 영역</b><span class="tag t' + z.l + '">' + z.l + '</span><small>' + z.ar.from + '~' + z.ar.to + '번</small></div>' +
+    return '<div class="dg ' + z.c + '"><div class="dh"><b>' + esc(z.ar.name) + ' 영역</b><span class="tag t' + z.l + '">' + z.l + '</span><small>' + z.ar.from + '~' + z.ar.to + '번</small></div>' +
       '<div class="dp">' + esc(z.ar.power || '') + '</div>' +
       '<div class="dd">' + esc(d || '') + '</div>' +
       '<div class="dw">' + (z.wq.length ? '틀린 문항 <b class="num">' + z.wq.join(' · ') + '</b>번' : '모두 맞혔습니다') + '</div></div>'; }).join('') + '</div>';
