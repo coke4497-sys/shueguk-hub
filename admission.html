@@ -333,6 +333,18 @@
   .rp2 .dd{font-size:8.8pt;line-height:1.45;font-weight:700}
   .rp2 .dw{font-size:7.8pt}.rp2 .dw .num{font-size:10pt}
   .rp2 .bot2{min-height:26mm}
+  .rp2 .nl{position:relative;margin:12mm 2mm 0;height:16mm}
+  .rp2 .nl .bandrow{position:absolute;left:0;right:0;top:0;height:5mm}
+  .rp2 .nl .bd{position:absolute;top:0;bottom:0;border-right:.5mm solid #fff}
+  .rp2 .nl .bd.s1{background:var(--s1);border-radius:1.2mm 0 0 1.2mm}.rp2 .nl .bd.s2{background:var(--s2)}.rp2 .nl .bd.s3{background:var(--s3);border-radius:0 1.2mm 1.2mm 0;border-right:0}
+  .rp2 .nl .bd.on{box-shadow:inset 0 0 0 .4mm #111}
+  .rp2 .nl .ticks span{position:absolute;top:5.6mm;transform:translateX(-50%);font-family:'Do Hyeon';font-size:7.4pt}
+  .rp2 .nl .blab span{position:absolute;top:10mm;transform:translateX(-50%);font-size:7.6pt;white-space:nowrap;opacity:.6}
+  .rp2 .nl .blab span.on{opacity:1}
+  .rp2 .nl .blab b{font-family:'Gowun Batang',serif;font-size:9pt}
+  .rp2 .nl .needle{position:absolute;top:-6.6mm;bottom:10.5mm;width:0;border-left:.5mm solid #111;z-index:1}
+  .rp2 .nl .needle span{position:absolute;bottom:100%;left:0;transform:translateX(-50%);white-space:nowrap;font-size:7.8pt;background:#fff;padding:0 1mm .3mm}
+  .rp2 .nl .needle .num{font-size:11pt}
   #rcPrev .rp{transform-origin:top left}
   @media print{
     @page{size:A4;margin:0}
@@ -812,14 +824,20 @@ function rpPage2(r, x, t){
     return { ar: ar, a: a, p: p, l: lvOf(p), wq: wq };
   });
   // 수준 눈금 — 하·중·상 구간 폭은 점수 범위만큼, 표시는 내 점수 자리
-  var seg = lv.slice().reverse().map(function(l, i){ var w = n ? (l[2] - l[1] + 1) / (n + 1) * 100 : 33.3;
-    return '<div class="sg s' + (i + 1) + (l === cur ? ' on' : '') + '" style="width:' + w + '%"><b>' + l[0] + '</b><small>' + l[1] + '~' + l[2] + '점</small></div>'; }).join('');
-  var mk = n ? (x.correct + 0.5) / (n + 1) * 100 : 0;
+  // 수준 눈금 (2026-12-06 원장님 "명료하지 않아요") — 0점~만점 수직선, 하·중·상 띠, 내 점수 바늘
+  var X = function(v){ return n ? v / n * 100 : 0; };
+  var bands = lv.slice().reverse().map(function(l, k){ var a = k ? l[1] - 0.5 : 0, b = l[2] === n ? n : l[2] + 0.5;
+    return { l: l, a: X(a), b: X(b), k: k + 1 }; });
+  var sc = '<div class="nl">' +
+    '<div class="needle" style="left:' + X(x.correct) + '%"><span>내 점수 <b class="num">' + x.correct + '</b>점</span></div>' +
+    '<div class="bandrow">' + bands.map(function(z){ return '<i class="bd s' + z.k + (z.l === cur ? ' on' : '') + '" style="left:' + z.a + '%;width:' + (z.b - z.a) + '%"></i>'; }).join('') + '</div>' +
+    '<div class="ticks">' + [0].concat(lv.slice().reverse().slice(1).map(function(l){ return l[1]; })).concat([n]).map(function(v){ return '<span style="left:' + X(v) + '%">' + v + '</span>'; }).join('') + '</div>' +
+    '<div class="blab">' + bands.map(function(z){ return '<span class="' + (z.l === cur ? 'on' : '') + '" style="left:' + ((z.a + z.b) / 2) + '%"><b>' + z.l[0] + '</b> ' + z.l[1] + '~' + z.l[2] + '점</span>'; }).join('') + '</div></div>';
   var top = '<div class="p2top">' +
     '<div class="p2sum"><div class="p2k">종합 결과</div>' +
       '<div class="p2big"><span class="num">' + x.correct + '</span><span class="of">/ ' + n + '</span><span class="lvb">' + cur[0] + '</span></div>' +
       '<div class="p2sub">정답률 <b class="num">' + pctAll + '%</b> · 종합 수준 <b>' + cur[0] + '</b> (' + cur[1] + '~' + cur[2] + '점)</div>' +
-      '<div class="scale"><div class="mk" style="left:' + mk + '%"><span>' + x.correct + '점</span></div><div class="segs">' + seg + '</div></div>' +
+      sc +
     '</div>' + radarSvg(t, x) + '</div>';
   var chart = '<div class="box p2chart"><div class="ttl"><h2>영역별 성취</h2><small>맞힌 비율 · 50% 이상 중 · 75% 이상 상</small></div>' +
     '<div class="crow head"><span></span><span class="track"><i class="gl" style="left:50%">중</i><i class="gl" style="left:75%">상</i></span><span></span><span></span></div>' +
