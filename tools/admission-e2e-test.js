@@ -151,6 +151,12 @@ let nextRes = 100;
   await pg.waitForSelector('[data-find]');
   await pg.click('[data-find]'); await pg.waitForFunction(() => /아직 제출이 없습니다/.test(document.getElementById('m-take').textContent));
   ok(true, '제출 전에는 안내만');
+  if (process.env.ADM_SEED){   // 성적표 견본 — 20문항 중 12개 맞힘, 2순위 몇 개(확신 부족·매력적인 오답)
+    const W = [2, 6, 8, 9, 12, 15, 18, 20], det = {}, alt = {};
+    ITEMS.forEach(i => { const a = +KEY[i.no].ans, w = W.includes(i.no); det[i.no] = { ok: !w, mine: String(w ? (a % 5) + 1 : a) }; });
+    alt[2] = KEY[2].ans; alt[9] = KEY[9].ans; alt[15] = String((+KEY[15].ans + 1) % 5 + 1); alt[5] = String(+KEY[5].ans % 5 + 1); alt[11] = String(+KEY[11].ans % 5 + 1);
+    DB.subs.push({ id: 900, ts: '2026-12-06 14:05', name: '박보검', detail: det, timelog: { act: 1500, alt } });
+  } else
   DB.subs.push({ id: 900, ts: '2026-12-06 14:05', name: '박보검', detail: { 1: { ok: true, mine: '5' }, 2: { ok: false, mine: '3' }, 3: { ok: true, mine: '2' }, 4: { ok: false, mine: '' } }, timelog: { act: 600, alt: { 2: 1 } } });
   await pg.click('[data-find]'); await pg.waitForSelector('.res .big');
   ok(/50/.test(await pg.textContent('.res .big')) && /2번/.test(await pg.textContent('.wrongs')) && /4번/.test(await pg.textContent('.wrongs')), 'H WORK 제출로 결과: 50점 · 틀린 2·4번');
@@ -179,11 +185,11 @@ let nextRes = 100;
   await pg.click('[data-rc]'); await pg.waitForSelector('#rcModal.on .rp');
   ok((await pg.$$('#rcPrev .rp')).length === 2, '성적표 2쪽');
   const p1 = (await pg.textContent('#rcPrev .rp:nth-child(1)')).replace(/\s+/g, ' '), p2 = (await pg.textContent('#rcPrev .rp:nth-child(2)')).replace(/\s+/g, ' ');
-  ok(/문항 분석표 · 정오표/.test(p1) && (await pg.$$('#rcPrev .rp:nth-child(1) table.an tr.x')).length === 2 && !/학생 답/.test(p1) && (process.env.ADM_SEED || (/확신 부족 0 · 매력적인 오답 1/.test(p1) && /2순위 체크/.test(p1) && /2순위 정오/.test(p1) && /매력적인 오답.*4번/.test(p1))), '1쪽: 평가 요소·정오·2순위 답(맞았을지)');
+  ok(/문항 분석표 · 정오표/.test(p1) && (await pg.$$('#rcPrev .rp:nth-child(1) table.an tr.x')).length === 2 && !/학생 답/.test(p1) && (process.env.ADM_SEED || (/매력적인 오답/.test(p1) && /2순위 체크/.test(p1) && /2순위 정오/.test(p1) && /매력적인 오답.*4번/.test(p1))), '1쪽: 평가 요소·정오·2순위 답(맞았을지)');
   ok(/풀이 관찰 진단/.test(p1) && /집중도/.test(p1) && /체감 난도/.test(p1) && /응시 시간 \(30분\)/.test(p1) && !/화면을 벗어난|멈췄다가|응시 방법|답을 고르지 않은/.test(p1) && !(await pg.$('#rcPrev .rp:nth-child(1) .memo')), '1쪽: 풀이 관찰 진단 = 세 항목만');
   ok(/응시 시간 \(30분\)/.test(p1) && (await pg.$$eval('#rcPrev .rp:nth-child(1) .mo i.on', es => es.map(e => e.textContent.replace(/\W*✓/, '')).join(','))) === '상,중,모자람', '1쪽: 집중도·체감 난도·응시 시간 표시');
-  ok(/국어 진단 결과지/.test(p2) && /학생 · 학부모님용/.test(p2) && /총점\s*2\s*\/ 4/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .lv3 span.on')), '2쪽: 총점·수준');
-  ok(/사고 보통/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .ac.t0 .lv .on')) && /틀린 문항 ?2번/.test(p2) && /틀린 문항 ?4번/.test(p2) && !/붉은/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .radar svg polygon')), '2쪽: 영역 진단·틀린 번호·그래프');
+  ok(/국어 진단 결과지/.test(p2) && /학생 · 학부모님용/.test(p2) && /2\s*\/ 4/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .scale .sg.on')), '2쪽: 총점·수준');
+  ok(/사고 보통/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .p2diag .dg .dd')) && /틀린 문항 ?2번/.test(p2) && /틀린 문항 ?4번/.test(p2) && !/붉은/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .radar svg polygon')), '2쪽: 영역 진단·틀린 번호·그래프');
   ok(/독서 기초부터/.test(p2) && /배정 예정 시간\s*정규 가 토 11:00 \(12\/16부터\)/.test(p2) && !/추천 학습/.test(p2), '2쪽: 종합 의견·배정 예정 시간');
   if (fail) console.log(p1, '\n', p2);
   if (SHOT){ await pg.evaluate(() => { document.getElementById('rcwrap').innerHTML = document.getElementById('rcPrev').innerHTML; document.body.classList.add('rc-print'); });

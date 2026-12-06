@@ -167,6 +167,12 @@
   .rp .ck2{font-weight:700}
   .rp .a2note{margin-top:1.6mm;font-size:7.8pt;line-height:1.5;background:#f3f7f4;border-radius:2mm;padding:1.4mm 2.6mm}
   .rp .a2note b{margin-right:1.5mm}
+  .rp .a2lead{margin-top:2mm;font-size:8.2pt;line-height:1.5;font-weight:700}
+  .rp table.a2tab{width:100%;border-collapse:collapse;margin-top:1.8mm;font-size:7.8pt;line-height:1.4}
+  .rp table.a2tab th{font-weight:400;text-align:left;background:#f1f7f3;padding:.8mm 2mm;border-bottom:.3mm solid #cde6d6}
+  .rp table.a2tab td{padding:1mm 2mm;border-bottom:.2mm solid #f1f7f3;vertical-align:top}
+  .rp table.a2tab td b{font-family:'Gowun Batang',serif;font-size:8.6pt;white-space:nowrap}
+  .rp table.a2tab td.nq{font-family:'Do Hyeon';font-size:9pt;white-space:nowrap}
   .rp .ttl .a2s{margin-left:auto;background:#cde6d6;border-radius:999px;padding:.4mm 2.5mm}
   .rp table.an td.ar{font-family:'Gowun Batang',serif;font-weight:700;font-size:9.4pt;border-bottom:.3mm solid #fff}
   .rp table.an td.ar small{display:block;font-family:'Gowun Dodum';font-weight:400;font-size:7.6pt;color:#5f7a73}
@@ -284,6 +290,49 @@
   .rp .ac .lv div.on b{background:none;color:#111}
   .rp .lv3 span{gap:3mm}
   .rp .lv3 span b{font-family:'Gowun Batang',serif;font-size:10pt;width:5mm}
+  /* 2쪽 국어 진단 결과지 — 새 짜임 (2026-12-06) */
+  .rp2{--s1:#f1f7f3;--s2:#cde6d6;--s3:#9fcdb1;gap:3.2mm}
+  .rp2 .p2top{display:grid;grid-template-columns:1fr 78mm;gap:6mm;align-items:center;border:.3mm solid var(--s2);border-radius:3.5mm;padding:4mm 5mm;background:#fff}
+  .rp2 .p2k{font-family:'Gowun Batang',serif;font-weight:700;font-size:11pt;letter-spacing:.04em}
+  .rp2 .p2big{display:flex;align-items:baseline;gap:2mm;margin:1mm 0 .5mm}
+  .rp2 .p2big .num{font-size:44pt;line-height:1}
+  .rp2 .p2big .of{font-family:'Do Hyeon';font-size:18pt}
+  .rp2 .p2big .lvb{margin-left:4mm;font-family:'Gowun Batang',serif;font-weight:700;font-size:20pt;background:var(--s2);border-radius:2mm;padding:.5mm 4mm;align-self:center}
+  .rp2 .p2sub{font-size:9pt}.rp2 .p2sub .num{font-size:11pt}
+  .rp2 .scale{position:relative;margin-top:9mm}
+  .rp2 .scale .segs{display:flex;height:9mm;border-radius:1.5mm;overflow:hidden}
+  .rp2 .scale .sg{display:flex;flex-direction:column;justify-content:flex-end;padding:0 2.2mm 1mm;font-size:7.4pt;line-height:1.2;border-right:.4mm solid #fff}
+  .rp2 .scale .sg:last-child{border-right:0}
+  .rp2 .scale .sg b{font-family:'Gowun Batang',serif;font-size:9pt}
+  .rp2 .scale .s1{background:var(--s1)}.rp2 .scale .s2{background:var(--s2)}.rp2 .scale .s3{background:var(--s3)}
+  .rp2 .scale .sg.on{box-shadow:inset 0 0 0 .45mm #111}
+  .rp2 .scale .mk{position:absolute;top:-7.2mm;z-index:1;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-family:'Do Hyeon';font-size:9pt}
+  .rp2 .scale .mk:after{content:none}
+  .rp2 .radar .rk{font-size:7.6pt;margin-top:-1mm}
+  .rp2 .p2chart{background:#fff}
+  .rp2 .crow{display:grid;grid-template-columns:30mm 1fr 25mm 8mm;gap:3mm;align-items:center;padding:1.15mm 0;border-bottom:.2mm solid var(--s1)}
+  .rp2 .crow:last-child{border-bottom:0}
+  .rp2 .crow.head{padding:0;border:0;height:3.5mm}
+  .rp2 .crow .cn b{font-family:'Gowun Batang',serif;font-size:10pt}
+  .rp2 .crow .cn small{font-size:7pt;margin-left:1.5mm}
+  .rp2 .crow .track{position:relative;height:4.2mm;background:var(--s1);border-radius:1mm}
+  .rp2 .crow.head .track{background:none;height:3.5mm}
+  .rp2 .crow .fill{position:absolute;left:0;top:0;bottom:0;background:var(--s3);border-radius:1mm}
+  .rp2 .crow .gl{position:absolute;top:-.6mm;bottom:-.6mm;width:0;border-left:.25mm dashed #111;font-style:normal}
+  .rp2 .crow.head .gl{border:0;top:0;transform:translateX(-50%);font-size:7pt;font-family:'Gowun Batang',serif}
+  .rp2 .crow .cv{font-size:8.6pt;text-align:right}.rp2 .crow .cv .num{font-size:12pt}.rp2 .crow .cv small{margin-left:1mm;font-size:7.6pt}
+  .rp2 .tag{display:inline-flex;align-items:center;justify-content:center;min-width:6mm;height:5mm;border-radius:1.2mm;font-family:'Gowun Batang',serif;font-weight:700;font-size:8.6pt;background:var(--s1);border:.25mm solid var(--s2)}
+  .rp2 .tag.t상{background:var(--s3);border-color:var(--s3)}.rp2 .tag.t중{background:var(--s2);border-color:var(--s2)}
+  .rp2 .p2dbox{background:#fff}
+  .rp2 .p2diag{display:grid;grid-template-columns:1fr 1fr;gap:2.4mm 4mm}
+  .rp2 .dg{background:var(--s1);border-radius:2.5mm;padding:2.4mm 3mm;display:flex;flex-direction:column;gap:1mm}
+  .rp2 .dh{display:flex;align-items:center;gap:2mm}
+  .rp2 .dh b{font-family:'Gowun Batang',serif;font-size:10.5pt}
+  .rp2 .dh small{margin-left:auto;font-size:7.4pt}
+  .rp2 .dp{font-size:7.6pt;opacity:.7}
+  .rp2 .dd{font-size:8.8pt;line-height:1.45;font-weight:700}
+  .rp2 .dw{font-size:7.8pt}.rp2 .dw .num{font-size:10pt}
+  .rp2 .bot2{min-height:26mm}
   #rcPrev .rp{transform-origin:top left}
   @media print{
     @page{size:A4;margin:0}
@@ -700,11 +749,11 @@ function radarSvg(t, x){
   var g = '';
   [0.25, 0.5, 0.75, 1].forEach(function(k){ g += '<polygon points="' + pos.map(function(_, i){ return pt(i, k).join(','); }).join(' ') + '" fill="none" stroke="#c9d9cf" stroke-width=".5"/>'; });
   pos.forEach(function(_, i){ var p = pt(i, 1); g += '<line x1="0" y1="0" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#c9d9cf" stroke-width=".5"/>'; });
-  g += '<polygon points="' + pos.map(function(n, i){ return pt(i, Math.max(by[n] || 0, 0.02)).join(','); }).join(' ') + '" fill="#cde6d6" fill-opacity=".9" stroke="#111" stroke-width="1"/>';
+  g += '<polygon points="' + pos.map(function(n, i){ return pt(i, Math.max(by[n] || 0, 0.02)).join(','); }).join(' ') + '" fill="#9fcdb1" fill-opacity=".55" stroke="#111" stroke-width=".9"/>';
   pos.forEach(function(n, i){ var p = pt(i, by[n] || 0); g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.8" fill="#111"/>'; });
   var lab = [[0, -50, 'middle'], [50, 2, 'start'], [0, 55, 'middle'], [-50, 2, 'end']];
-  pos.forEach(function(n, i){ g += '<text x="' + lab[i][0] + '" y="' + lab[i][1] + '" text-anchor="' + lab[i][2] + '" font-size="7.5" fill="#111" font-family="Gowun Batang">' + n + ' ' + Math.round((by[n] || 0) * 100) + '%</text>'; });
-  return '<div class="radar"><svg viewBox="-78 -60 156 122" width="100%" height="60mm">' + g + '</svg>영역별로 맞힌 비율</div>';
+  pos.forEach(function(n, i){ g += '<text x="' + lab[i][0] + '" y="' + lab[i][1] + '" text-anchor="' + lab[i][2] + '" font-size="8" fill="#111" font-family="Gowun Batang">' + n + ' ' + Math.round((by[n] || 0) * 100) + '%</text>'; });
+  return '<div class="radar"><svg viewBox="-78 -60 156 122" width="100%" height="50mm">' + g + '</svg><div class="rk">영역 균형</div></div>';
 }
 // 2순위 답 (2026-12-06 원장님)
 //  · 맞혔는데 2순위를 골랐다 = 확신 부족(맞을 거라는 자신이 없었다 — 정확한 판단이 아니다)
@@ -741,31 +790,50 @@ function rpPage1(r, x, t, key){
   return '<section class="rp">' + rpHead(t, '문항 분석표 · 정오표', '선생님 확인용') + rpInfo(r, x) +
     '<div class="glance"><div><b>총점</b><span class="num">' + x.correct + '<small>/ ' + x.total + '문항</small></span></div><div><b>맞힌 문항 · 틀린 문항</b><span class="num">' + x.correct + '<small>개</small> · ' + (x.total - x.correct) + '<small>개</small></span></div>' +
       '<div><b>100점 환산</b><span class="num">' + x.score + '<small>점</small></span></div></div>' +
-    '<div class="box"><div class="ttl"><h2>문항 분석표 · 정오표</h2><small>영역 · 평가 요소 · 정오 · 2순위</small>' + (a2any ? '<small class="a2s">확신 부족 ' + a2.unsure.length + ' · 매력적인 오답 ' + a2.lure.length + '</small>' : '') + '</div>' +
+    '<div class="box"><div class="ttl"><h2>문항 분석표 · 정오표</h2><small>영역 · 평가 요소 · 정오 · 2순위</small></div>' +
       '<table class="an"><tr><th style="width:20mm">영역</th><th style="width:9mm">번호</th><th>평가 요소</th><th style="width:13mm">정오</th><th style="width:19mm">2순위 체크</th><th style="width:19mm">2순위 정오</th></tr>' + rows + '</table>' +
-      (a2any ? '<div class="a2note"><b>확신 부족</b> 맞혔지만 2순위도 골라 확신이 없던 문항입니다. 정확한 판단이 아니었어요.' + (a2.unsure.length ? ' (' + a2.unsure.join('·') + '번)' : '') +
-        '<br><b>매력적인 오답</b> 틀렸지만 정답을 2순위로 고른 문항입니다. 그 오답에 끌린 까닭을 돌아봐야 같은 실수를 하지 않아요.' + (a2.lure.length ? ' (' + a2.lure.join('·') + '번)' : '') + '</div>' : '') + '</div>' +
+      (a2any ? '<div class="a2lead">2순위에도 체크했다면 본인이 고른 답에 자신감이 없었다는 의미입니다. 2순위로 고른 것이 정답이었다면 매력적인 오답을 고른 이유가 무엇인지 다시 그런 실수를 하지 않도록 정확하게 본인을 돌아봐야 해요.</div>' +
+        '<table class="a2tab"><tr><th>구분</th><th>기준</th><th>문항</th></tr>' +
+        '<tr><td><b>확신 부족</b></td><td>정답을 골랐지만 2순위에도 체크했습니다.</td><td class="nq">' + (a2.unsure.length ? a2.unsure.join(' · ') + '번' : '—') + '</td></tr>' +
+        '<tr><td><b>매력적인 오답</b></td><td>오답을 골랐고, 2순위로 고른 것이 정답이었습니다.</td><td class="nq">' + (a2.lure.length ? a2.lure.join(' · ') + '번' : '—') + '</td></tr></table>' : '') + '</div>' +
     '<div class="box"><div class="ttl"><h2>풀이 관찰 진단</h2><small>선생님 관찰</small></div><div class="facts m3">' +
         MARKS.map(function(m){ var v = (x.marks || {})[m.key] || '';
           return '<div class="mrow"><span>' + esc(m.label) + (m.key === 'time' ? ' (' + (t.minutes || 30) + '분)' : '') + '</span><span class="mo">' + m.opts.map(function(o){ return '<i class="' + (v === o ? 'on' : '') + '"><span class="ck">' + (v === o ? '✓' : '') + '</span>' + esc(o) + '</i>'; }).join('') + '</span></div>'; }).join('') + '</div></div>' + rpFoot(1) + '</section>';
 }
 function rpPage2(r, x, t){
+  // 2026-12-06 원장님 "분석 내용이 프로페셔널하게 가시화" — 종합(점수·수준 눈금·그래프) → 영역별 성취 막대(기준선 50%·75%) → 영역별 진단(해당 문장만) → 의견·배정 시간
   var n = x.total || 0, wrong = {}; (x.wrong || []).forEach(function(q){ wrong[q] = 1; });
   var lv = totLv(n), cur = lv.filter(function(l){ return x.correct >= l[1]; })[0] || lv[2];
-  var cards = (t.areas || []).map(function(ar, ai){
-    var a = (x.areas || []).filter(function(y){ return y.name === ar.name; })[0] || { correct: 0, total: ar.to - ar.from + 1 }, l = lvOf(a.total ? a.correct / a.total : 0), cells = '';
-    var wq = []; for (var q = ar.from; q <= ar.to; q++) if (wrong[q]) wq.push(q);
-    cells = wq.length ? '<em class="cl">틀린 문항</em><span class="wq">' + wq.join(' · ') + '번</span>' : '<span class="wq">모두 맞혔습니다</span>';
-    var pct = a.total ? Math.round(a.correct / a.total * 100) : 0;
-    return '<div class="ac t' + ai + '"><div class="h"><b>' + esc(ar.name) + ' 영역</b><small>' + esc(ar.sub || '') + ' · ' + ar.from + '~' + ar.to + '번</small><span class="s">' + a.correct + '<small> / ' + a.total + '</small></span></div>' +
-      '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="pw">' + esc(ar.power || '') + '</div><div class="cells">' + cells + '</div><div class="lv">' +
-      [['상', ar.good], ['중', ar.mid], ['하', ar.low]].map(function(z){ return '<div class="' + (z[0] === l ? 'on' : '') + '"><b>' + z[0] + '</b><span>' + esc(z[1] || '') + '</span></div>'; }).join('') + '</div></div>';
-  }).join('');
-  return '<section class="rp">' + rpHead(t, '국어 진단 결과지', '학생 · 학부모님용') + rpInfo(r, x) +
-    '<div class="box tot"><div class="tl"><div class="sc"><span style="font-family:\'Gowun Batang\';font-weight:700;font-size:12pt;margin-right:3mm">총점</span><span class="num">' + x.correct + '</span><span class="of">/ ' + n + '</span></div>' +
-      '<div class="lv3">' + lv.map(function(l){ return '<span class="' + (l === cur ? 'on' : '') + '"><b>' + l[0] + '</b>' + l[1] + '~' + l[2] + '점</span>'; }).join('') + '</div></div>' + radarSvg(t, x) + '</div>' +
-    '<div class="areas">' + cards + '</div>' +
+  var pctAll = n ? Math.round(x.correct / n * 100) : 0;
+  var A = (t.areas || []).map(function(ar){
+    var a = (x.areas || []).filter(function(y){ return y.name === ar.name; })[0] || { correct: 0, total: ar.to - ar.from + 1 };
+    var p = a.total ? a.correct / a.total : 0, wq = [];
+    for (var q = ar.from; q <= ar.to; q++) if (wrong[q]) wq.push(q);
+    return { ar: ar, a: a, p: p, l: lvOf(p), wq: wq };
+  });
+  // 수준 눈금 — 하·중·상 구간 폭은 점수 범위만큼, 표시는 내 점수 자리
+  var seg = lv.slice().reverse().map(function(l, i){ var w = n ? (l[2] - l[1] + 1) / (n + 1) * 100 : 33.3;
+    return '<div class="sg s' + (i + 1) + (l === cur ? ' on' : '') + '" style="width:' + w + '%"><b>' + l[0] + '</b><small>' + l[1] + '~' + l[2] + '점</small></div>'; }).join('');
+  var mk = n ? (x.correct + 0.5) / (n + 1) * 100 : 0;
+  var top = '<div class="p2top">' +
+    '<div class="p2sum"><div class="p2k">종합 결과</div>' +
+      '<div class="p2big"><span class="num">' + x.correct + '</span><span class="of">/ ' + n + '</span><span class="lvb">' + cur[0] + '</span></div>' +
+      '<div class="p2sub">정답률 <b class="num">' + pctAll + '%</b> · 종합 수준 <b>' + cur[0] + '</b> (' + cur[1] + '~' + cur[2] + '점)</div>' +
+      '<div class="scale"><div class="mk" style="left:' + mk + '%"><span>' + x.correct + '점</span></div><div class="segs">' + seg + '</div></div>' +
+    '</div>' + radarSvg(t, x) + '</div>';
+  var chart = '<div class="box p2chart"><div class="ttl"><h2>영역별 성취</h2><small>맞힌 비율 · 50% 이상 중 · 75% 이상 상</small></div>' +
+    '<div class="crow head"><span></span><span class="track"><i class="gl" style="left:50%">중</i><i class="gl" style="left:75%">상</i></span><span></span><span></span></div>' +
+    A.map(function(z){ return '<div class="crow"><span class="cn"><b>' + esc(z.ar.name) + '</b><small>' + esc(z.ar.sub || '') + '</small></span>' +
+      '<span class="track"><i class="fill" style="width:' + Math.max(z.p * 100, 0.8) + '%"></i><i class="gl" style="left:50%"></i><i class="gl" style="left:75%"></i></span>' +
+      '<span class="cv"><b class="num">' + z.a.correct + '</b> / ' + z.a.total + ' <small>' + Math.round(z.p * 100) + '%</small></span><span class="tag t' + z.l + '">' + z.l + '</span></div>'; }).join('') + '</div>';
+  var cards = '<div class="p2diag">' + A.map(function(z){
+    var d = z.l === '상' ? z.ar.good : z.l === '중' ? z.ar.mid : z.ar.low;
+    return '<div class="dg"><div class="dh"><b>' + esc(z.ar.name) + ' 영역</b><span class="tag t' + z.l + '">' + z.l + '</span><small>' + z.ar.from + '~' + z.ar.to + '번</small></div>' +
+      '<div class="dp">' + esc(z.ar.power || '') + '</div>' +
+      '<div class="dd">' + esc(d || '') + '</div>' +
+      '<div class="dw">' + (z.wq.length ? '틀린 문항 <b class="num">' + z.wq.join(' · ') + '</b>번' : '모두 맞혔습니다') + '</div></div>'; }).join('') + '</div>';
+  return '<section class="rp rp2">' + rpHead(t, '국어 진단 결과지', '학생 · 학부모님용') + rpInfo(r, x) + top + chart +
+    '<div class="box p2dbox"><div class="ttl"><h2>영역별 진단</h2><small>맞힌 비율에 따른 진단</small></div>' + cards + '</div>' +
     '<div class="bot2"><div class="box opin"><div class="ttl"><h2>선생님 종합 의견</h2></div><div class="memo">' + esc(x.comment || '') + '</div></div>' +
     '<div class="box opin"><div class="ttl"><h2>배정 예정 시간</h2></div><div class="memo">' + esc(x.slot_note || '') + '</div></div></div>' + rpFoot(2) + '</section>';
 }
