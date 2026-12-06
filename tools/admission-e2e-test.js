@@ -18,7 +18,7 @@ if (process.env.ADM_SEED){   // 실제 시험 모양으로 성적표 쪽 수 확
 }
 const DB = {
   wait: [
-    { id: 1, kind: '예비', name: '박보검', year: 2027, grade: '중1', school: '화정초', phone_parent: '01012345678', memo: '첫 문의', status: '대기', started_on: '2026-12-01', author_name: '이수경', cs_stage: '문의', cs_via: '전화', cs_by: null, cs_by_name: '', cs_at: null, cs_note: '', test_by: null, test_by_name: '', test_at: null, test_score: '', test_result: '', test_note: '', result_note: '', cs_log: [], done_note: '' },
+    { id: 1, kind: '예비', name: '박보검', year: 2027, grade: '중1', school: '화정초', phone_parent: '01012345678', memo: '첫 문의', status: '대기', started_on: '2026-12-01', author_name: '이수경', cs_stage: '문의', cs_via: '전화', cs_by: null, cs_by_name: '', cs_at: null, cs_mode: '', test_loc: '', cs_note: '', test_by: null, test_by_name: '', test_at: null, test_score: '', test_result: '', test_note: '', result_note: '', cs_log: [], done_note: '' },
     { id: 2, kind: '예비', name: '이지난', year: 2027, grade: '중1', school: '화정초', phone_parent: '', memo: '', status: '입테탈락', started_on: '2026-11-01', author_name: '', cs_stage: '결과 안내', cs_log: [] }
   ],
   res: [], students: [{ id: 9, seq: 40, name: '김재원', school: '화정중', grade: '2026 중등 1학년', student_id: '11112222', enrolled: '재원', code: 'aaaaaaaaaa' }],
@@ -105,12 +105,22 @@ let nextRes = 100;
   await pg.click('.row[data-w="1"]'); await pg.waitForSelector('.step');
   ok((await pg.$$('.step')).length === 7, '일곱 단계가 보임');
   console.log('② 상담');
-  await pg.selectOption('#c-by', PARK); await pg.fill('#c-at', '2026-12-09T16:00'); await pg.fill('#c-note', '독서가 약함');
+  ok(/1차 상담 · 입학테스트 일정 예약/.test(await pg.textContent('.step:nth-of-type(2) h2')) && !(await pg.$('#c-at')), '2단계 = 1차 상담 · 입학테스트 일정 예약');
+  await pg.selectOption('#c-by', PARK); await pg.click('#c-mode [data-mode=전화]'); await pg.fill('#c-note', '독서가 약함');
   await pg.click('[data-save=cs]'); await pg.waitForFunction(() => /저장했습니다/.test(document.getElementById('m-cs').textContent));
   const cp = calls.waitPatch.pop();
-  ok(cp.cs_stage === '상담 완료' && cp.cs_by === PARK && cp.cs_at === '2026-12-09T16:00:00+09:00' && cp.cs_log.length === 1, '상담 저장 · 단계 상담 완료 · 기록');
-  ok(calls.dm.length === 1 && calls.dm[0].p_to[0] === PARK && /\[입학상담\] 박보검 상담 12\/9 \(수\) 오후 4:00/.test(calls.dm[0].p_text), '상담 맡은 분께 DM');
+  ok(cp.cs_stage === '상담 완료' && cp.cs_by === PARK && cp.cs_mode === '전화' && cp.cs_log.length === 1, '1차 상담 저장 · 전화 · 단계 상담 완료');
+  ok(calls.dm.length === 1 && calls.dm[0].p_to[0] === PARK && /\[입학상담\] 박보검 1차 상담 맡음 · 전화/.test(calls.dm[0].p_text), '상담 맡은 분께 DM');
   await pg.waitForTimeout(200); ok(calls.push === 1, '휴대폰 알림 요청');
+  await pg.selectOption('#t-loc', '화정센터'); await pg.fill('#t-date', '2026-12-10');
+  await pg.click('[data-save=test]'); await pg.waitForFunction(() => /함께 골라/.test(document.getElementById('m-test').textContent));
+  ok(calls.waitPatch.length === 0, '시간이 없으면 저장하지 않음');
+  await pg.selectOption('#t-time', '16:30'); await pg.selectOption('#t-by', PARK);
+  await pg.click('[data-save=test]'); await pg.waitForFunction(() => /저장했습니다/.test(document.getElementById('m-test').textContent));
+  const tp = calls.waitPatch.pop();
+  ok(tp.test_at === '2026-12-10T16:30:00+09:00' && tp.test_loc === '화정센터' && tp.test_by === PARK && tp.cs_stage === '입테 예정', '입테 일정 예약 · 장소 · 날짜 시간 · 담당자');
+  ok(calls.dm.length === 2 && /입학테스트 12\/10 \(목\) 오후 4:30 · 화정센터/.test(calls.dm[1].p_text), '담당자께 입테 DM');
+  ok(/12\/10 \(목\) 오후 4:30 · 화정센터/.test(await pg.textContent('.step:nth-of-type(3)')), '3단계에 일정 요약');
   console.log('②-2 패드 입학 신청서');
   ok(/아직 받지 않음/.test(await pg.textContent('.intk')), '신청서 아직 없음 표시');
   const [ik] = await Promise.all([ctx.waitForEvent('page'), pg.click('[data-intake="1"]')]);
