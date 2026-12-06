@@ -542,7 +542,7 @@ function drawDet(){
   html += '</div>';
   // 4 성적표
   html += '<div class="step"><h2><span class="no">4</span>성적표</h2>' + (last ?
-    '<div class="note">성적표는 2쪽입니다 — 1쪽 문항 분석표·정오표·풀이 관찰 진단, 2쪽 국어 진단 결과지(학생·학부모님용).</div>' +
+    '<div class="note">성적표는 2쪽입니다 — 1쪽 문항 분석표·정오표·풀이 관찰 진단, 2쪽 상세 리포트(학생·학부모님용).</div>' +
     '<div class="f wide"><span>풀이 관찰 진단 <small>(1쪽)</small></span>' + MARKS.map(function(m){ var v = (last.marks || {})[m.key] || '';
       return '<div class="mk"><b>' + esc(m.label) + '</b><div class="seg2">' + m.opts.map(function(o){ return '<button class="pill' + (v === o ? ' on' : '') + '" data-mark="' + m.key + ':' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>' +
     '<label class="f wide">선생님 종합 의견 <small>(2쪽)</small><textarea id="r-cm" placeholder="강점 · 보완할 점 · 추천하는 공부 방법">' + esc(last.comment) + '</textarea></label>' +
@@ -850,7 +850,7 @@ function rpPage2(r, x, t){
       '<div class="dp">' + esc(z.ar.power || '') + '</div>' +
       '<div class="dd">' + esc(d || '') + '</div>' +
       '<div class="dw">' + (z.wq.length ? '틀린 문항 <b class="num">' + z.wq.join(' · ') + '</b>번' : '모두 맞혔습니다') + '</div></div>'; }).join('') + '</div>';
-  return '<section class="rp rp2">' + rpHead(t, '국어 진단 결과지', '학생 · 학부모님용') + rpInfo(r, x) + top + chart +
+  return '<section class="rp rp2">' + rpHead(t, '상세 리포트', '학생 · 학부모님용') + rpInfo(r, x) + top + chart +
     '<div class="box p2dbox"><div class="ttl"><h2>영역별 진단</h2><small>맞힌 비율에 따른 진단</small></div>' + cards + '</div>' +
     '<div class="bot2"><div class="box opin"><div class="ttl"><h2>선생님 종합 의견</h2></div><div class="memo">' + esc(x.comment || '') + '</div></div>' +
     '<div class="box opin"><div class="ttl"><h2>배정 예정 시간</h2></div><div class="memo">' + esc(x.slot_note || '') + '</div></div></div>' + rpFoot(2) + '</section>';
