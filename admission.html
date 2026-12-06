@@ -89,6 +89,7 @@
   .omr .q b{font-family:'Do Hyeon';font-weight:400;color:var(--muted)}
   .omr .q button{height:34px;border-radius:10px;border:1px solid #DFE5E1;background:#fff;cursor:pointer;font-size:15px}
   .omr .q button.on{background:#4a4266;color:#fff;border-color:#4a4266}
+  .omr .q button.a2{background:#ece8f5;color:#4a4266;border-color:#b9b0d6;box-shadow:inset 0 0 0 1.5px #b9b0d6}
   .note{background:#F3EFF8;border-radius:12px;padding:10px 12px;font-size:13px;color:var(--lav-d);margin-top:10px}
   .note.warn{background:#FBEEEA;color:#8a3f35}
   .linkbox{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--muted)}
@@ -162,6 +163,13 @@
   .rp table.an td.tn{vertical-align:middle}
   .rp .tn.t0{background:#eef5f1}.rp .tn.t1{background:#ecf0f8}.rp .tn.t2{background:#f8eef0}.rp .tn.t3{background:#fbf5e4}
   .rp table.an td.ask{text-align:left}
+  .rp table.an td.alt2{text-align:left;white-space:nowrap}
+  .rp .a2n{display:inline-flex;width:4.4mm;justify-content:center}
+  .rp .a2t{font-size:7.6pt;margin-left:1.2mm;border-radius:999px;padding:.2mm 2mm;background:#e8f0eb}
+  .rp .a2t.b{background:#ece8f5;font-weight:700}
+  .rp .a2note{margin-top:1.6mm;font-size:7.8pt;line-height:1.5;background:#f6f4fa;border-radius:2mm;padding:1.4mm 2.6mm}
+  .rp .a2note b{margin-right:1.5mm}
+  .rp .ttl .a2s{margin-left:auto;background:#ece8f5;border-radius:999px;padding:.4mm 2.5mm}
   .rp table.an td.ar{font-family:'Gowun Batang',serif;font-weight:700;font-size:9.4pt;border-bottom:.3mm solid #fff}
   .rp table.an td.ar small{display:block;font-family:'Gowun Dodum';font-weight:400;font-size:7.6pt;color:#5f7a73}
   .rp table.an tr.x td:not(.ar){background:#fdf3f2}
@@ -476,10 +484,12 @@ function resHtml(x){
 function omrHtml(){
   var t = testOf(($('t-key') && $('t-key').value) || (S.tests[0] && S.tests[0].key)), a = S.omr.ans || {};
   if (!t) return '';
-  return '<div class="res"><div class="top"><b>답 직접 입력</b><span class="msg">학생 답안지를 보고 번호를 눌러 주세요. 다시 누르면 지워져요.</span></div><div class="omr">' +
+  var a2 = S.omr.alt || {};
+  return '<div class="res"><div class="top"><b>답 직접 입력</b><span class="msg">학생 답안지를 보고 번호를 눌러 주세요. 다시 누르면 지워져요.</span></div>' +
+    '<div class="seg2" style="margin:4px 0 6px"><button class="pill' + (S.omr.m2 ? '' : ' on') + '" data-omr2="0">1순위 답 입력</button><button class="pill' + (S.omr.m2 ? ' on' : '') + '" data-omr2="1">2순위 답 입력 (헷갈린 문항)</button></div><div class="omr">' +
     (t.areas || []).map(function(ar){
       var h = '<div class="ar">' + esc(ar.name) + ' 영역</div>';
-      for (var n = ar.from; n <= ar.to; n++) h += '<div class="q"><b>' + n + '</b>' + [1,2,3,4,5].map(function(k){ return '<button data-pk="' + n + ':' + k + '" class="' + (a[n] === String(k) ? 'on' : '') + '">' + '①②③④⑤'[k - 1] + '</button>'; }).join('') + '</div>';
+      for (var n = ar.from; n <= ar.to; n++) h += '<div class="q"><b>' + n + '</b>' + [1,2,3,4,5].map(function(k){ return '<button data-pk="' + n + ':' + k + '" class="' + (a[n] === String(k) ? 'on' : '') + (String(a2[n] || '') === String(k) ? ' a2' : '') + '">' + '①②③④⑤'[k - 1] + '</button>'; }).join('') + '</div>';
       return h;
     }).join('') + '</div><div class="acts"><button class="btn main" data-omrsave="1">채점하기</button><button class="btn ghost" data-omrclose="1">닫기</button><span class="msg" id="m-omr"></span></div></div>';
 }
@@ -602,6 +612,7 @@ function findSub(r, x, quiet){
     x.submitted_at = new Date(sub.ts.replace(' ', 'T') + ':00+09:00').toISOString();
     var tl = sub.timelog || {};
     x.solve = { sec: tl.act || tl.span || 0, span: tl.span || 0, away_n: +sub.away_n || tl.an || 0, away_sec: +sub.away_sec || tl.as || 0, breaks: tl.breaks || 0, via: 'H WORK' };
+    if (tl.alt && typeof tl.alt === 'object') x.solve.alt = tl.alt;
     return finish(r, x, ans, ok, sub.id).then(function(){ return Promise.all([loadResults(r.id), loadRows()]); }).then(function(){ drawFil(); drawList(); if (S.sel === r.id) drawDet(); return true; });
   });
 }
@@ -619,6 +630,9 @@ function omrSave(r){
     sb('POST', '/adm_results', { wait_id: r.id, test_key: t.key, name: r.name, school: r.school, grade: r.grade, by_name: myName() }).then(function(rows){ return rows[0]; });
   Promise.all([go, keyOf(t)]).then(function(v){
     var x = v[0], key = v[1], ok = {}; Object.keys(key).forEach(function(q){ ok[q] = okOf(key[q] && key[q].ans, a[q]); });
+    var al = {}; Object.keys(S.omr.alt || {}).forEach(function(q){ if (S.omr.alt[q] && String(S.omr.alt[q]) !== String(a[q] || '')) al[q] = String(S.omr.alt[q]); });
+    if (!x.sub_id) x.solve = Object.assign({}, x.solve || {}, { via: (x.solve && x.solve.via) || '종이 시험지' }, { alt: al });
+    else x.solve = Object.assign({}, x.solve || {}, { alt: al });
     return finish(r, x, a, ok, x.sub_id || null);
   }).then(function(){ S.omr = {}; return Promise.all([loadResults(r.id), loadRows()]); })
     .then(function(){ drawFil(); drawList(); drawDet(); }, function(e){ setMsg('m-omr', '채점하지 못했습니다 — ' + e.message, 'err'); });
@@ -660,24 +674,47 @@ function radarSvg(t, x){
   pos.forEach(function(n, i){ g += '<text x="' + lab[i][0] + '" y="' + lab[i][1] + '" text-anchor="' + lab[i][2] + '" font-size="7.5" fill="#111" font-family="Gowun Batang">' + n + ' ' + Math.round((by[n] || 0) * 100) + '%</text>'; });
   return '<div class="radar"><svg viewBox="-78 -60 156 122" width="100%" height="32mm">' + g + '</svg>영역별로 맞힌 비율</div>';
 }
+// 2순위 답 (2026-12-06 원장님)
+//  · 맞혔는데 2순위를 골랐다 = 확신 부족(맞을 거라는 자신이 없었다 — 정확한 판단이 아니다)
+//  · 틀렸는데 정답을 2순위로 골랐다 = 매력적인 오답(그 오답을 고른 까닭을 돌아봐야 한다)
+//  · 틀렸고 2순위도 오답 = 2순위도 오답
+function altKind(q, w, alt, key){
+  var v = alt[q]; if (!v) return '';
+  if (!w) return 'unsure';
+  if (!key) return 'unknown';
+  return okOf((key[q] || {}).ans, v) ? 'lure' : 'both';
+}
+function altCell(q, w, alt, key){
+  var k = altKind(q, w, alt, key), v = alt[q];
+  if (!k) return '';
+  var n = '<span class="a2n">' + esc('①②③④⑤'.charAt(+v - 1) || v) + '</span>';
+  if (k === 'unsure') return n + '<span class="a2t">확신 부족</span>';
+  if (k === 'lure') return n + '<span class="a2t b">매력적인 오답</span>';
+  if (k === 'both') return n + '<span class="a2t">2순위도 오답</span>';
+  return n;
+}
 function rpPage1(r, x, t, key){
   var ask = {}; (t.items || []).forEach(function(i){ ask[i.no] = i; });
   var wrong = {}; (x.wrong || []).forEach(function(n){ wrong[n] = 1; });
-  var sv = x.solve || {}, miss = 0, rows = '';
+  var sv = x.solve || {}, miss = 0, rows = '', alt = sv.alt || {}, a2 = { unsure: [], lure: [], both: [] };
+  Object.keys(alt).forEach(function(q){ var k = altKind(+q, !!wrong[q], alt, key); if (a2[k]) a2[k].push(+q); });
+  var a2any = a2.unsure.length + a2.lure.length + a2.both.length;
   (t.areas || []).forEach(function(ar, ai){
     for (var q = ar.from; q <= ar.to; q++){
       var mine = String((x.answers || {})[q] || ''), w = !!wrong[q]; if (!mine) miss++;
       rows += '<tr' + (w ? ' class="x"' : '') + '>' + (q === ar.from ? '<td class="ar tn t' + ai + '" rowspan="' + (ar.to - ar.from + 1) + '">' + esc(ar.name) + '<small>' + esc(ar.sub || '') + '</small></td>' : '') +
-        '<td class="num">' + q + '</td><td class="ask">' + esc((ask[q] || {}).ask || '') + '</td><td>' + (key ? esc(ansTxt((key[q] || {}).ans)) : '') + '</td><td class="mine' + (w ? ' x' : '') + '">' + (mine ? esc(ansTxt(mine)) : '—') + '</td>' +
-        '<td><span class="ox ' + (w ? 'x">✕' : 'o">○') + '</span></td></tr>';
+        '<td class="num">' + q + '</td><td class="ask">' + esc((ask[q] || {}).ask || '') + '</td>' +
+        '<td><span class="ox ' + (w ? 'x">✕' : 'o">○') + '</span></td><td class="alt2">' + altCell(q, w, alt, key) + '</td></tr>';
     }
   });
   var via = sv.via || (x.sub_id ? 'H WORK' : '종이 시험지');
   return '<section class="rp">' + rpHead(t, '문항 분석표 · 정오표', '선생님 확인용') + rpInfo(r, x) +
     '<div class="glance"><div><b>총점</b><span class="num">' + x.correct + '<small>/ ' + x.total + '문항</small></span></div><div><b>맞힌 문항 · 틀린 문항</b><span class="num">' + x.correct + '<small>개</small> · ' + (x.total - x.correct) + '<small>개</small></span></div>' +
       '<div><b>풀이 시간</b><span class="num">' + esc(mmss(sv.sec)) + '</span></div><div><b>100점 환산</b><span class="num">' + x.score + '<small>점</small></span></div></div>' +
-    '<div class="box"><div class="ttl"><h2>문항 분석표 · 정오표</h2><small>영역 · 평가 요소 · 정답과 학생 답</small></div>' +
-      '<table class="an"><tr><th style="width:20mm">영역</th><th style="width:9mm">번호</th><th>평가 요소</th><th style="width:14mm">정답</th><th style="width:14mm">학생 답</th><th style="width:12mm">정오</th></tr>' + rows + '</table></div>' +
+    '<div class="box"><div class="ttl"><h2>문항 분석표 · 정오표</h2><small>영역 · 평가 요소 · 정오 · 2순위 답</small>' + (a2any ? '<small class="a2s">확신 부족 ' + a2.unsure.length + ' · 매력적인 오답 ' + a2.lure.length + '</small>' : '') + '</div>' +
+      '<table class="an"><tr><th style="width:20mm">영역</th><th style="width:9mm">번호</th><th>평가 요소</th><th style="width:13mm">정오</th><th style="width:34mm">2순위 답</th></tr>' + rows + '</table>' +
+      (a2any ? '<div class="a2note"><b>확신 부족</b> 맞혔지만 2순위도 골라 확신이 없던 문항입니다. 정확한 판단이 아니었어요.' + (a2.unsure.length ? ' (' + a2.unsure.join('·') + '번)' : '') +
+        '<br><b>매력적인 오답</b> 틀렸지만 정답을 2순위로 고른 문항입니다. 그 오답에 끌린 까닭을 돌아봐야 같은 실수를 하지 않아요.' + (a2.lure.length ? ' (' + a2.lure.join('·') + '번)' : '') + '</div>' : '') + '</div>' +
     '<div class="box"><div class="ttl"><h2>풀이 관찰 진단</h2><small>선생님 관찰</small></div><div class="facts m3">' +
         MARKS.map(function(m){ var v = (x.marks || {})[m.key] || '';
           return '<div class="mrow"><span>' + esc(m.label) + (m.key === 'time' ? ' (' + (t.minutes || 30) + '분)' : '') + '</span><span class="mo">' + m.opts.map(function(o){ return '<i class="' + (v === o ? 'on' : '') + '"><span class="ck">' + (v === o ? '✓' : '') + '</span>' + esc(o) + '</i>'; }).join('') + '</span></div>'; }).join('') + '</div></div>' + rpFoot(1) + '</section>';
@@ -991,9 +1028,12 @@ document.addEventListener('click', function(e){
   else if (d.find){ var fx = (S.res[r.id] || []).filter(function(y){ return y.id === +d.find; })[0]; if (fx){ setMsg('m-take', '제출을 찾는 중…'); findSub(r, fx, false).catch(function(e){ setMsg('m-take', '찾지 못했습니다 — ' + e.message, 'err'); }); } }
   else if (d.take) startTake(r);
   else if (d.omr){ var x = d.omr !== '1' && (S.res[r.id] || []).filter(function(y){ return y.id === +d.omr; })[0];
-    S.omr = { open: true, rid: x ? x.id : null, ans: x ? Object.assign({}, x.answers) : {} }; if (x && $('t-key')) $('t-key').value = x.test_key; drawDet(); }
-  else if (d.pk){ var p = d.pk.split(':'); S.omr.ans = S.omr.ans || {}; if (S.omr.ans[p[0]] === p[1]) delete S.omr.ans[p[0]]; else S.omr.ans[p[0]] = p[1];
-    t.parentNode.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b === t && S.omr.ans[p[0]] === p[1]); }); }
+    S.omr = { open: true, rid: x ? x.id : null, ans: x ? Object.assign({}, x.answers) : {}, alt: x && x.solve && x.solve.alt ? Object.assign({}, x.solve.alt) : {} }; if (x && $('t-key')) $('t-key').value = x.test_key; drawDet(); }
+  else if (d.omr2 != null){ S.omr.m2 = d.omr2 === '1'; drawDet(); }
+  else if (d.pk){ var p = d.pk.split(':'); S.omr.ans = S.omr.ans || {}; S.omr.alt = S.omr.alt || {};
+    var bag = S.omr.m2 ? S.omr.alt : S.omr.ans, other = S.omr.m2 ? S.omr.ans : S.omr.alt;
+    if (String(bag[p[0]] || '') === p[1]) delete bag[p[0]]; else { bag[p[0]] = p[1]; if (String(other[p[0]] || '') === p[1]) delete other[p[0]]; }
+    t.parentNode.querySelectorAll('button').forEach(function(b){ var k = b.getAttribute('data-pk').split(':')[1]; b.classList.toggle('on', String(S.omr.ans[p[0]] || '') === k); b.classList.toggle('a2', String(S.omr.alt[p[0]] || '') === k); }); }
   else if (d.omrsave) omrSave(r);
   else if (d.omrclose){ S.omr = {}; drawDet(); }
   else if (d.rc) openRc(r, +d.rc);
