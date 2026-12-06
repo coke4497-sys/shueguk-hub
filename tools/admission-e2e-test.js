@@ -179,7 +179,7 @@ let nextRes = 100;
   await pg.click('[data-rc]'); await pg.waitForSelector('#rcModal.on .rp');
   ok((await pg.$$('#rcPrev .rp')).length === 2, '성적표 2쪽');
   const p1 = (await pg.textContent('#rcPrev .rp:nth-child(1)')).replace(/\s+/g, ' '), p2 = (await pg.textContent('#rcPrev .rp:nth-child(2)')).replace(/\s+/g, ' ');
-  ok(/문항 분석표 · 정오표/.test(p1) && (await pg.$$('#rcPrev .rp:nth-child(1) table.an tr.x')).length === 2 && !/학생 답/.test(p1) && (process.env.ADM_SEED || (/확신 부족 0 · 매력적인 오답 1/.test(p1) && /매력적인 오답/.test(p1) && /4번/.test(p1))), '1쪽: 평가 요소·정오·2순위 답(맞았을지)');
+  ok(/문항 분석표 · 정오표/.test(p1) && (await pg.$$('#rcPrev .rp:nth-child(1) table.an tr.x')).length === 2 && !/학생 답/.test(p1) && (process.env.ADM_SEED || (/확신 부족 0 · 매력적인 오답 1/.test(p1) && /2순위 체크/.test(p1) && /2순위 정오/.test(p1) && /매력적인 오답.*4번/.test(p1))), '1쪽: 평가 요소·정오·2순위 답(맞았을지)');
   ok(/풀이 관찰 진단/.test(p1) && /집중도/.test(p1) && /체감 난도/.test(p1) && /응시 시간 \(30분\)/.test(p1) && !/화면을 벗어난|멈췄다가|응시 방법|답을 고르지 않은/.test(p1) && !(await pg.$('#rcPrev .rp:nth-child(1) .memo')), '1쪽: 풀이 관찰 진단 = 세 항목만');
   ok(/응시 시간 \(30분\)/.test(p1) && (await pg.$$eval('#rcPrev .rp:nth-child(1) .mo i.on', es => es.map(e => e.textContent.replace(/\W*✓/, '')).join(','))) === '상,중,모자람', '1쪽: 집중도·체감 난도·응시 시간 표시');
   ok(/국어 진단 결과지/.test(p2) && /학생 · 학부모님용/.test(p2) && /총점\s*2\s*\/ 4/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .lv3 span.on')), '2쪽: 총점·수준');

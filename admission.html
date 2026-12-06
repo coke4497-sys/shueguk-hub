@@ -163,10 +163,8 @@
   .rp table.an td.tn{vertical-align:middle}
   .rp .tn.t0{background:#eef5f1}.rp .tn.t1{background:#ecf0f8}.rp .tn.t2{background:#f8eef0}.rp .tn.t3{background:#fbf5e4}
   .rp table.an td.ask{text-align:left}
-  .rp table.an td.alt2{text-align:left;white-space:nowrap}
-  .rp .a2n{display:inline-flex;width:4.4mm;justify-content:center}
-  .rp .a2t{font-size:7.6pt;margin-left:1.2mm;border-radius:999px;padding:.2mm 2mm;background:#e8f0eb}
-  .rp .a2t.b{background:#ece8f5;font-weight:700}
+  .rp table.an td.alt2{text-align:center}
+  .rp .ck2{font-weight:700}
   .rp .a2note{margin-top:1.6mm;font-size:7.8pt;line-height:1.5;background:#f6f4fa;border-radius:2mm;padding:1.4mm 2.6mm}
   .rp .a2note b{margin-right:1.5mm}
   .rp .ttl .a2s{margin-left:auto;background:#ece8f5;border-radius:999px;padding:.4mm 2.5mm}
@@ -684,14 +682,12 @@ function altKind(q, w, alt, key){
   if (!key) return 'unknown';
   return okOf((key[q] || {}).ans, v) ? 'lure' : 'both';
 }
+// 2순위 체크 여부 · 2순위 정오 (2026-12-06 원장님 — 두 열)
 function altCell(q, w, alt, key){
-  var k = altKind(q, w, alt, key), v = alt[q];
-  if (!k) return '';
-  var n = '<span class="a2n">' + esc('①②③④⑤'.charAt(+v - 1) || v) + '</span>';
-  if (k === 'unsure') return n + '<span class="a2t">확신 부족</span>';
-  if (k === 'lure') return n + '<span class="a2t b">매력적인 오답</span>';
-  if (k === 'both') return n + '<span class="a2t">2순위도 오답</span>';
-  return n;
+  var v = alt[q];
+  if (!v) return '<td class="alt2"></td><td class="alt2"></td>';
+  var ok = key ? okOf((key[q] || {}).ans, v) : null;
+  return '<td class="alt2"><span class="ck2">✓</span></td><td class="alt2">' + (ok == null ? '' : '<span class="ox ' + (ok ? 'o">○' : 'x">✕') + '</span>') + '</td>';
 }
 function rpPage1(r, x, t, key){
   var ask = {}; (t.items || []).forEach(function(i){ ask[i.no] = i; });
@@ -704,15 +700,15 @@ function rpPage1(r, x, t, key){
       var mine = String((x.answers || {})[q] || ''), w = !!wrong[q]; if (!mine) miss++;
       rows += '<tr' + (w ? ' class="x"' : '') + '>' + (q === ar.from ? '<td class="ar tn t' + ai + '" rowspan="' + (ar.to - ar.from + 1) + '">' + esc(ar.name) + '<small>' + esc(ar.sub || '') + '</small></td>' : '') +
         '<td class="num">' + q + '</td><td class="ask">' + esc((ask[q] || {}).ask || '') + '</td>' +
-        '<td><span class="ox ' + (w ? 'x">✕' : 'o">○') + '</span></td><td class="alt2">' + altCell(q, w, alt, key) + '</td></tr>';
+        '<td><span class="ox ' + (w ? 'x">✕' : 'o">○') + '</span></td>' + altCell(q, w, alt, key) + '</tr>';
     }
   });
   var via = sv.via || (x.sub_id ? 'H WORK' : '종이 시험지');
   return '<section class="rp">' + rpHead(t, '문항 분석표 · 정오표', '선생님 확인용') + rpInfo(r, x) +
     '<div class="glance"><div><b>총점</b><span class="num">' + x.correct + '<small>/ ' + x.total + '문항</small></span></div><div><b>맞힌 문항 · 틀린 문항</b><span class="num">' + x.correct + '<small>개</small> · ' + (x.total - x.correct) + '<small>개</small></span></div>' +
       '<div><b>풀이 시간</b><span class="num">' + esc(mmss(sv.sec)) + '</span></div><div><b>100점 환산</b><span class="num">' + x.score + '<small>점</small></span></div></div>' +
-    '<div class="box"><div class="ttl"><h2>문항 분석표 · 정오표</h2><small>영역 · 평가 요소 · 정오 · 2순위 답</small>' + (a2any ? '<small class="a2s">확신 부족 ' + a2.unsure.length + ' · 매력적인 오답 ' + a2.lure.length + '</small>' : '') + '</div>' +
-      '<table class="an"><tr><th style="width:20mm">영역</th><th style="width:9mm">번호</th><th>평가 요소</th><th style="width:13mm">정오</th><th style="width:34mm">2순위 답</th></tr>' + rows + '</table>' +
+    '<div class="box"><div class="ttl"><h2>문항 분석표 · 정오표</h2><small>영역 · 평가 요소 · 정오 · 2순위</small>' + (a2any ? '<small class="a2s">확신 부족 ' + a2.unsure.length + ' · 매력적인 오답 ' + a2.lure.length + '</small>' : '') + '</div>' +
+      '<table class="an"><tr><th style="width:20mm">영역</th><th style="width:9mm">번호</th><th>평가 요소</th><th style="width:13mm">정오</th><th style="width:19mm">2순위 체크</th><th style="width:19mm">2순위 정오</th></tr>' + rows + '</table>' +
       (a2any ? '<div class="a2note"><b>확신 부족</b> 맞혔지만 2순위도 골라 확신이 없던 문항입니다. 정확한 판단이 아니었어요.' + (a2.unsure.length ? ' (' + a2.unsure.join('·') + '번)' : '') +
         '<br><b>매력적인 오답</b> 틀렸지만 정답을 2순위로 고른 문항입니다. 그 오답에 끌린 까닭을 돌아봐야 같은 실수를 하지 않아요.' + (a2.lure.length ? ' (' + a2.lure.join('·') + '번)' : '') + '</div>' : '') + '</div>' +
     '<div class="box"><div class="ttl"><h2>풀이 관찰 진단</h2><small>선생님 관찰</small></div><div class="facts m3">' +
