@@ -82,5 +82,14 @@ r=$(Q -c "$AUTH update public.student_waitlist set status='등록' where id=2;")
 r=$(Q -c "$AUTH delete from public.student_waitlist where name='옛취소' returning name;"); ok "$r" "옛취소" "교사는 지난 줄도 지울 수 있다"
 r=$(Q -c "set role anon; delete from public.student_waitlist where id=2;"); case "$r" in *"permission denied"*) ok y y "anon 삭제 거절";; *) ok "$r" "permission denied" "anon 삭제 거절";; esac
 
+echo "⑦ 입학상담 칸(202612060001)"
+P -f supabase/migrations/202612060001_waitlist_consult.sql >/dev/null && P -f supabase/migrations/202612060001_waitlist_consult.sql >/dev/null && ok y y "202612060001 두 번 실행해도 오류 없음"
+r=$(Q -c "$AUTH select cs_stage||'|'||cs_via||'|'||cs_log::text||'|'||coalesce(cs_at::text,'null') from public.student_waitlist where id=2;"); ok "$r" "||[]|null" "기존 줄은 상담 기록 없음(빈 값·빈 기록)"
+r=$(Q -c "$AUTH update public.student_waitlist set cs_stage='상담 예정', cs_via='전화', cs_by_name='이은지', cs_at='2026-12-09 16:00+09', test_result='합격', test_score='85점', cs_log='[{\"at\":\"x\",\"by\":\"고희주\",\"what\":\"상담 예정\"}]' where id=2 returning cs_stage||'|'||to_char(cs_at at time zone 'Asia/Seoul','MM-DD HH24:MI')||'|'||test_result||'|'||jsonb_array_length(cs_log);"); ok "$r" "상담 예정|12-09 16:00|합격|1" "교사가 단계·일시·결과·기록 저장"
+for bad in "cs_stage='등록'" "cs_via='편지'" "test_result='불합격'" "cs_log='{}'"; do
+  r=$(Q -c "$AUTH update public.student_waitlist set $bad where id=2;"); case "$r" in *check*) ok y y "거절: $bad";; *) ok "$r" check "거절: $bad";; esac
+done
+r=$(Q -c "set role anon; update public.student_waitlist set cs_stage='문의' where id=2;"); case "$r" in *"permission denied"*) ok y y "anon 상담 칸 쓰기 거절";; *) ok "$r" "permission denied" "anon 상담 칸 쓰기 거절";; esac
+
 echo; echo "$pass 통과 / $fail 실패"
 [ "$fail" = 0 ]
