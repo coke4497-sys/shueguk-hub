@@ -1,0 +1,228 @@
+#!/usr/bin/env node
+/* 입학 메뉴(admission.html — 2026-12-06 원장님, 시험지는 슈핏 문제지·응시는 H WORK 과제) 검증.
+ *   LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/admission-e2e-test.js [캡처 폴더]
+ * 가짜 수파베이스(메모리 표)로 목록·상담 저장·DM·시험지 열기·태블릿 응시·채점·성적표·결과 안내·등록·시간표 배치·새 학생을 확인한다. */
+const path = require('path'), fs = require('fs'), http = require('http');
+const { chromium } = require('playwright');
+const ROOT = path.resolve(__dirname, '..'), SHOT = process.argv[2] || '';
+const SB = 'https://bangdbhqpphqqdwcledg.supabase.co';
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? (pass++, console.log('  ✓ ' + m)) : (fail++, console.log('  ✗ ' + m)); };
+const ME = '11111111-1111-1111-1111-111111111111', PARK = '22222222-2222-2222-2222-222222222222';
+let AREAS = [{ name: '사고', from: 1, to: 2, good: '사고 잘함', mid: '사고 보통', low: '사고 부족' }, { name: '문법', from: 3, to: 4, good: '문법 잘함', mid: '문법 보통', low: '문법 부족' }];
+let ITEMS = [{ no: 1, area: '사고', ask: '내용 생성' }, { no: 2, area: '사고', ask: '조건 표현' }, { no: 3, area: '문법', ask: '발음' }, { no: 4, area: '문법', ask: '고쳐 쓰기' }];
+let KEY = { 1: { type: 'choice5', ans: '5' }, 2: { type: 'choice5', ans: '1' }, 3: { type: 'choice5', ans: '2,3' }, 4: { type: 'choice5', ans: '4' } };
+if (process.env.ADM_SEED){   // 실제 시험 모양으로 성적표 쪽 수 확인용(검사 문장은 4문항 기준이라 일부 실패해도 된다)
+  const sd = JSON.parse(fs.readFileSync(process.env.ADM_SEED, 'utf8')); AREAS = sd.areas; ITEMS = sd.items; KEY = {};
+  ITEMS.forEach(i => { KEY[i.no] = { type: 'choice5', ans: String((i.no % 5) + 1) }; });
+}
+const DB = {
+  wait: [
+    { id: 1, kind: '예비', name: '박보검', year: 2027, grade: '중1', school: '화정초', phone_parent: '01012345678', memo: '첫 문의', status: '대기', started_on: '2026-12-01', author_name: '이수경', cs_stage: '문의', cs_via: '전화', cs_by: null, cs_by_name: '', cs_at: null, cs_note: '', test_by: null, test_by_name: '', test_at: null, test_score: '', test_result: '', test_note: '', result_note: '', cs_log: [], done_note: '' },
+    { id: 2, kind: '예비', name: '이지난', year: 2027, grade: '중1', school: '화정초', phone_parent: '', memo: '', status: '입테탈락', started_on: '2026-11-01', author_name: '', cs_stage: '결과 안내', cs_log: [] }
+  ],
+  res: [], students: [{ id: 9, seq: 40, name: '김재원', school: '화정중', grade: '2026 중등 1학년', student_id: '11112222', enrolled: '재원', code: 'aaaaaaaaaa' }],
+  tt: [{ book: '정규', class_id: 'r200', name: '중1 가', day: '토', start_time: '11:00', teacher: '은지', location: '정리정독', roster: '김재원', cap: 9 },
+       { book: '내신', class_id: 'n200', name: '중1 진도', day: '수', start_time: '5:30', teacher: '은지', location: '정리정독', roster: '', cap: null }],
+  plan: [{ plan: '27전체-정규', classes: [{ id: 'jj-1', grade: '중1', part: '가', center: '정리정독', name: '중1 가', day: '토', start: '11:00', teacher: '예솔' }, { id: '__meta' }] }],
+  planStu: [], subs: [], intakes: []
+};
+const calls = { dm: [], push: 0, gas: [], ttlog: [], waitPatch: [], hwq: [] };
+let nextRes = 100;
+(async () => {
+  const server = http.createServer((req, res) => {
+    const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+    if (!fs.existsSync(f) || fs.statSync(f).isDirectory()){ res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'application/javascript' : 'text/html; charset=utf-8' }); res.end(fs.readFileSync(f));
+  }).listen(0);
+  const PORT = server.address().port, BASE = 'http://127.0.0.1:' + PORT;
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 950 } });
+  await ctx.addInitScript(() => { localStorage.setItem('shueguk_teacher_session_v2', JSON.stringify({ access_token: 'tok', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: '11111111-1111-1111-1111-111111111111' } })); window.confirm = () => true; });
+  await ctx.route('**/*', async route => {
+    const req = route.request(), url = req.url(), m = req.method();
+    const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const json = (obj, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: H, body: JSON.stringify(obj) });
+    if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
+    if (url.startsWith(BASE)) return route.continue();
+    if (url.startsWith('https://script.google.com')){ calls.gas.push(JSON.parse(req.postData() || '{}')); return route.fulfill({ status: 200, headers: H, body: '{}' }); }
+    if (/activity\.js/.test(url)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.shuegukActivity=function(){(window.__act=window.__act||[]).push([].slice.call(arguments))}' });
+    if (!url.startsWith(SB)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    const p = decodeURIComponent(url.slice(SB.length)), body = req.postData() ? JSON.parse(req.postData()) : null;
+    const id = (/[?&]id=eq\.(\d+)/.exec(p) || [])[1];
+    if (p.startsWith('/rest/v1/teacher_accounts')) return json([{ user_id: ME, login_id: 'tester', display_name: '고희주', role: 'teacher', active: true }]);
+    if (p.startsWith('/rest/v1/rpc/msg_members')) return json([{ user_id: ME, name: '고희주', role: 'teacher' }, { user_id: PARK, name: '박언호대표님', role: 'teacher' }, { user_id: '3', name: '조교', role: 'assistant' }]);
+    if (p.startsWith('/rest/v1/rpc/msg_note_send')){ calls.dm.push(body); return json([{ id: 77 }]); }
+    if (p.startsWith('/functions/v1/msg-push')){ calls.push++; return json({}); }
+    if (p.startsWith('/rest/v1/adm_intakes')){ if (m === 'POST'){ const x = Object.assign({ id: 700 + DB.intakes.length, created_at: '2026-12-06T04:00:00Z' }, body); DB.intakes.push(x); return route.fulfill({ status: 201, headers: H }); }
+      const w = +(/wait_id=eq\.(\d+)/.exec(p) || [])[1]; return json(DB.intakes.filter(x => x.wait_id === w).slice().reverse()); }
+    if (p.startsWith('/rest/v1/hwork_homeworks')) return json([{ data: { items: KEY } }]);
+    if (p.startsWith('/rest/v1/hwork_submissions')){ calls.hwq.push(p); const nm = (/name=eq\.([^&]+)/.exec(p) || [])[1]; return json(DB.subs.filter(x => x.name === nm)); }
+    if (p.startsWith('/rest/v1/student_waitlist')){
+      if (m === 'GET') return json(DB.wait);
+      if (m === 'PATCH'){ calls.waitPatch.push(body); const w = DB.wait.find(x => x.id === +id); Object.assign(w, body); return json([w]); }
+      if (m === 'POST'){ const w = Object.assign({ id: 3, status: '대기', started_on: '2026-12-06', cs_log: [] }, body); DB.wait.push(w); return json([w]); }
+    }
+    if (p.startsWith('/rest/v1/adm_tests')){
+      if (/select=items/.test(p)) return json([{ items: ITEMS }]);
+      if (/key=eq/.test(p)) return json([{ title: '중1 입학 테스트', areas: AREAS }]);
+      return json([{ key: 'm1', title: '중1 입학 테스트', grade: '중1', areas: AREAS, items: ITEMS, paper_id: 31, hw_teacher: '이수경', hw_code: '입학 테스트 · 중1', ord: 0 }]);
+    }
+    if (p.startsWith('/rest/v1/adm_results')){
+      if (m === 'GET'){ if (id) return json(DB.res.filter(x => x.id === +id)); const w = +(/wait_id=eq\.(\d+)/.exec(p) || [])[1]; return json(DB.res.filter(x => x.wait_id === w).slice().reverse()); }
+      if (m === 'POST'){ const r = Object.assign({ id: nextRes++, status: '응시 중', answers: {}, areas: [], wrong: [], comment: '', started_at: '2026-12-06T05:00:00Z' }, body); DB.res.push(r); return json([r]); }
+      if (m === 'PATCH'){ const r = DB.res.find(x => x.id === +id); Object.assign(r, body); return json([r]); }
+      if (m === 'DELETE'){ DB.res = DB.res.filter(x => x.id !== +id); return route.fulfill({ status: 204, headers: H }); }
+    }
+    if (p.startsWith('/rest/v1/students')){
+      if (m === 'GET') return json(/offset=0/.test(p) ? DB.students : []);
+      if (m === 'POST'){ const s = Object.assign({ id: 50 }, body); DB.students.push(s); return json([s]); }
+      if (m === 'PATCH'){ calls.stuPatch = { q: p, body }; return route.fulfill({ status: 204, headers: H }); }
+    }
+    if (p.startsWith('/rest/v1/tt_classes')){
+      if (m === 'GET'){ const cid = (/class_id=eq\.([^&]+)/.exec(p) || [])[1]; return json(cid ? DB.tt.filter(c => c.class_id === cid).map(c => ({ roster: c.roster })) : DB.tt); }
+      if (m === 'PATCH'){ const cid = /class_id=eq\.([^&]+)/.exec(p)[1], old = /roster=eq\.([^&]*)/.exec(p)[1]; const c = DB.tt.find(x => x.class_id === cid);
+        if (c.roster !== old) return json([]); c.roster = body.roster; return json([c]); }
+    }
+    if (p.startsWith('/rest/v1/tt_log')){ calls.ttlog.push(body); return route.fulfill({ status: 201, headers: H }); }
+    if (p.startsWith('/rest/v1/tt_plan_config')) return json(DB.plan);
+    if (p.startsWith('/rest/v1/tt_plan_students')){ if (m === 'GET') return json(/student=eq/.test(p) ? [] : DB.planStu); if (m === 'POST'){ DB.planStu.push(body); return json([body]); } }
+    return json([]);
+  });
+  const pg = await ctx.newPage();
+  let perr = 0; pg.on('pageerror', e => { perr++; console.log('  ✗ pageerror', e.message); });
+  await pg.goto(BASE + '/admission.html');
+  await pg.waitForSelector('.row');
+  console.log('① 목록');
+  ok((await pg.$$('.row')).length === 1 && /진행 중 1/.test(await pg.textContent('#fil')), '진행 중 1명만 · 거르기 숫자');
+  ok(/문의/.test(await pg.textContent('.row .tags')), '단계 알약');
+  await pg.click('#fil [data-fil=전체]'); ok((await pg.$$('.row')).length === 2, '전체 보기 2명');
+  await pg.click('#fil [data-fil=진행]');
+  await pg.click('.row[data-w="1"]'); await pg.waitForSelector('.step');
+  ok((await pg.$$('.step')).length === 7, '일곱 단계가 보임');
+  console.log('② 상담');
+  await pg.selectOption('#c-by', PARK); await pg.fill('#c-at', '2026-12-09T16:00'); await pg.fill('#c-note', '독서가 약함');
+  await pg.click('[data-save=cs]'); await pg.waitForFunction(() => /저장했습니다/.test(document.getElementById('m-cs').textContent));
+  const cp = calls.waitPatch.pop();
+  ok(cp.cs_stage === '상담 완료' && cp.cs_by === PARK && cp.cs_at === '2026-12-09T16:00:00+09:00' && cp.cs_log.length === 1, '상담 저장 · 단계 상담 완료 · 기록');
+  ok(calls.dm.length === 1 && calls.dm[0].p_to[0] === PARK && /\[입학상담\] 박보검 상담 12\/9 \(수\) 오후 4:00/.test(calls.dm[0].p_text), '상담 맡은 분께 DM');
+  await pg.waitForTimeout(200); ok(calls.push === 1, '휴대폰 알림 요청');
+  console.log('②-2 패드 입학 신청서');
+  ok(/아직 받지 않음/.test(await pg.textContent('.intk')), '신청서 아직 없음 표시');
+  const [ik] = await Promise.all([ctx.waitForEvent('page'), pg.click('[data-intake="1"]')]);
+  await ik.waitForSelector('#s-name');
+  ok(await ik.inputValue('#s-name') === '박보검' && await ik.inputValue('#s-school') === '화정초', '대기 줄 값으로 미리 채움');
+  await ik.selectOption('#s-grade', '중1'); await ik.fill('#s-phone', '01099998888'); await ik.click('#next');
+  await ik.waitForSelector('#p1-name'); await ik.click('#next');
+  ok(/학부모님 성함/.test(await ik.textContent('#msg')), '필수 칸 비면 다음으로 못 감');
+  await ik.fill('#p1-name', '박엄마'); await ik.fill('#p1-phone', '010-1234-5678'); await ik.fill('#p2-name', '박아빠'); await ik.selectOption('#p2-rel', '아버지'); await ik.fill('#p2-phone', '01077776666'); await ik.click('#next');
+  await ik.waitForSelector('[data-pill=via]'); await ik.click('[data-pill=via][data-v="지인 소개"]'); await ik.click('[data-pill=days][data-v="토"]'); await ik.fill('#t-level', '독서가 약함'); await ik.click('#next');
+  await ik.waitForSelector('.term'); ok((await ik.$$('.term')).length === 3 && /무단 결석\)한 횟수가 3회가 되면 권고 퇴원/.test(await ik.textContent('.wrap')) && /① 담당 선생님 상담 → ② 학부모님께 경고 안내 → ③ 개선되지 않으면 권고 퇴원/.test(await ik.textContent('.wrap')), '동의 3항목(개인정보·환불·출결·태도)');
+  await ik.click('[data-agree=privacy]'); await ik.click('#next');
+  ok(/수강료 및 환불 규정/.test(await ik.textContent('#msg')), '모두 동의해야 넘어감');
+  await ik.click('[data-all="1"]'); ok((await ik.$$('.term.ok')).length === 3, '모두 동의'); await ik.click('#next');
+  await ik.waitForSelector('#pad'); await ik.click('#next');
+  ok(/서명 칸에 서명/.test(await ik.textContent('#msg')), '서명 없으면 제출 안 됨');
+  const bx = await ik.$eval('#pad', c => { const r = c.getBoundingClientRect(); return [r.left, r.top]; });
+  await ik.mouse.move(bx[0] + 40, bx[1] + 60); await ik.mouse.down(); await ik.mouse.move(bx[0] + 140, bx[1] + 120, { steps: 6 }); await ik.mouse.move(bx[0] + 220, bx[1] + 70, { steps: 6 }); await ik.mouse.up();
+  if (SHOT) await ik.screenshot({ path: path.join(SHOT, 'adm-intake-sign.png') });
+  await ik.click('#next'); await ik.waitForSelector('.center h2');
+  const IK = DB.intakes[0];
+  ok(/제출했습니다/.test(await ik.textContent('.center')) && IK && IK.wait_id === 1 && IK.signer_name === '박엄마' && /^data:image\/png;base64,/.test(IK.signature) && IK.terms.length === 3 && IK.terms_ver, '신청서 저장 · 서명 그림 · 문구 사본');
+  ok(IK.data.student.grade === '중1' && IK.data.parent2.name === '박아빠' && IK.data.via[0] === '지인 소개' && IK.data.study.days[0] === '토' && IK.agree.conduct.ok, '입력 내용·동의 기록');
+  const wp = calls.waitPatch[calls.waitPatch.length - 1];
+  ok(wp && wp.phone_parent === '01012345678' && wp.grade === '중1' && /패드 입학 신청서/.test(wp.cs_log[wp.cs_log.length - 1].what), '대기 줄 학년·학부모님 연락처·기록');
+  await ik.close();
+  await pg.click('.row[data-w="1"]'); await pg.waitForSelector('[data-intakeview]');
+  ok(/받음 .* 서명 박엄마\(어머니\)/.test(await pg.textContent('.intk')), '입학 메뉴에 받음 표시');
+  await pg.click('[data-intakeview]'); await pg.waitForSelector('#rcModal.on .ik');
+  const ikt = (await pg.textContent('#rcPrev')).replace(/\s+/g, ' ');
+  ok(/입학 신청서 · 동의서/.test(ikt) && /010-7777-6666/.test(ikt) && /✓ 동의함/.test(ikt) && !!(await pg.$('#rcPrev .ik .sig img')), '신청서 보기(연락처·동의·서명)');
+  if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'adm-intake-view.png') });
+  await pg.click('#rcClose');
+  console.log('③ 입학테스트');
+  ok(/shufit_reading\.html\?paper=31$/.test(await pg.getAttribute('[data-paper]', 'href')), '시험지 인쇄 = 슈핏 문제지함 링크');
+  const [tab] = await Promise.all([ctx.waitForEvent('page'), pg.click('[data-take="1"]')]);
+  await tab.waitForURL(/hwork\.html/).catch(() => {});
+  ok(DB.res.length === 1 && DB.res[0].wait_id === 1 && DB.res[0].by_name === '고희주', '응시 기록 만들어짐');
+  const tu = new URL(tab.url());
+  ok(/shueguk-h-work\/hwork\.html$/.test(tu.pathname) && tu.searchParams.get('c') === '입학 테스트 · 중1' && tu.searchParams.get('t') === '이수경' && tu.searchParams.get('nm') === '박보검' && tu.searchParams.get('sc') === '화정초', 'H WORK 과제 주소(이름·학교 고정)');
+  await tab.close();
+  await pg.waitForSelector('[data-find]');
+  await pg.click('[data-find]'); await pg.waitForFunction(() => /아직 제출이 없습니다/.test(document.getElementById('m-take').textContent));
+  ok(true, '제출 전에는 안내만');
+  if (process.env.ADM_SEED){   // 성적표 견본 — 20문항 중 12개 맞힘, 2순위 몇 개(확신 부족·매력적인 오답)
+    const W = [2, 6, 8, 9, 12, 15, 18, 20], det = {}, alt = {};
+    ITEMS.forEach(i => { const a = +KEY[i.no].ans, w = W.includes(i.no); det[i.no] = { ok: !w, mine: String(w ? (a % 5) + 1 : a) }; });
+    alt[2] = KEY[2].ans; alt[9] = KEY[9].ans; alt[15] = String((+KEY[15].ans + 1) % 5 + 1); alt[5] = String(+KEY[5].ans % 5 + 1); alt[11] = String(+KEY[11].ans % 5 + 1);
+    DB.subs.push({ id: 900, ts: '2026-12-06 14:05', name: '박보검', detail: det, timelog: { act: 1500, alt } });
+  } else
+  DB.subs.push({ id: 900, ts: '2026-12-06 14:05', name: '박보검', detail: { 1: { ok: true, mine: '5' }, 2: { ok: false, mine: '3' }, 3: { ok: true, mine: '2' }, 4: { ok: false, mine: '' } }, timelog: { act: 600, alt: { 2: 1 } } });
+  await pg.click('[data-find]'); await pg.waitForSelector('.res .big');
+  ok(/50/.test(await pg.textContent('.res .big')) && /2번/.test(await pg.textContent('.wrongs')) && /4번/.test(await pg.textContent('.wrongs')), 'H WORK 제출로 결과: 50점 · 틀린 2·4번');
+  ok((await pg.$$('.bar')).length === 2 && DB.res[0].sub_id === 900 && JSON.stringify(DB.res[0].areas) === JSON.stringify([{ name: '사고', correct: 1, total: 2 }, { name: '문법', correct: 1, total: 2 }]), '영역별 막대 · 제출 번호 이음');
+  ok(/teacher=eq\.이수경/.test(calls.hwq[0]) && /code=eq\.입학 테스트 · 중1/.test(calls.hwq[0]) && /ts=gte\.2026-12-06 13:59/.test(calls.hwq[0]), '제출 찾기 = 강사·과제·이름·시작 뒤');
+  ok(DB.wait[0].test_score === '50점' && DB.wait[0].cs_stage === '입테 완료', '대기 슈스 줄에 점수·단계');
+  ok(DB.res[0].solve && DB.res[0].solve.alt && String(DB.res[0].solve.alt[2]) === '1', 'H WORK 2순위 답(timelog.alt)을 응시 기록에');
+  if (!process.env.ADM_SEED){
+  console.log('④ 답 직접 입력(고치기)');
+  await pg.click('.res [data-omr]'); await pg.waitForSelector('.omr');
+  await pg.click('[data-pk="2:1"]'); await pg.click('[data-pk="3:3"]'); await pg.click('[data-pk="4:4"]'); await pg.click('[data-omrsave="1"]');
+  await pg.waitForFunction(() => /100/.test((document.querySelector('.res .big') || {}).textContent || ''));
+  ok(DB.res.length === 1 && DB.res[0].score === 100 && DB.res[0].sub_id === 900, '같은 응시를 H WORK 정답으로 다시 채점(복수 정답)');
+  await pg.click('.res [data-omr]'); await pg.click('[data-pk="2:3"]'); await pg.click('[data-pk="4:4"]');
+  await pg.click('[data-omr2="1"]'); await pg.click('[data-pk="4:4"]');
+  ok(await pg.$eval('[data-pk="4:4"]', b => b.classList.contains('a2')), '답 직접 입력 — 2순위 답 표시');
+  await pg.click('[data-omrsave="1"]');
+  await pg.waitForFunction(() => /50/.test((document.querySelector('.res .big') || {}).textContent || ''));
+  }
+  console.log('⑤ 성적표');
+  await pg.fill('#r-cm', '독서 기초부터 다지면 좋겠습니다.');
+  await pg.click('[data-mark="focus:상"]'); await pg.click('[data-mark="diff:중"]'); await pg.click('[data-mark="time:모자람"]');
+  await pg.fill('#r-slot', '정규 가 토 11:00 (12/16부터)'); await pg.click('[data-save=cm]');
+  await pg.waitForFunction(() => /저장했습니다/.test(document.getElementById('m-cm').textContent));
+  ok(DB.res[0].comment === '독서 기초부터 다지면 좋겠습니다.' && DB.res[0].slot_note === '정규 가 토 11:00 (12/16부터)' && JSON.stringify(DB.res[0].marks) === JSON.stringify({ focus: '상', diff: '중', time: '모자람' }), '종합 의견·표시·배정 예정 시간 저장');
+  await pg.click('[data-rc]'); await pg.waitForSelector('#rcModal.on .rp');
+  ok((await pg.$$('#rcPrev .rp')).length === 2, '성적표 2쪽');
+  const p1 = (await pg.textContent('#rcPrev .rp:nth-child(1)')).replace(/\s+/g, ' '), p2 = (await pg.textContent('#rcPrev .rp:nth-child(2)')).replace(/\s+/g, ' ');
+  ok(/문항 분석표 · 정오표/.test(p1) && (await pg.$$('#rcPrev .rp:nth-child(1) table.an tr.x')).length === 2 && !/학생 답/.test(p1) && (process.env.ADM_SEED || (/매력적인 오답/.test(p1) && /2순위 체크/.test(p1) && /2순위 정오/.test(p1) && /매력적인 오답.*4번/.test(p1))), '1쪽: 평가 요소·정오·2순위 답(맞았을지)');
+  ok(/풀이 관찰 진단/.test(p1) && /집중도/.test(p1) && /체감 난도/.test(p1) && /응시 시간 \(30분\)/.test(p1) && !/화면을 벗어난|멈췄다가|응시 방법|답을 고르지 않은/.test(p1) && !(await pg.$('#rcPrev .rp:nth-child(1) .memo')), '1쪽: 풀이 관찰 진단 = 세 항목만');
+  ok(/응시 시간 \(30분\)/.test(p1) && (await pg.$$eval('#rcPrev .rp:nth-child(1) .mo i.on', es => es.map(e => e.textContent.replace(/\W*✓/, '')).join(','))) === '상,중,모자람', '1쪽: 집중도·체감 난도·응시 시간 표시');
+  ok(/상세 리포트/.test(p2) && /학생 · 학부모님용/.test(p2) && /2\s*\/ 4/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .nl .bd.on')), '2쪽: 총점·수준');
+  ok(/사고 보통/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .p2diag .dg .dd')) && /틀린 문항 ?2번/.test(p2) && /틀린 문항 ?4번/.test(p2) && !/붉은/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .radar svg polygon')), '2쪽: 영역 진단·틀린 번호·그래프');
+  ok(/독서 기초부터/.test(p2) && /배정 예정 시간\s*정규 가 토 11:00 \(12\/16부터\)/.test(p2) && !/추천 학습/.test(p2), '2쪽: 종합 의견·배정 예정 시간');
+  if (fail) console.log(p1, '\n', p2);
+  if (SHOT){ await pg.evaluate(() => { document.getElementById('rcwrap').innerHTML = document.getElementById('rcPrev').innerHTML; document.body.classList.add('rc-print'); });
+    await pg.emulateMedia({ media: 'print' }); await pg.pdf({ path: path.join(SHOT, 'adm-report.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true });
+    await pg.emulateMedia({ media: 'screen' }); await pg.evaluate(() => document.body.classList.remove('rc-print')); }
+  await pg.click('#rcClose');
+  console.log('⑥ 결과 안내 · 등록');
+  await pg.click('[data-out=합격]'); await pg.waitForFunction(() => /저장했습니다/.test(document.getElementById('m-out').textContent));
+  ok(DB.wait[0].test_result === '합격' && DB.wait[0].cs_stage === '결과 안내', '합격 · 단계 결과 안내');
+  ok(await pg.inputValue('#g-grade') === '2027 중등 1학년' && await pg.inputValue('#g-pp1') === '01012345678', '등록 칸 미리 채움');
+  await pg.fill('#g-pstu', '01099998888'); await pg.fill('#g-teacher', '이은지');
+  await pg.click('[data-reg="1"]'); await pg.waitForSelector('#pl-box select');
+  const st = DB.students.find(s => s.name === '박보검');
+  ok(st && /^[a-z0-9]{10}$/.test(st.code) && st.student_id === '12345678' && st.seq === 41 && st.grade === '2027 중등 1학년', '학생 등록 · 접근코드·학생ID·순서');
+  const add = calls.gas.find(g => g.action === 'addStudent');
+  ok(add && add.token === st.code && add.force === '1', '시트 사본에 같은 접근코드');
+  ok(DB.wait[0].status === '입학', '대기 슈스 줄 입학');
+  if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'adm-detail.png'), fullPage: true });
+  console.log('⑦ 시간표 배치');
+  await pg.selectOption('#p-a', '정규|r200'); await pg.selectOption('#p27g', 'jj-1');
+  await pg.click('[data-place="1"]'); await pg.waitForFunction(() => /넣었습니다/.test(document.getElementById('m-pl').textContent));
+  ok(DB.tt[0].roster === '김재원 박보검', '반 명단에 붙임');
+  ok(calls.ttlog[0] && calls.ttlog[0].kind === '추가' && calls.ttlog[0].to_class_id === 'r200', '시간표 기록');
+  ok(calls.gas.some(g => g.action === 'timetableAdd' && g.toId === 'r200'), '시트 사본 timetableAdd');
+  ok(calls.stuPatch && calls.stuPatch.body.class_a === '토11:00' && /id=eq\.50/.test(calls.stuPatch.q), '학생정보 정규 가 시간');
+  ok(DB.planStu[0] && DB.planStu[0].ga === 'jj-1' && DB.planStu[0].student === '박보검', '2027 계획에도');
+  console.log('⑧ 새 학생');
+  await pg.click('#newBtn'); await pg.fill('#n-name', '새학생'); await pg.selectOption('#n-via', '카카오톡'); await pg.click('#n-save');
+  await pg.waitForSelector('.row.on');
+  ok(DB.wait[2] && DB.wait[2].cs_stage === '문의' && DB.wait[2].author_name === '고희주' && DB.wait[2].year >= 2027, '문의 접수');
+  await pg.setViewportSize({ width: 390, height: 800 }); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '휴대폰 가로 넘침 없음');
+  ok(perr === 0, '페이지 오류 없음');
+  await browser.close(); server.close();
+  console.log(`\n${pass} 통과 · ${fail} 실패`); process.exit(fail ? 1 : 0);
+})();
