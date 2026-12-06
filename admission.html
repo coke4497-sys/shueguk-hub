@@ -167,7 +167,7 @@
   .rp .ox.o{border:.35mm solid #6f9d90;color:#3d675d}
   .rp .ox.x{background:#d9667a;color:#fff}
   .rp .mine.x{color:#b0475b;font-weight:700}
-  .rp .obs{display:grid;grid-template-columns:62mm 1fr;gap:4mm;flex:1;min-height:0;overflow:hidden}
+  .rp .obs{display:grid;grid-template-columns:74mm 1fr;gap:4mm;flex:1;min-height:0;overflow:hidden}
   .rp .facts{display:flex;flex-direction:column;gap:1.6mm}
   .rp .facts div{display:flex;justify-content:space-between;align-items:baseline;background:#f4f9f7;border-radius:2mm;padding:1mm 2.6mm;font-size:8.6pt}
   .rp .facts div span:first-child{color:#5f7a73}
@@ -208,6 +208,40 @@
   .rp .crs{display:flex;flex-wrap:wrap;gap:2mm 4mm;font-size:9pt}
   .rp .crs span{display:inline-flex;align-items:center;gap:1.4mm;color:#7c8c85}
   .rp .crs span.on{color:#2A332F;font-weight:700}
+  /* 성적표 색·글꼴 (2026-12-06 원장님: 로고 = 새크라멘토 · 색 = 연한 세이지·연보라 두 가지만 · 글씨 = 검정 · 글꼴 = 도현체·고운바탕·백설기) */
+  @font-face{font-family:'ShuegukSac';src:url('assets/fonts/Sacramento-Regular.woff2') format('woff2');font-display:block}
+  @font-face{font-family:'Baekseolgi';src:local('HU백설기'),local('HUBaekSeolGi'),local('HU백설기 Regular'),local('HUBaeksulgi')}
+  .rp{--sg:#e8f0eb;--sgl:#f3f7f4;--lv:#ece8f5;--lvl:#f6f4fa;--ink:#111;color:var(--ink);font-family:'Baekseolgi','Gowun Dodum',sans-serif}
+  .rp *{color:inherit}
+  .rp h1,.rp h2,.rp .ttl h2,.rp .ac .h b,.rp table.an td.ar{font-family:'Gowun Batang',serif;color:var(--ink)}
+  .rp .num,.rp .tot .sc .of,.rp .ac .h .s{font-family:'Do Hyeon';color:var(--ink)}
+  .rp .seal{width:auto;height:auto;border-radius:0;background:none;font-family:'ShuegukSac','Sacramento',cursive;font-size:24pt;line-height:1.35;color:var(--ink);padding:0 1mm;overflow:visible}
+  .rp .foot b{font-family:'ShuegukSac','Sacramento',cursive;color:var(--ink)}
+  .rp .hdr .k,.rp .ttl small,.rp .ac .h small,.rp .ac .h .s small,.rp .ac .cells em,.rp .radar,.rp .foot,.rp .glance b,.rp .glance .num small,.rp table.an th,.rp table.an td.ar small,.rp .info b,.rp .facts div span:first-child,.rp .lv3 span,.rp .crs span,.rp .facts .mo i{color:var(--ink)}
+  .rp .hdr .who{background:var(--lv);color:var(--ink)}
+  .rp .info{border-top:.5mm solid var(--ink);border-bottom:.3mm solid var(--sg)}
+  .rp .info b{background:var(--sg)}
+  .rp .box{border-color:var(--sg)}
+  .rp .glance div,.rp .facts div,.rp table.an th{background:var(--sgl)}
+  .rp table.an th{border-bottom-color:var(--sg)}
+  .rp table.an td{border-bottom-color:var(--sgl)}
+  .rp .tn.t0,.rp .tn.t2,.rp .ac.t0,.rp .ac.t3{background:var(--sg)}
+  .rp .tn.t1,.rp .tn.t3,.rp .ac.t1,.rp .ac.t2{background:var(--lv)}
+  .rp table.an tr.x td:not(.ar){background:var(--lvl)}
+  .rp .ox.o{border-color:var(--ink);color:var(--ink)}
+  .rp .ox.x,.rp .ac .cells i.x{background:var(--lv);color:var(--ink);box-shadow:inset 0 0 0 .35mm var(--ink)}
+  .rp .ac .cells i{color:var(--ink)}
+  .rp .mine.x{color:var(--ink);text-decoration:underline}
+  .rp .lv3 span{opacity:.55}
+  .rp .lv3 span.on{background:var(--lv);color:var(--ink);opacity:1}
+  .rp .ck{border-color:var(--ink)}
+  .rp .on .ck,.rp .facts .mo i.on .ck{background:var(--ink);border-color:var(--ink);color:#fff}
+  .rp .facts .mo i{opacity:.55}.rp .facts .mo i.on{opacity:1;color:var(--ink)}
+  .rp .ac .lv div{color:var(--ink);opacity:.6}
+  .rp .ac .lv div.on{color:var(--ink);opacity:1;box-shadow:inset 0 0 0 .35mm var(--ink)}
+  .rp .ac .pw{color:var(--ink)}
+  .rp .memo{background-image:linear-gradient(transparent 6.2mm,var(--sg) 6.2mm,var(--sg) 6.5mm,transparent 6.5mm)}
+  .rp .foot{border-top-color:var(--sg)}
   #rcPrev .rp{transform-origin:top left}
   @media print{
     @page{size:A4;margin:0}
@@ -617,12 +651,12 @@ function radarSvg(t, x){
   (x.areas || []).forEach(function(a){ by[a.name] = a.total ? a.correct / a.total : 0; });
   var ang = function(i){ return -Math.PI / 2 + i * Math.PI / 2; }, pt = function(i, k){ return [Math.cos(ang(i)) * R * k, Math.sin(ang(i)) * R * k]; };
   var g = '';
-  [0.25, 0.5, 0.75, 1].forEach(function(k){ g += '<polygon points="' + pos.map(function(_, i){ return pt(i, k).join(','); }).join(' ') + '" fill="none" stroke="#d4e0db" stroke-width=".5"/>'; });
-  pos.forEach(function(_, i){ var p = pt(i, 1); g += '<line x1="0" y1="0" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#d4e0db" stroke-width=".5"/>'; });
-  g += '<polygon points="' + pos.map(function(n, i){ return pt(i, Math.max(by[n] || 0, 0.02)).join(','); }).join(' ') + '" fill="rgba(74,66,102,.18)" stroke="#4a4266" stroke-width="1.2"/>';
-  pos.forEach(function(n, i){ var p = pt(i, by[n] || 0); g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.8" fill="#4a4266"/>'; });
+  [0.25, 0.5, 0.75, 1].forEach(function(k){ g += '<polygon points="' + pos.map(function(_, i){ return pt(i, k).join(','); }).join(' ') + '" fill="none" stroke="#c9d9cf" stroke-width=".5"/>'; });
+  pos.forEach(function(_, i){ var p = pt(i, 1); g += '<line x1="0" y1="0" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#c9d9cf" stroke-width=".5"/>'; });
+  g += '<polygon points="' + pos.map(function(n, i){ return pt(i, Math.max(by[n] || 0, 0.02)).join(','); }).join(' ') + '" fill="#ece8f5" fill-opacity=".9" stroke="#111" stroke-width="1"/>';
+  pos.forEach(function(n, i){ var p = pt(i, by[n] || 0); g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.8" fill="#111"/>'; });
   var lab = [[0, -50, 'middle'], [50, 2, 'start'], [0, 55, 'middle'], [-50, 2, 'end']];
-  pos.forEach(function(n, i){ g += '<text x="' + lab[i][0] + '" y="' + lab[i][1] + '" text-anchor="' + lab[i][2] + '" font-size="7.5" fill="#4f5c56" font-family="Gowun Dodum">' + n + ' ' + Math.round((by[n] || 0) * 100) + '%</text>'; });
+  pos.forEach(function(n, i){ g += '<text x="' + lab[i][0] + '" y="' + lab[i][1] + '" text-anchor="' + lab[i][2] + '" font-size="7.5" fill="#111" font-family="Gowun Batang">' + n + ' ' + Math.round((by[n] || 0) * 100) + '%</text>'; });
   return '<div class="radar"><svg viewBox="-78 -60 156 122" width="100%" height="32mm">' + g + '</svg>영역별로 맞힌 비율</div>';
 }
 function rpPage1(r, x, t, key){
@@ -659,7 +693,7 @@ function rpPage2(r, x, t){
     var a = (x.areas || []).filter(function(y){ return y.name === ar.name; })[0] || { correct: 0, total: ar.to - ar.from + 1 }, l = lvOf(a.total ? a.correct / a.total : 0), cells = '';
     for (var q = ar.from; q <= ar.to; q++) cells += '<i class="' + (wrong[q] ? 'x' : '') + '">' + q + '</i>';
     return '<div class="ac t' + ai + '"><div class="h"><b>' + esc(ar.name) + ' 영역</b><small>' + esc(ar.sub || '') + ' · ' + ar.from + '~' + ar.to + '번</small><span class="s">' + a.correct + '<small> / ' + a.total + '</small></span></div>' +
-      '<div class="pw">이 영역이 보는 힘 — ' + esc(ar.power || '') + '</div><div class="cells">' + cells + '<em>붉은 번호 = 틀린 문항</em></div><div class="lv">' +
+      '<div class="pw">' + esc(ar.power || '') + '</div><div class="cells">' + cells + '<em>붉은 번호 = 틀린 문항</em></div><div class="lv">' +
       [['상', ar.good], ['중', ar.mid], ['하', ar.low]].map(function(z){ return '<div class="' + (z[0] === l ? 'on' : '') + '"><b><span class="ck">' + (z[0] === l ? '✓' : '') + '</span>' + z[0] + '</b><span>' + esc(z[1] || '') + '</span></div>'; }).join('') + '</div></div>';
   }).join('');
   return '<section class="rp">' + rpHead(t, '국어 진단 결과지', '학생 · 학부모님용') + rpInfo(r, x) +
