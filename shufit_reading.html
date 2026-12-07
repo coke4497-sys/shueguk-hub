@@ -907,8 +907,10 @@ function markIn(root,q){
 var IMGCTX=null;
 function img(name){ var g={imgs:IMGCTX||CUR.imgs}; return 'data:image/'+(/png$/.test(name)?'png':'jpeg')+';base64,'+g.imgs[name]; }
 function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+/* 그림 크기 — 지문 블록의 w(%)가 있으면 그 폭으로 가운데(2026-12-07 원장님 "3쪽 그림 50% 축소") */
+function imgW(b){ var w=+b.w; return w>0&&w<100?' style="display:block;width:'+w+'%;margin:0 auto"':''; }
 function blockHtml(b){
-  if(b.img) return '<img src="'+img(b.img)+'" alt="">';
+  if(b.img) return '<img src="'+img(b.img)+'" alt=""'+imgW(b)+'>';
   if(b.tbl) return '<table class="gridt">'+b.tbl.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
   if(b.label) return '<div class="lab">'+b.label+'</div>';
   if(b.bracket) return '<div class="bwrap"><span class="brk"></span><span class="bm">'+b.bracket+'</span><p>'+b.p+'</p></div>';
@@ -2059,7 +2061,7 @@ $('#hTeacher').addEventListener('change',function(){ rebuildUsed(); drawUnusedLb
 $('#hTeacher').addEventListener('input',drawPrint);
 var BLK='<u class="bk">&nbsp;</u>';
 function srcBlock(b, imgs){
-  if(b.img) return '<div class="fig"><img src="data:image/'+(/png$/.test(b.img)?'png':'jpeg')+';base64,'+imgs[b.img]+'" alt=""></div>';
+  if(b.img) return '<div class="fig"><img src="data:image/'+(/png$/.test(b.img)?'png':'jpeg')+';base64,'+imgs[b.img]+'" alt=""'+imgW(b)+'></div>';
   if(b.tbl) return '<table class="ot">'+b.tbl.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
   if(b.label) return '<b>'+b.label+'</b>';
   if(b.bracket) return '<b>'+b.bracket+'</b> '+b.p;
