@@ -23,6 +23,9 @@ const DB = {
   ],
   res: [], students: [{ id: 9, seq: 40, name: '김재원', school: '화정중', grade: '2026 중등 1학년', student_id: '11112222', enrolled: '재원', code: 'aaaaaaaaaa' }],
   tt: [{ book: '정규', class_id: 'r200', name: '중1 가', day: '토', start_time: '11:00', teacher: '은지', location: '정리정독', roster: '김재원', cap: 9 },
+    { book: '정규', class_id: 'r201', name: '중1 나', day: '수', start_time: '5:30', teacher: '은지', location: '정리정독', roster: '', cap: 9 },
+    { book: '내신', class_id: 'n201', name: '중1 진도(화정)', day: '금', start_time: '5:30', teacher: '은지', location: '정리정독', roster: '', cap: 9 },
+    { book: '내신', class_id: 'n202', name: '중1 확인', day: '일', start_time: '2:00', teacher: '은지', location: '정리정독', roster: '', cap: 9 },
        { book: '내신', class_id: 'n200', name: '중1 진도', day: '수', start_time: '5:30', teacher: '은지', location: '정리정독', roster: '', cap: null }],
   plan: [{ plan: '27전체-정규', classes: [{ id: 'jj-1', grade: '중1', part: '가', center: '정리정독', name: '중1 가', day: '토', start: '11:00', teacher: '예솔' }, { id: '__meta' }] }],
   planStu: [], subs: [], intakes: []
@@ -225,6 +228,8 @@ let nextRes = 100;
   ok(DB.wait[0].status === '입학', '대기 슈스 줄 입학');
   if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'adm-detail.png'), fullPage: true });
   console.log('⑦ 시간표 배치');
+  const kinds = await pg.evaluate(() => ['p-a', 'p-b', 'p-p', 'p-c'].map(id => [].map.call(document.querySelectorAll('#' + id + ' option'), o => o.value).filter(Boolean).join(',')));
+  ok(kinds.join(' / ') === '정규|r200 / 정규|r201 / 내신|n201,내신|n200 / 내신|n202', '드롭다운마다 그 종류 반만 (가·나·진도·확인) — ' + kinds.join(' / '));
   await pg.selectOption('#p-a', '정규|r200'); await pg.selectOption('#p27g', 'jj-1');
   await pg.click('[data-place="1"]'); await pg.waitForFunction(() => /넣었습니다/.test(document.getElementById('m-pl').textContent));
   ok(DB.tt[0].roster === '김재원 박보검', '반 명단에 붙임');
