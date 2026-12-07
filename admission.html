@@ -1115,6 +1115,12 @@ function placeHtml(r){
   if (!done) return h + '<div class="note">등록하면 반을 고를 수 있습니다.</div></div>';
   return h + '<div id="pl-box"><div class="msg">반 목록을 불러오는 중…</div></div></div>';
 }
+/* 반 종류 — 드롭다운마다 그 종류 반만(2026-12-07 원장님 "해당 반만 선택하도록"). 정규: 끝 괄호를 떼고 끝 글자 가/나(그 밖 단일 수업은 가), 내신: 이름에 '확인'이면 확인, 아니면 진도 */
+function ttKind(c){
+  var nm = String(c.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  if (c.book === '내신') return /확인/.test(nm) ? '확인' : '진도';
+  return /나$/.test(nm) ? '나' : '가';
+}
 function slotOf(c){ return c ? String(c.day) + String(c.start_time) : ''; }
 function ttGrade(nm){ var m = /([초중고])\s*([1-6])/.exec(String(nm || '')); return m ? m[1] + m[2] : ''; }
 function loadTT(){
@@ -1144,10 +1150,11 @@ function fillPlace(r){
     var sel = function(book, label, id, kind){
       var list = tt.filter(function(c){ return c.book === book; }), mine = list.filter(function(c){ return ttGrade(c.name) === nowG; });
       if (mine.length) list = mine;
+      if (kind){ var kl = list.filter(function(c){ return ttKind(c) === kind; }); if (kl.length) list = kl; }
       return '<label class="f">' + label + '<select id="' + id + '"><option value="">배정 안 함</option>' + list.map(ttOpt).join('') + '</select></label>';
     };
     h += '<div class="note">' + esc(stuName) + ' 학생을 반 명단에 넣습니다. 학년 ' + esc(nowG || '—') + ' 반을 먼저 보여 드려요' + (nowG ? '' : ' (지금 학년이 없어 모든 반)') + '.</div>';
-    h += '<div class="plsec" style="border:0;padding-top:4px"><h4>지금 시간표</h4><div class="grid">' + sel('정규', '정규 가 반', 'p-a') + sel('정규', '정규 나 반', 'p-b') + sel('내신', '내신 진도 반', 'p-p') + sel('내신', '내신 확인 반', 'p-c') + '</div>' +
+    h += '<div class="plsec" style="border:0;padding-top:4px"><h4>지금 시간표</h4><div class="grid">' + sel('정규', '정규 가 반', 'p-a', '가') + sel('정규', '정규 나 반', 'p-b', '나') + sel('내신', '내신 진도 반', 'p-p', '진도') + sel('내신', '내신 확인 반', 'p-c', '확인') + '</div>' +
       '<div class="acts"><label class="chk"><input type="checkbox" id="p-pend">입학 예정 (등원 시작일)</label><input type="date" id="p-start" min="' + todayKst() + '" disabled style="border:1px solid #DFE5E1;border-radius:10px;padding:6px 8px"></div></div>';
     if (P){
       var list = P.reg.filter(function(c){ return c.grade === planG; });
