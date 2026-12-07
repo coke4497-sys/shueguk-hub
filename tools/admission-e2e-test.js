@@ -10,7 +10,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log('  ✓ ' + m)) : (fail++, console.log('  ✗ ' + m)); };
 const ME = '11111111-1111-1111-1111-111111111111', PARK = '22222222-2222-2222-2222-222222222222';
 let AREAS = [{ name: '사고', from: 1, to: 2, good: '사고 잘함', mid: '사고 보통', low: '사고 부족' }, { name: '문법', from: 3, to: 4, good: '문법 잘함', mid: '문법 보통', low: '문법 부족' }];
-let ITEMS = [{ no: 1, area: '사고', ask: '내용 생성' }, { no: 2, area: '사고', ask: '조건 표현' }, { no: 3, area: '문법', ask: '발음' }, { no: 4, area: '문법', ask: '고쳐 쓰기' }];
+let ITEMS = [{ no: 1, area: '사고', ask: '내용 생성', sk: 'S2' }, { no: 2, area: '사고', ask: '조건 표현', sk: 'S3' }, { no: 3, area: '문법', ask: '발음', sk: 'G1' }, { no: 4, area: '문법', ask: '고쳐 쓰기', sk: 'S5' }];
 let KEY = { 1: { type: 'choice5', ans: '5' }, 2: { type: 'choice5', ans: '1' }, 3: { type: 'choice5', ans: '2,3' }, 4: { type: 'choice5', ans: '4' } };
 if (process.env.ADM_SEED){   // 실제 시험 모양으로 성적표 쪽 수 확인용(검사 문장은 4문항 기준이라 일부 실패해도 된다)
   const sd = JSON.parse(fs.readFileSync(process.env.ADM_SEED, 'utf8')); AREAS = sd.areas; ITEMS = sd.items; KEY = {};
@@ -212,11 +212,14 @@ let nextRes = 100;
   ok(/문항 분석표 · 정오표/.test(p1) && (await pg.$$('#rcPrev .rp:nth-child(1) table.an tr.x')).length === 2 && !/학생 답/.test(p1) && (process.env.ADM_SEED || (/매력적인 오답/.test(p1) && /2순위 체크/.test(p1) && /2순위 정오/.test(p1) && /매력적인 오답.*4번/.test(p1))), '1쪽: 평가 요소·정오·2순위 답(맞았을지)');
   ok(/풀이 관찰 진단/.test(p1) && /집중도/.test(p1) && /체감 난도/.test(p1) && /응시 시간 \(30분\)/.test(p1) && !/화면을 벗어난|멈췄다가|응시 방법|답을 고르지 않은/.test(p1) && !(await pg.$('#rcPrev .rp:nth-child(1) .memo')), '1쪽: 풀이 관찰 진단 = 세 항목만');
   ok(/응시 시간 \(30분\)/.test(p1) && (await pg.$$eval('#rcPrev .rp:nth-child(1) .mo i.on', es => es.map(e => e.textContent.replace(/\W*✓/, '')).join(','))) === '상,중,모자람', '1쪽: 집중도·체감 난도·응시 시간 표시');
+  { const rv = await pg.$$eval('#rcPrev .rp:nth-child(1) .rvw .rvi', xs => xs.map(x => x.textContent));
+    ok(process.env.ADM_SEED || (rv.length === 2 && /조건에 맞는 표현\s*2번/.test(rv[0]) && /고쳐 쓰기\s*4번/.test(rv[1]) && /조건을 번호로 나눈 뒤/.test(rv[0]) && !/음운·표준 발음/.test(rv.join(''))), '1쪽: 다시 공부할 것 — 틀린 문항을 능력 기준별로·공부 방법', rv);
+    ok(/<b class="skn">조건에 맞는 표현<\/b>조건 표현/.test(await pg.innerHTML('#rcPrev .rp:nth-child(1) table.an')), '1쪽: 평가 요소 앞에 능력 기준'); }
   ok(/상세 리포트/.test(p2) && /학생 · 학부모님용/.test(p2) && /2\s*\/ 4/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .nl .bd.on')), '2쪽: 총점·수준');
   ok(/사고 보통/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .p2diag .dg .dd')) && /틀린 문항 ?2번/.test(p2) && /틀린 문항 ?4번/.test(p2) && !/붉은/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .radar svg polygon')), '2쪽: 영역 진단·틀린 번호·그래프');
   ok(/독서 기초부터/.test(p2) && /배정 예정 시간\s*정규 가 토 11:00 \(12\/16부터\)/.test(p2) && !/추천 학습/.test(p2), '2쪽: 종합 의견·배정 예정 시간');
   if (fail) console.log(p1, '\n', p2);
-  if (SHOT){ await pg.evaluate(() => { document.getElementById('rcwrap').innerHTML = document.getElementById('rcPrev').innerHTML; document.body.classList.add('rc-print'); });
+  if (SHOT){ await pg.evaluate(() => { document.getElementById('rcwrap').innerHTML = document.getElementById('rcPrev').innerHTML; document.body.classList.add('rc-print'); fitRc(document.getElementById('rcwrap')); });
     await pg.emulateMedia({ media: 'print' }); await pg.pdf({ path: path.join(SHOT, 'adm-report.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true });
     await pg.emulateMedia({ media: 'screen' }); await pg.evaluate(() => document.body.classList.remove('rc-print')); }
   await pg.click('#rcClose');
