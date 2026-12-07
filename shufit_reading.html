@@ -1882,7 +1882,7 @@ function exLayout(host, M, teacher){
     place(exMk('<div class="xb instr" data-keepnext="1">정답과 해설</div>'));
     place(exMk('<div class="xb kquick" data-split="none">'+selQ().map(function(x,i){ return '<span><b>'+(i+1)+'</b>'+esc(x.it.ans||'')+'</span>'; }).join('')+'</div>'));
     selQ().forEach(function(x,i){
-      place(exMk('<div class="xb kq" data-split="none"><div class="kh"><b>'+(i+1)+'.</b> 정답 '+esc(x.it.ans||'')+'<span>'+esc(x.tag)+'</span></div><div class="kx">'+esc(x.it.expl||'')+'</div></div>'));
+      place(exMk('<div class="xb kq" data-split="none"><div class="kh"><b>'+(i+1)+'.</b> 정답 '+esc(x.it.ans||'')+(ADM?'':'<span>'+esc(x.tag)+'</span>')+'</div><div class="kx">'+esc(x.it.expl||'')+'</div></div>'));
     });
   }
   [].forEach.call(host.querySelectorAll('.frac .b'), function(b){ b.textContent=pages.length; });
