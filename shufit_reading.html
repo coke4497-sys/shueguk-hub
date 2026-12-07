@@ -1816,6 +1816,20 @@ function exLayout(host, M, teacher){
       if(!isEmpty(c)){ prev=c.lastElementChild; if(prev && prev.dataset.keepnext && c.querySelectorAll('.xb').length>1){ c.removeChild(prev); nextCol(); place(prev); place(el); return; } nextCol(); place(el); return; }
       c.appendChild(el);
       var zs=[0.97,0.94,0.91,0.88]; for(var zi=0;zi<zs.length;zi++){ el.style.zoom=zs[zi]; if(fits(c)) return; }
+      /* 문항 하나가 단보다 길면(자료·표가 큰 문항) 줄여도 잘린다(2026-12-07 원장님 "문제가 잘려요") — 발문·자료 상자·선지 표 단위로 나눠 다음 단에 잇는다 */
+      var q=el.querySelector('.q'), parts=q?[].slice.call(q.children):[];
+      if(parts.length>1){
+        el.style.zoom=''; c.removeChild(el);
+        var shell=el.cloneNode(false), sq=q.cloneNode(false); shell.appendChild(sq); c.appendChild(shell);
+        var k2=0; for(; k2<parts.length; k2++){ sq.appendChild(parts[k2]); if(!fits(c)){ sq.removeChild(parts[k2]); break; } }
+        if(k2>0 && k2<parts.length){
+          shell.classList.add('cont-bottom');
+          var rest2=el.cloneNode(false), rq=q.cloneNode(false); rest2.appendChild(rq); rest2.classList.add('cont-top');
+          for(; k2<parts.length; k2++) rq.appendChild(parts[k2]);
+          nextCol(); place(rest2); return;
+        }
+        c.removeChild(shell); parts.forEach(function(x){ q.appendChild(x); }); c.appendChild(el); el.style.zoom=zs[zs.length-1];
+      }
       return;
     }
     if(mode==='kids'){
