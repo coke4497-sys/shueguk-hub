@@ -60,6 +60,8 @@
   body.stu #backbar{display:flex}
   #backbar .who{font-family:'Do Hyeon';font-size:22px} #backbar .who small{font-family:'Gowun Dodum',sans-serif;font-size:13px;color:var(--muted);margin-left:6px}
   .tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .side.lite .sortbar{display:none}
+  #fil .pill.more{background:#fff;border:1px dashed #C9D6D0;color:#4F5C56}
   .tools input{flex:1;min-width:120px;border:1px solid #DCE4DF;border-radius:10px;padding:8px 10px;background:#fafbf9}
   .pill{border:0;border-radius:999px;padding:6px 12px;background:#F2F5F3;color:var(--muted);cursor:pointer;font-size:13px}
   .pill.on{background:var(--lav);color:var(--lav-d);font-weight:700}
@@ -538,7 +540,8 @@ function boot(){
   TeacherAuth.ready.then(function(ctx){ S.me = ctx && ctx.profile || null; }).catch(function(){});
   Promise.all([loadRows(), loadTests().catch(function(){ S.tests = []; }), loadMembers()]).then(function(){
     var m = /[?&]w=(\d+)/.exec(location.search); if (m) S.sel = +m[1];
-    if (S.rows.some(function(r){ return todayEvs(r).length; })) S.fil = '오늘';
+    // 2026-12-07 원장님 "상담 예약 친구들만 띄우고 전체 리스트는 눌러야 보이도록" — 처음엔 오늘 일정, 없으면 다가오는 일정
+    S.fil = S.rows.some(function(r){ return todayEvs(r).length; }) ? '오늘' : '예정'; S.more = false;
     drawFil(); drawList(); if (S.sel) openRow(S.sel);
   }, function(e){ $('list').innerHTML = '<div class="empty">불러오지 못했습니다 — ' + esc(e.message) + '</div>'; });
 }
@@ -559,15 +562,17 @@ function inFil(r, f){
   return rowGroup(r) === f;
 }
 function drawFil(){
-  $('fil').innerHTML = FILS.map(function(f){
+  if (S.fil !== '오늘' && S.fil !== '예정') S.more = true;
+  document.querySelector('.side').classList.toggle('lite', !S.more);
+  $('fil').innerHTML = FILS.filter(function(f){ return S.more || f[0] === '오늘' || f[0] === '예정'; }).map(function(f){
     var n = S.rows.filter(function(r){ return inFil(r, f[0]); }).length;
     return '<button class="pill' + (f[0] === '오늘' ? ' today' : '') + (S.fil === f[0] ? ' on' : '') + '" data-fil="' + f[0] + '">' + f[1] + ' ' + n + '</button>';
-  }).join('');
+  }).join('') + '<button class="pill more" id="moreBtn">' + (S.more ? '전체 목록 접기 ▴' : '전체 목록 보기 · ' + S.rows.length + '명 ▾') + '</button>';
   $('sortSel').value = S.sort;
 }
 function hmLabel(ts){ var v = kstLocal(ts), h = +v.slice(11, 13); return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + v.slice(14, 16); }
 function sortRows(list){
-  var key = S.sort;
+  var key = S.more ? S.sort : 'sched';
   var recent = function(a, b){ return String(b.started_on || '').localeCompare(String(a.started_on || '')) || (b.id - a.id); };
   return list.slice().sort(function(a, b){
     if (key === 'name') return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
@@ -586,8 +591,8 @@ function stageTag(r){
 }
 function drawList(){
   var q = S.q.replace(/\s/g, '');
-  var list = sortRows(S.rows.filter(function(r){ return inFil(r, S.fil) && (!q || (r.name + r.school).replace(/\s/g, '').indexOf(q) >= 0); }));
-  if (S.fil === '오늘') list.sort(function(a, b){ var x = kstLocal(todayEvs(a)[0].at), y = kstLocal(todayEvs(b)[0].at); return x < y ? -1 : x > y ? 1 : 0; });
+  var list = sortRows(S.rows.filter(function(r){ return (q && !S.more ? true : inFil(r, S.fil)) && (!q || (r.name + r.school).replace(/\s/g, '').indexOf(q) >= 0); }));
+  if (S.fil === '오늘' && !(q && !S.more)) list.sort(function(a, b){ var x = kstLocal(todayEvs(a)[0].at), y = kstLocal(todayEvs(b)[0].at); return x < y ? -1 : x > y ? 1 : 0; });
   var t = todayYmd(), d = new Date(t + 'T00:00:00Z');
   var head = S.fil === '오늘' ? '<div class="dayhd">' + (+t.slice(5, 7)) + '/' + (+t.slice(8, 10)) + ' (' + '일월화수목금토'[d.getUTCDay()] + ') 오늘 상담·입학테스트 · 시간 순</div>' : '';
   $('list').innerHTML = list.length ? head + list.map(function(r){
@@ -1305,6 +1310,7 @@ document.addEventListener('click', function(e){
   var t = e.target.closest('button,a'); if (!t) return;
   var r = cur(), d = t.dataset;
   if (d.fil){ S.fil = d.fil; drawFil(); drawList(); return; }
+  if (t.id === 'moreBtn'){ S.more = !S.more; if (!S.more && S.fil !== '오늘' && S.fil !== '예정') S.fil = S.rows.some(function(r){ return todayEvs(r).length; }) ? '오늘' : '예정'; drawFil(); drawList(); return; }
   if (d.w){ S.omr = {}; openRow(+d.w); return; }
   if (t.id === 'startBtn'){ document.body.classList.remove('intro'); window.scrollTo(0, 0); var q = $('q'); if (q) q.focus(); return; }
   if (t.id === 'newBtn'){ newForm(); return; }
