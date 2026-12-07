@@ -652,7 +652,7 @@ function drawDet(){
   else {
     html += '<div class="grid"><label class="f">시험지<select id="t-key">' + S.tests.map(function(x){ return '<option value="' + esc(x.key) + '">' + esc(x.title) + '</option>'; }).join('') + '</select></label>' +
       '</div>' +
-      '<div class="acts">' + (t.paper_id ? '<a class="btn main big" href="shufit_reading.html?paper=' + t.paper_id + '" target="_blank" data-paper="1">입학 시험지 인쇄하기 ↗</a><span class="msg">슈핏 문제지함이 새 창으로 열립니다</span>' : '<span class="msg err">이 시험의 슈핏 문제지가 아직 없습니다.</span>') + '</div>' +
+      '<div class="acts">' + (t.paper_id ? '<a class="btn main big" href="shufit_reading.html?s=adm&paper=' + t.paper_id + '" target="_blank" data-paper="1">입학 시험지 인쇄하기 ↗</a><span class="msg">슈핏 문제지함이 새 창으로 열립니다</span>' : '<span class="msg err">이 시험의 슈핏 문제지가 아직 없습니다.</span>') + '</div>' +
       '<h3 class="sub' + (res && res.some(function(x){ return x.status === '제출'; }) ? ' ok' : '') + '"><span class="sn">' + (res && res.some(function(x){ return x.status === '제출'; }) ? '✓' : '3') + '</span>입학테스트 응시<span class="hn">학원 태블릿으로 풀거나, 종이 답을 직접 입력합니다</span></h3><div class="acts">' + (t.hw_code ? '<button class="btn main big" data-take="1">태블릿으로 응시 시작 (H WORK)</button>' : '') + '<button class="btn ghost" data-omr="1">답 직접 입력</button><span class="msg" id="m-take"></span></div>' +
       '<div class="note">시험지는 슈핏 문제지함에서 [시험지 인쇄]로 학교 시험지 양식(A형·B형)과 교사용(정답·해설)을 고릅니다. 태블릿 응시는 H WORK 과제로 풀고, 학생에게는 \'제출 완료\'만 보여요.</div>';
     if (S.omr.open) html += omrHtml();

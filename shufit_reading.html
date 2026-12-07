@@ -187,6 +187,26 @@ font-family:var(--serif);font-size:9.4pt;line-height:1.62;color:#000;-webkit-pri
 .exd .gq table.ot td{border-color:#000!important}
 .exd .gq .src,.exd .psrc{display:none}
 .exd.design-a .page.first .cols{top:48mm}
+.exd.design-adm .page.first .cols{top:73mm}
+.exd .admcover{position:absolute;left:14mm;right:14mm;top:8mm;height:62mm;border-bottom:1.6pt solid #000}
+.exd .admcover .logo{position:absolute;right:0;top:0;width:22mm;height:22mm}
+.exd .admcover .aca{font-family:var(--sans);font-weight:700;font-size:22pt;letter-spacing:.06em;margin-top:3mm}
+.exd .admcover .agr{font-family:var(--sans);font-size:15pt;margin-top:1mm;letter-spacing:.04em}
+.exd .admcover .arow{display:flex;gap:7mm;align-items:flex-end;font-family:var(--sans);font-size:11pt;margin-top:4mm}
+.exd .admcover .arow .ln{display:flex;align-items:flex-end;gap:2mm}
+.exd .admcover .arow .ln i{display:inline-block;width:34mm;border-bottom:.8pt solid #000;height:5mm}
+.exd .admcover .anote{border:.8pt solid #000;padding:1.6mm 3mm;margin-top:3.4mm;font-family:var(--sans);font-size:9.6pt;line-height:1.7}
+.exd .admcover .anote ul{margin:0;padding-left:4.5mm} .exd .admcover .anote li{list-style:disc}
+.exd .omrbox.adm .omr{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10mm}
+.exd .omrbox.adm .omr div{flex-wrap:wrap;gap:1.1mm 2mm;padding:2.4mm 0}
+.exd .omrbox.adm .a2.s{margin-left:7.1mm}
+.exd .omrbox.adm .a2{display:inline-flex;align-items:center;gap:1.1mm}
+.exd .omrbox.adm .a2 em{font-style:normal;font-family:var(--sans);font-size:8pt;width:9mm}
+.exd .omrbox.adm .a2.s i{border-style:dashed}
+.exd .omrbox.adm .anote2{text-align:center;font-family:var(--sans);font-size:9.6pt;margin-bottom:4mm}
+body.admmode #xTabs [data-x="pr"],body.admmode #xp-pr,body.admmode #exDes,body.admmode #exDesInfo,body.admmode .exgrid > label:not(.dadm):not(.dmin){display:none!important}
+body:not(.admmode) .exgrid > label.dadm{display:none!important}
+body.admmode #xp-ex .exgrid > label.dmin{display:flex!important}
 .exd.design-a .vrule{border-left-width:1.3pt}
 .exd .cover{position:absolute;left:14mm;right:14mm;top:8mm;height:39mm}
 .exd .cover .exam{text-align:center;font-family:var(--sans);font-size:15.5pt;letter-spacing:.02em;margin-top:1mm}
@@ -755,9 +775,10 @@ body.printing .toast{display:none}
           <label class="db">학기<select id="exSem"><option value="">비움</option><option>1</option><option>2</option></select></label>
           <label class="db">고사<input id="exType" maxlength="10" placeholder="예: 중간 · 기말"></label>
           <label class="db">학년<input id="exGrade" maxlength="4" placeholder="예: 1"></label>
+          <label class="dadm">대상 학년 <span class="dim">· 머리 둘째 줄</span><input id="exAdmGrade" maxlength="20" placeholder="예: 2027 중1"></label>
           <label>과목명<input id="exSubj" maxlength="30" placeholder="비우면 '독서 · 영역'"></label>
           <label class="db">총점 (점)<input type="number" id="exPts" min="1" max="1000" inputmode="numeric" placeholder="예: 100"></label>
-          <label class="db">시험 시간 (분)<input type="number" id="exMin" min="1" max="300" inputmode="numeric" placeholder="비우면 안 넣음"></label>
+          <label class="db dmin">시험 시간 (분)<input type="number" id="exMin" min="1" max="300" inputmode="numeric" placeholder="비우면 안 넣음"></label>
         </div>
         <div class="acts"><button class="btn" data-sp="exam">시험지 인쇄</button><button class="btn" data-sp="exam" data-t="1">교사용 시험지</button><button class="btn" data-sp="key">정답표 인쇄</button></div>
         <div class="hint" style="margin:8px 0 0">학교 지필고사 양식 — 2단 · 2쪽부터 '국어 영역' 머리말 · 쪽 번호, 문항은 단을 넘겨 나뉘지 않고 지문은 문단 단위로 이어집니다. 마지막 장은 <b>답안 기록표</b>예요. 교사용은 같은 쪽에 정답 번호만 검은 동그라미 + 뒤에 정답과 해설, 정답표는 채점용 한 장입니다.</div>
@@ -805,10 +826,13 @@ body.printing .toast{display:none}
 var SUBS={
   lit:{ s:'문학', src:'literature', area:'갈래', order:['현대시','현대소설','고전시가','고전소설','수필','극','갈래 복합'], q:'청산별곡, 김소월, 그리움', none:'아직 올린 문학 작품이 없습니다. 자료를 받으면 작품마다 올려 드려요.' },
   speech:{ s:'화법', src:'speech', area:'영역', order:['발표','강연','토론','협상','면담','대화','화법 복합'], q:'토론, 반대 신문, 공감', none:'아직 올린 화법 지문이 없습니다. 자료를 받으면 지문마다 올려 드려요.' },
+  adm:{ s:'입학', src:'admission', area:'영역', order:['사고','독해','문학','문법'], q:'저기압, 수난이대, 품사', none:'아직 올린 입학 테스트가 없습니다. 시험지를 받으면 영역마다 올려 드려요.' },
   writing:{ s:'작문', src:'writing', area:'영역', order:['설득하는 글','정보 전달 글','자기 표현 글','고쳐쓰기','작문 복합'], q:'건의문, 고쳐쓰기, 자료 활용', none:'아직 올린 작문 지문이 없습니다. 자료를 받으면 지문마다 올려 드려요.' } };
-var SK=(location.search.match(/[?&]s=(lit|speech|writing)(?:&|$)/)||[])[1]||'', SC=SUBS[SK]||null;
-var LIT=!!SC, SUBJ=SC?SC.s:'독서', SFN='Shuefit '+SUBJ;   // LIT = 독서가 아닌 과목(문학·화법·작문 — 같은 짜임)
-if(LIT){ document.title=SFN; (function(){ var h=document.querySelector('h1'); if(h) h.textContent=SFN; var t=document.getElementById('subtTxt'); if(t) t.textContent='너에게 꼭 맞춘 '+SUBJ+' 학습';
+var SK=(location.search.match(/[?&]s=(lit|speech|writing|adm)(?:&|$)/)||[])[1]||'', SC=SUBS[SK]||null;
+var LIT=!!SC, SUBJ=SC?SC.s:'독서', SFN='Shuefit '+SUBJ;
+/* 입학 테스트(2026-12-07 원장님 "슈핏에 과목명을 하나 설정해 따로 관리") — ?s=adm. 원 기출·독서 같은 이름을 쓰지 않고, 인쇄는 입학 시험지 양식 하나 */
+var ADM=SK==='adm'; if(ADM){ SFN='Shuefit 입학 테스트'; document.body.classList.add('admmode'); }   // LIT = 독서가 아닌 과목(문학·화법·작문 — 같은 짜임)
+if(LIT){ document.title=SFN; (function(){ var h=document.querySelector('h1'); if(h) h.textContent=SFN; var t=document.getElementById('subtTxt'); if(t) t.textContent=ADM?'이수경 국어학원 입학 테스트 관리':'너에게 꼭 맞춘 '+SUBJ+' 학습';
   var q=document.getElementById('q'); if(q) q.placeholder='낱말로 찾기 — 예) '+SC.q;
   var e=document.getElementById('exSubj'); if(e) e.placeholder="비우면 '"+SUBJ+" · "+SC.area+"'"; })(); }
 var S = {t:'orig'};   /* 독서·문학은 난도 없음(2026-11-19 원장님) — 기본·실력 파일 문항을 한 목록으로 합친다 */
@@ -834,7 +858,8 @@ var SP_TYPES = [
 var WR_TYPES = [
   ['orig','원 기출'], ['notes','핵심 정리'], ['analysis','글 분석'], ['02','OX'], ['03','글쓰기 전략'], ['04','고쳐쓰기'],
   ['05','고난도 수능형'], ['06','〈보기〉 자료 활용'], ['07','핵심어 빈칸'], ['07_2','내신 서술형'], ['08','다지선다'], ['10','핵심 요약 빈칸'], ['keys','정오답 선지 근거']];
-function subTypes(){ return SK==='speech'?SP_TYPES:(SK==='writing'?WR_TYPES:LIT_TYPES); }
+var ADM_TYPES = [['orig','입학 문항']];
+function subTypes(){ return ADM?ADM_TYPES:(SK==='speech'?SP_TYPES:(SK==='writing'?WR_TYPES:LIT_TYPES)); }
 var NONQ = ['notes','analysis','keys','10'];
 /* 문항마다 제 지문을 가진 유형 — 독서 99(독립 밑줄)·문학 30(내신 기출 묶음) */
 function IND(c){ return c==='99'||/^30/.test(c); }
@@ -1705,8 +1730,16 @@ function examMeta(n){
   var areas=[]; SEL.forEach(function(x){ var g=CACHE[x.gid], a=g&&(g.kind==='교과서'?'교과서':g.area); if(a&&areas.indexOf(a)<0) areas.push(a); });
   return { year:exVal('exYear')||String(new Date().getFullYear()), sem:exVal('exSem'), type:exVal('exType'), grade:exVal('exGrade'),
     subject:exVal('exSubj')||(SUBJ+(areas.length?' · '+areas.join('·'):'')), date:exKor(), school:pmVal().school,
-    pts:exVal('exPts'), min:exVal('exMin'), title:exVal('exTitle'), design:EX_DES, n:n };
+    pts:exVal('exPts'), min:exVal('exMin')||(ADM?'30':''), title:exVal('exTitle'), design:ADM?'ADM':EX_DES, n:n,
+    admGrade:exVal('exAdmGrade')||admGradeDef() };
 }
+/* 입학 시험지 머리 둘째 줄 '2027 중1' — 입학 테스트는 다음 학년도 신입생용(3월부터 내년), 학년은 문제지 제목('중1 입학 테스트')에서 */
+function admGradeDef(){
+  var d=new Date(Date.now()+9*3600e3), y=d.getUTCFullYear()+(d.getUTCMonth()>=2?1:0);
+  var g=(($('#pTitle')&&$('#pTitle').value)||'').match(/(초|중|고)\s*([1-6])/);
+  return y+' '+(g?g[1]+g[2]:'');
+}
+var ADM_NOTES=['시험 시간은 <b>__MIN__분</b>입니다.','정답을 확신할 수 없다면 <b>2순위 답</b>을 하나 더 고를 수 있어요. 답안 기록표의 2순위 칸에 표시하세요.','모르는 문제가 있어도 괜찮습니다. <b>아는 만큼 성실하게</b> 답하면 됩니다.'];
 function exMk(h){ var t=document.createElement('template'); t.innerHTML=h.trim(); return t.content.firstElementChild; }
 function exItem(x, n, teacher){
   var h=itemHtml(x.it, n, {print:1, teacher:teacher, exam:1});
@@ -1720,7 +1753,7 @@ function exBlocks(teacher){
     IMGCTX=g.x.imgs;
     var P=g.x.pas;
     if(pasHas(P)){   // 지문 없는 묶음(입학테스트 사고·문법 — 자료는 문항 <보기>)은 안내문·지문 없이 문항만(2026-12-06)
-      out.push(exMk('<div class="xb instr" data-keepnext="1">'+(EX_DES==='A'?'※ ':'')+'['+(a===b?a:a+'~'+b)+'] 다음 글을 읽고 물음에 답하시오.</div>'));
+      out.push(exMk('<div class="xb instr" data-keepnext="1" data-pstart="1">'+(EX_DES==='A'||ADM?'※ ':'')+'['+(a===b?a:a+'~'+b)+'] 다음 글을 읽고 물음에 답하시오.</div>'));
       var kids=P.blocks.map(function(bk){ return '<div class="pas">'+blockHtml(bk)+'</div>'; });
       if(P.vocab) kids.push('<div class="pas"><div class="voc"><b>어휘 풀이</b><br>'+P.vocab.join('<br>')+'</div></div>');
       out.push(exMk('<div class="xb passage pend" data-split="kids">'+kids.join('')+'</div>'));
@@ -1731,6 +1764,7 @@ function exBlocks(teacher){
   return out;
 }
 function exOmrCell(x){
+  if(ADM && x.it.kind==='choice'){ var r='①②③④⑤'.split('').map(function(c){return '<i>'+c+'</i>'}).join(''); return '<span class="a2"><em>1순위</em>'+r+'</span><span class="a2 s"><em>2순위</em>'+r+'</span>'; }
   if(x.it.kind==='choice') return '①②③④⑤'.split('').map(function(c){return '<i>'+c+'</i>'}).join('');
   if(x.it.kind==='ox') return '<i>O</i><i>X</i>';
   return '<i class="w"></i>';
@@ -1741,20 +1775,24 @@ function exLayout(host, M, teacher){
   var newPage=function(){
     var no=pages.length+1, first=no===1;
     var pg=exMk('<section class="page '+(first?'first':'')+' '+(no%2?'odd':'even')+'"></section>');
-    if(first && M.design==='A'){
+    if(first && M.design==='ADM'){
+      pg.appendChild(exMk('<div class="admcover">'+EX_LOGO+'<div class="aca">이수경 국어학원 입학 테스트</div><div class="agr">'+esc(M.admGrade)+'</div>'
+        +'<div class="arow"><span>시험 시간 <b>'+esc(M.min)+'분</b></span><span>총 <b>'+M.n+'</b>문항</span><span class="ln">학교<i></i></span><span class="ln">이름<i></i></span></div>'
+        +'<div class="anote"><ul>'+ADM_NOTES.map(function(x){ return '<li>'+x.replace('__MIN__', esc(M.min))+'</li>'; }).join('')+'</ul></div></div>'));
+    } else if(first && M.design==='A'){
       pg.appendChild(exMk('<div class="cover"><div class="exam">'+(M.title?esc(M.title):'&emsp;')+'</div><div class="subject">'+esc(M.subject)+'</div>'+(M.school?'<div class="school">'+esc(M.school)+'</div>':'')+EX_LOGO+'<div class="idrow"><div class="cell"><div class="lab">성명</div><div class="name"></div></div><div class="cell"><div class="lab">수험 번호</div><div class="digits">'+'xxxxx-xxxx'.split('').map(function(c){return c==='-'?'<span class="dash"></span>':'<span></span>'}).join('')+'</div></div></div></div>'));
     } else if(first){
       pg.appendChild(exMk('<div class="coverB"><table><colgroup><col style="width:15%"><col style="width:27%"><col style="width:27%"><col style="width:31%"></colgroup>'
         +'<tr><td class="g ttl" colspan="3">'+esc(M.year)+'학년도 '+v(M.sem)+'학기 '+v(M.type)+'고사</td><td class="school" rowspan="2">'+esc(M.school)+'</td></tr>'
         +'<tr><td class="g lab">학년</td><td class="g lab">과목명</td><td class="g lab">고사일</td></tr>'
         +'<tr><td>'+v(M.grade)+'학년</td><td>'+esc(M.subject)+'</td><td>'+(M.date||'&emsp;년&emsp;&emsp;월&emsp;&emsp;일')+'</td><td class="tot">총 '+v(M.n)+'문항</td></tr></table></div>'));
-    } else pg.appendChild(exMk('<div class="runhead"><div class="area">국어 영역</div><div class="pno">'+no+'</div></div>'));
+    } else pg.appendChild(exMk('<div class="runhead"><div class="area">'+(M.design==='ADM'?'입학 테스트':'국어 영역')+'</div><div class="pno">'+no+'</div></div>'));
     pg.appendChild(exMk('<div class="cols"><div class="col L"></div><div class="vrule"></div><div class="col R"></div></div>'));
     pg.appendChild(exMk('<div class="foot"><div class="frac"><span class="a">'+no+'</span><span class="b">__T__</span></div></div>'));
     pg.appendChild(exMk('<div class="brandf"><b>Shueguk</b>다르게 하기의 힘</div>'));
     host.appendChild(pg); pages.push(pg);
     cur={cols:[].slice.call(pg.querySelectorAll('.col')), i:0};
-    if(first && M.design!=='A'){
+    if(first && M.design==='B'){
       var li=['선택형 '+v(M.n)+'문항 '+v(M.pts)+'점'].concat(M.min?['시험 시간 ( '+esc(M.min)+' )분']:[]).concat(['답은 마지막 장 답안 기록표에 표기하시오.']);
       cur.cols[0].appendChild(exMk('<div class="notice"><ul>'+li.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div>'));
     }
@@ -1763,7 +1801,10 @@ function exLayout(host, M, teacher){
   var nextCol=function(){ if(cur.i===0) cur.i=1; else newPage(); };
   var isEmpty=function(c){ return !c.querySelector('.xb'); };
   var fits=function(c){ var last=c.lastElementChild; return !last || last.getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom-0.5; };
+  /* 지문은 늘 시험지 왼쪽 단 맨 위에서 시작한다(2026-12-07 원장님) — 이 쪽에 이미 문항·지문이 있으면 새 쪽 */
+  var pageUsed=function(){ return cur.cols.some(function(c){ return !!c.querySelector('.xb'); }); };
   var place=function(el){
+    if(el.dataset.pstart){ delete el.dataset.pstart; if(pageUsed()) newPage(); }
     var c=col(); c.appendChild(el);
     if(fits(c)) return;
     c.removeChild(el);
@@ -1805,8 +1846,8 @@ function exLayout(host, M, teacher){
     gaps.forEach(function(k){ var mb=parseFloat(getComputedStyle(k).marginBottom)||0; k.style.marginBottom=(mb+add)+'px'; });
   });
   var no=pages.length+1;
-  var om=exMk('<section class="page omrpage '+(no%2?'odd':'even')+'"><div class="runhead"><div class="area">국어 영역</div><div class="pno">'+no+'</div></div>'
-    +'<div class="omrbox"><h3>답안 기록표</h3><div class="sub">학교<span>'+esc(M.school)+'</span>학년·반<span></span>이름<span></span></div>'
+  var om=exMk('<section class="page omrpage '+(no%2?'odd':'even')+'"><div class="runhead"><div class="area">'+(M.design==='ADM'?'입학 테스트':'국어 영역')+'</div><div class="pno">'+no+'</div></div>'
+    +'<div class="omrbox'+(M.design==='ADM'?' adm':'')+'"><h3>답안 기록표</h3>'+(M.design==='ADM'?'<div class="anote2">1순위 답은 꼭 하나 고르세요. 헷갈리면 2순위 답도 하나 고를 수 있어요(비워도 됩니다).</div>':'')+'<div class="sub">학교<span>'+esc(M.school)+'</span>학년·반<span></span>이름<span></span></div>'
     +'<div class="omr">'+selQ().map(function(x,i){ return '<div><b>'+(i+1)+'</b>'+exOmrCell(x)+'</div>'; }).join('')+'</div></div>'
     +'<div class="foot"><div class="frac"><span class="a">'+no+'</span><span class="b">__T__</span></div></div><div class="brandf"><b>Shueguk</b>다르게 하기의 힘</div></section>');
   host.appendChild(om); pages.push(om);
@@ -1826,18 +1867,19 @@ function examDoc(key, teacher){
   if(!canPrint()){ toast('문제지를 먼저 저장해 주세요'); return; }
   if(!selQ().length){ toast('시험지에 넣을 문항이 없습니다 — 학습 자료만 담긴 문제지예요. 인쇄 탭의 학습지·책자로 인쇄해 주세요'); return; }
   var n=selQ().length, M=examMeta(n), title=$('#pTitle').value.trim()||autoTitle();
-  var host=$('#exm'); host.className='exd'+(EX_DES==='A'&&!key?' design-a':'')+(teacher?' teacher':'');
+  var dcls=ADM&&!key?' design-a design-adm':(EX_DES==='A'&&!key?' design-a':'');
+  var host=$('#exm'); host.className='exd'+dcls+(teacher?' teacher':'');
   waitFonts().then(function(){
     if(key){
       host.innerHTML='<section class="page"><div class="coverB"><table><colgroup><col style="width:69%"><col style="width:31%"></colgroup>'
-        +'<tr><td class="g ttl">'+esc(M.year)+'학년도 ( '+(M.sem?esc(M.sem):'&emsp;')+' )학기 ( '+(M.type?esc(M.type):'&emsp;')+' )고사 · 정답표</td><td class="school">'+esc(M.school)+'</td></tr>'
+        +'<tr><td class="g ttl">'+(ADM?'이수경 국어학원 입학 테스트 · '+esc(M.admGrade)+' · 정답표':esc(M.year)+'학년도 ( '+(M.sem?esc(M.sem):'&emsp;')+' )학기 ( '+(M.type?esc(M.type):'&emsp;')+' )고사 · 정답표')+'</td><td class="school">'+esc(M.school)+'</td></tr>'
         +'<tr><td>'+esc(M.subject)+' · '+esc(title)+'</td><td class="tot">총 ( '+n+' )문항</td></tr></table></div>'
         +'<div class="keybox" style="top:32mm"><div class="kgrid">'+selQ().map(function(x,i){ return '<div><b>'+(i+1)+'</b>'+esc(x.it.ans||'')+'<em>'+esc(x.tag)+'</em></div>'; }).join('')+'</div></div>'
         +'<div class="brandf"><b>Shueguk</b>다르게 하기의 힘</div></section>';
     } else exLayout(host, M, teacher);
     return waitImgs(host);
   }).then(function(){
-    $('#print').className='exd exam'+(EX_DES==='A'&&!key?' design-a':'')+(teacher?' teacher':'');
+    $('#print').className='exd exam'+dcls+(teacher?' teacher':'');
     $('#print').innerHTML=host.innerHTML; host.innerHTML='';
     setPage('@page{size:A4;margin:0}');
     document.body.classList.add('printing');
@@ -2489,6 +2531,7 @@ window.SFEMBED={
 </script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
 <script src="assets/shufit-upload.js"></script>
-<script>try{ ShufitUpload.mount(SUBJ); }catch(e){}</script>
+<script>try{ if(!ADM) ShufitUpload.mount(SUBJ); }catch(e){}</script>
+<script>if(ADM){ (function(){ var b=document.querySelector('#xTabs [data-x="ex"]'); if(b) b.click(); var m=document.getElementById('exMin'); if(m && !m.value) m.value='30'; })(); }</script>
 </body>
 </html>

@@ -157,7 +157,7 @@ let nextRes = 100;
   if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'adm-intake-view.png') });
   await pg.click('#rcClose');
   console.log('③ 입학테스트');
-  ok(/shufit_reading\.html\?paper=31$/.test(await pg.getAttribute('[data-paper]', 'href')), '시험지 인쇄 = 슈핏 문제지함 링크');
+  ok(/shufit_reading\.html\?s=adm&paper=31$/.test(await pg.getAttribute('[data-paper]', 'href')), '시험지 인쇄 = 슈핏 문제지함 링크');
   const [tab] = await Promise.all([ctx.waitForEvent('page'), pg.click('[data-take="1"]')]);
   await tab.waitForURL(/hwork\.html/).catch(() => {});
   ok(DB.res.length === 1 && DB.res[0].wait_id === 1 && DB.res[0].by_name === '고희주', '응시 기록 만들어짐');
