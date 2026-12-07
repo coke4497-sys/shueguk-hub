@@ -223,6 +223,7 @@ body.admmode #xp-ex .exgrid > label.dmin{display:flex!important}
 .exd .cover .idrow .digits span.dash::after{content:"";position:absolute;left:.8mm;right:.8mm;top:50%;border-top:1pt solid #000}
 .exd .cover .idrow .digits span:last-child{border-right:0}
 .exd.design-a .xb.instr{font-family:var(--serif);font-weight:400;font-size:9.2pt;border-bottom:0;padding-bottom:0;margin-bottom:1.2mm}
+.gridt tr.ok td{font-weight:700} .gridt td.okn{font-size:1.15em}
 .exd.design-adm .box img{width:100%;max-width:100%}
 .exd.design-adm .xb.instr{font-family:'Gowun Dodum',var(--sans);font-weight:700;font-size:9.6pt}
 .exd.design-a .xb.passage{border:.8pt solid #000;padding:1.6mm 2.4mm 1.8mm;font-size:9.1pt;line-height:1.62;text-align:justify}
@@ -248,6 +249,7 @@ body.admmode #xp-ex .exgrid > label.dmin{display:flex!important}
 .exd .omr div{display:flex;align-items:center;gap:1.1mm;min-width:0;padding:1.8mm 0;border-bottom:.6pt solid #999;font-size:10pt}
 .exd .omr b{width:6mm;flex:none;font-family:var(--num);text-align:right}
 .exd .omr i{font-style:normal;width:5mm;height:5mm;border:.8pt solid #000;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:7.5pt}
+.exd .omr i.ok{background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .exd .keybox{position:absolute;left:14mm;right:14mm;top:30mm}
 .exd .keybox h3{font-family:var(--sans);font-size:13pt;text-align:center;margin:0 0 4mm}
 .exd .kgrid{display:grid;grid-template-columns:repeat(5,1fr);border-top:.8pt solid #000;border-left:.8pt solid #000}
@@ -985,7 +987,7 @@ function itemHtml(it, no, opt){
   if(it.grid){
     var tch=opt.teacher, A=ansSet(it);
     h+='<table class="gridt"><tr><th></th>'+it.grid.head.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr>'+
-      it.grid.rows.map(function(r,i){return '<tr><td'+(tch&&A.indexOf(CIRC[i])>=0?' style="font-weight:700"':'')+'>'+CIRC[i]+'</td>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
+      it.grid.rows.map(function(r,i){ var ok=tch&&A.indexOf(CIRC[i])>=0; return '<tr'+(ok?' class="ok"':'')+'><td'+(ok?' class="okn"':'')+'>'+(ok?'❶❷❸❹❺'.charAt(i):CIRC[i])+'</td>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
   } else if(it.opts){
     var A2=ansSet(it);
     h+='<ul class="opts">'+it.opts.map(function(o,i){return '<li'+(opt.teacher&&A2.indexOf(CIRC[i])>=0?' class="ok"':'')+'><span class="n">'+(opt.print&&opt.teacher&&A2.indexOf(CIRC[i])>=0?(i+1):CIRC[i])+'</span><span>'+o+'</span></li>'}).join('')+'</ul>';
@@ -1767,9 +1769,11 @@ function exBlocks(teacher){
   IMGCTX=null;
   return out;
 }
-function exOmrCell(x){
-  if(ADM && x.it.kind==='choice'){ var r='①②③④⑤'.split('').map(function(c){return '<i>'+c+'</i>'}).join(''); return '<span class="a2"><em>1순위</em>'+r+'</span><span class="a2 s"><em>2순위</em>'+r+'</span>'; }
-  if(x.it.kind==='choice') return '①②③④⑤'.split('').map(function(c){return '<i>'+c+'</i>'}).join('');
+/* 교사용은 답안 기록표에도 정답 번호를 검게(2026-12-07 원장님 "교사용 정답지도 확인") — 2순위 줄은 비워 둔다 */
+function exOmrCell(x, teacher){
+  var A=teacher?ansSet(x.it):[], mk=function(on){ return '①②③④⑤'.split('').map(function(c){return '<i'+(on&&A.indexOf(c)>=0?' class="ok"':'')+'>'+c+'</i>'}).join(''); };
+  if(ADM && x.it.kind==='choice') return '<span class="a2"><em>1순위</em>'+mk(true)+'</span><span class="a2 s"><em>2순위</em>'+mk(false)+'</span>';
+  if(x.it.kind==='choice') return mk(true);
   if(x.it.kind==='ox') return '<i>O</i><i>X</i>';
   return '<i class="w"></i>';
 }
@@ -1870,7 +1874,7 @@ function exLayout(host, M, teacher){
   var no=pages.length+1;
   var om=exMk('<section class="page omrpage '+(no%2?'odd':'even')+'"><div class="runhead"><div class="area">'+(M.design==='ADM'?'입학 테스트':'국어 영역')+'</div><div class="pno">'+no+'</div></div>'
     +'<div class="omrbox'+(M.design==='ADM'?' adm':'')+'"><h3>답안 기록표</h3>'+(M.design==='ADM'?'<div class="anote2">1순위 답은 꼭 하나 고르세요. 헷갈리면 2순위 답도 하나 고를 수 있어요(비워도 됩니다).</div>':'')+'<div class="sub">학교<span>'+esc(M.school)+'</span>학년·반<span></span>이름<span></span></div>'
-    +'<div class="omr">'+selQ().map(function(x,i){ return '<div><b>'+(i+1)+'</b>'+exOmrCell(x)+'</div>'; }).join('')+'</div></div>'
+    +'<div class="omr">'+selQ().map(function(x,i){ return '<div><b>'+(i+1)+'</b>'+exOmrCell(x, teacher)+'</div>'; }).join('')+'</div></div>'
     +'<div class="foot"><div class="frac"><span class="a">'+no+'</span><span class="b">__T__</span></div></div><div class="brandf"><b>Shueguk</b>다르게 하기의 힘</div></section>');
   host.appendChild(om); pages.push(om);
   if(teacher){
