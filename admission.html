@@ -989,16 +989,7 @@ function regHtml(r){
     h += '<div class="note">이 학생은 입학 처리됐습니다' + (r.done_note ? ' — ' + esc(r.done_note) : '') + '. ' + (S.reg && S.reg.wid === r.id && S.reg.token ? '<a href="' + esc(S_BASE + S.reg.token) + '" target="_blank">학생 페이지 열기 ↗</a>' : '') + '</div></div>';
     return h;
   }
-  var y = r.year || nowYear(), gl = gradeLabel(y, r.grade);
-  return h + '<div class="grid"><label class="f">등록 이름<input id="g-name" value="' + esc(r.name) + '"></label>' +
-    '<label class="f">학년 (저장 값)<input id="g-grade" value="' + esc(gl) + '" placeholder="2027 중등 1학년"></label>' +
-    '<label class="f">학교<input id="g-school" value="' + esc(r.school) + '"></label>' +
-    '<label class="f">담당 선생님<input id="g-teacher" list="g-tl" placeholder="이름"><datalist id="g-tl">' + (S.members || []).filter(function(m){ return m.role !== 'assistant'; }).map(function(m){ return '<option value="' + esc(m.name) + '">'; }).join('') + '</datalist></label>' +
-    '<label class="f">학생 휴대폰<input id="g-pstu" inputmode="numeric" placeholder="01012345678" value="' + esc(intakeVal(r, 'sp')) + '"></label>' +
-    '<label class="f">학부모님1 휴대폰<input id="g-pp1" inputmode="numeric" value="' + esc(String(r.phone_parent || '').replace(/\D/g, '')) + '"></label>' +
-    '<label class="f">학부모님2 휴대폰 (선택)<input id="g-pp2" inputmode="numeric" value="' + esc(intakeVal(r, 'p2')) + '"></label>' +
-    '<label class="f wide">메모<input id="g-memo" value="' + esc((r.memo || '').slice(0, 80)) + '"></label></div>' +
-    '<div class="acts"><button class="btn main" data-reg="1">등록하기</button><span class="msg" id="m-reg">학생 페이지 접근코드가 만들어지고, 대기 슈스 줄은 입학으로 바뀝니다.</span></div>' +
+  return h + '<div class="acts"><button class="btn main" data-reg="1">등록하기</button><span class="msg" id="m-reg">1단계 학생 정보와 입학 카드 내용으로 등록합니다. 학생 페이지 접근코드가 만들어지고, 대기 슈스 줄은 입학으로 바뀝니다.</span></div>' +
     '<div id="g-warn"></div></div>';
 }
 function stuAll(){
@@ -1009,13 +1000,13 @@ function stuAll(){
 }
 function randTok(){ var c = 'abcdefghijklmnopqrstuvwxyz0123456789', s = ''; for (var i = 0; i < 10; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
 function doRegister(r, force){
-  var name = $('g-name').value.trim(), grade = $('g-grade').value.trim(), school = $('g-school').value.trim();
-  var pstu = $('g-pstu').value.replace(/\D/g, ''), pp1 = $('g-pp1').value.replace(/\D/g, ''), pp2 = $('g-pp2').value.replace(/\D/g, '');
-  if (!name || !grade || !school){ setMsg('m-reg', '이름·학년·학교를 적어 주세요.', 'err'); return; }
-  if (!/^\d{4} (초등|중등|고등) [1-6]학년$/.test(grade)){ setMsg('m-reg', "학년은 '2027 중등 1학년'처럼 적어 주세요.", 'err'); return; }
-  if (pstu.length < 8 || pstu.length > 11){ setMsg('m-reg', '학생 휴대폰 번호를 확인해 주세요. (숫자 8~11자리)', 'err'); return; }
-  if (pp1.length < 8 || pp1.length > 11){ setMsg('m-reg', '학부모님1 휴대폰 번호를 확인해 주세요.', 'err'); return; }
-  if (pp2 && (pp2.length < 8 || pp2.length > 11)){ setMsg('m-reg', '학부모님2 번호를 확인해 주세요. (없으면 비워 두세요)', 'err'); return; }
+  // 등록 칸은 없앴다(2026-12-07 원장님 "불필요") — 1단계 학생 정보 + 입학 카드 값으로 등록
+  var name = String(r.name || '').trim(), grade = gradeLabel(r.year || nowYear(), r.grade), school = String(r.school || '').trim();
+  var pstu = String(intakeVal(r, 'sp') || '').replace(/\D/g, ''), pp1 = String(r.phone_parent || '').replace(/\D/g, ''), pp2 = String(intakeVal(r, 'p2') || '').replace(/\D/g, '');
+  if (!name || !grade || !school){ setMsg('m-reg', '1단계 학생 정보에 이름·학년·학교를 적고 저장해 주세요.', 'err'); return; }
+  if (pp1.length < 8 || pp1.length > 11){ setMsg('m-reg', '1단계 학생 정보의 학부모님 연락처를 확인해 주세요.', 'err'); return; }
+  if (pstu && (pstu.length < 8 || pstu.length > 11)) pstu = '';
+  if (pp2 && (pp2.length < 8 || pp2.length > 11)) pp2 = '';
   var sid = pp1.slice(-8), base = name.replace(/[A-Za-z]$/, '');
   setMsg('m-reg', '등록하는 중…');
   stuAll().then(function(rows){
@@ -1033,7 +1024,7 @@ function doRegister(r, force){
       setMsg('m-reg', ''); return;
     }
     var token; do { token = randTok(); } while (used[token]);
-    var teacher = $('g-teacher').value.trim(), memo = $('g-memo').value.trim();
+    var teacher = '', memo = String(r.memo || '').slice(0, 80);
     return sb('POST', '/students', { seq: maxSeq + 1, student_id: sid, name: name, school: school, grade: grade, teacher: teacher, memo: memo,
       class_a: '', class_b: '', naeshin_a: '', naeshin_b: '', enrolled: '', code: token, student_phone: pstu.slice(-8), reg_date: todayKst(),
       phone_student: pstu, phone_parent1: pp1, phone_parent2: pp2 }).then(function(ins){
