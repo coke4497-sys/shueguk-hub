@@ -190,8 +190,8 @@ font-family:var(--serif);font-size:9.4pt;line-height:1.62;color:#000;-webkit-pri
 .exd.design-adm .page.first .cols{top:73mm}
 .exd .admcover{position:absolute;left:14mm;right:14mm;top:8mm;height:62mm;border-bottom:1.6pt solid #000}
 .exd .admcover .logo{position:absolute;right:0;top:0;width:22mm;height:22mm}
-.exd .admcover .aca{font-family:'Do Hyeon',var(--sans);font-weight:400;font-size:26pt;letter-spacing:.04em;margin-top:2mm}
-.exd .admcover .agr{font-family:var(--sans);font-size:15pt;margin-top:1mm;letter-spacing:.04em}
+.exd .admcover .aca{font-family:'Do Hyeon',var(--sans);font-weight:400;font-size:14pt;letter-spacing:.06em;margin-top:3mm;text-align:center}
+.exd .admcover .agr{font-family:'Do Hyeon',var(--sans);font-weight:400;font-size:32pt;line-height:1.15;margin-top:1mm;letter-spacing:.04em;text-align:center}
 .exd .admcover .arow{display:flex;gap:7mm;align-items:flex-end;font-family:var(--sans);font-size:11pt;margin-top:4mm}
 .exd .admcover .arow .ln{display:flex;align-items:flex-end;gap:2mm}
 .exd .admcover .arow .ln i{display:inline-block;width:34mm;border-bottom:.8pt solid #000;height:5mm}
@@ -1781,7 +1781,7 @@ function exLayout(host, M, teacher){
     var no=pages.length+1, first=no===1;
     var pg=exMk('<section class="page '+(first?'first':'')+' '+(no%2?'odd':'even')+'"></section>');
     if(first && M.design==='ADM'){
-      pg.appendChild(exMk('<div class="admcover">'+EX_LOGO+'<div class="aca">이수경 국어 입학 테스트</div><div class="agr">'+esc(M.admGrade)+'</div>'
+      pg.appendChild(exMk('<div class="admcover">'+EX_LOGO+'<div class="aca">이수경국어 입학 테스트</div><div class="agr">'+esc(M.admGrade)+'</div>'
         +'<div class="arow"><span>시험 시간 <b>'+esc(M.min)+'분</b></span><span>총 <b>'+M.n+'</b>문항</span><span class="ln">학교<i></i></span><span class="ln">이름<i></i></span></div>'
         +'<div class="anote"><ul>'+ADM_NOTES.map(function(x){ return '<li>'+x.replace('__MIN__', esc(M.min))+'</li>'; }).join('')+'</ul></div></div>'));
     } else if(first && M.design==='A'){
@@ -1891,7 +1891,7 @@ function examDoc(key, teacher){
   waitFonts().then(function(){
     if(key){
       host.innerHTML='<section class="page"><div class="coverB"><table><colgroup><col style="width:69%"><col style="width:31%"></colgroup>'
-        +'<tr><td class="g ttl">'+(ADM?'이수경 국어 입학 테스트 · '+esc(M.admGrade)+' · 정답표':esc(M.year)+'학년도 ( '+(M.sem?esc(M.sem):'&emsp;')+' )학기 ( '+(M.type?esc(M.type):'&emsp;')+' )고사 · 정답표')+'</td><td class="school">'+esc(M.school)+'</td></tr>'
+        +'<tr><td class="g ttl">'+(ADM?'이수경국어 입학 테스트 · '+esc(M.admGrade)+' · 정답표':esc(M.year)+'학년도 ( '+(M.sem?esc(M.sem):'&emsp;')+' )학기 ( '+(M.type?esc(M.type):'&emsp;')+' )고사 · 정답표')+'</td><td class="school">'+esc(M.school)+'</td></tr>'
         +'<tr><td>'+esc(M.subject)+' · '+esc(title)+'</td><td class="tot">총 ( '+n+' )문항</td></tr></table></div>'
         +'<div class="keybox" style="top:32mm"><div class="kgrid">'+selQ().map(function(x,i){ return '<div><b>'+(i+1)+'</b>'+esc(x.it.ans||'')+'<em>'+esc(x.tag)+'</em></div>'; }).join('')+'</div></div>'
         +'<div class="brandf"><b>Shueguk</b>다르게 하기의 힘</div></section>';
