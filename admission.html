@@ -193,10 +193,21 @@
   .rp .glance .num small{font-size:9pt;color:#5f7a73;margin-left:.6mm}
   .rp table.an{width:100%;border-collapse:collapse;font-size:8.6pt;line-height:1.25}
   .rp table.an th{font-weight:400;color:#5f7a73;font-size:8pt;background:#f4f9f7;padding:1.1mm 1.5mm;border-bottom:.3mm solid #c3dcd5}
-  .rp table.an td{padding:.55mm 1.5mm;border-bottom:.2mm solid #e7eeea;text-align:center}
+  .rp table.an td{padding:.35mm 1.5mm;border-bottom:.2mm solid #e7eeea;text-align:center}
   .rp table.an td.tn{vertical-align:middle}
   .rp .tn.t0{background:#eef5f1}.rp .tn.t1{background:#ecf0f8}.rp .tn.t2{background:#f8eef0}.rp .tn.t3{background:#fbf5e4}
   .rp table.an td.ask{text-align:left}
+  .rp table.an td.ask{font-size:8pt}
+  .rp .box.obs{display:flex;align-items:center;gap:4mm;padding:1.6mm 4mm} .rp .box.obs .ttl{flex:none;margin:0} .rp .box.obs .ttl small{display:none}
+  .rp .box.obs .ttl h2{font-size:11pt;white-space:nowrap}
+  .rp .box.obs .facts.m3{flex:1;gap:1.6mm} .rp .box.obs .facts.m3 .mrow{flex-direction:row;align-items:center;justify-content:space-between;gap:1.4mm;padding:1mm 2mm;font-size:8pt;white-space:nowrap} .rp .box.obs .facts .mo{gap:1.4mm}
+  .rp .rvw.tight p{font-size:6.6pt;line-height:1.25} .rp .rvw.tight .rvi{padding:.7mm 1.8mm}
+  .rp .rvw.tighter p{display:none}
+  .rp table.an td.ask .skn{font-weight:700;margin-right:1.4mm}
+  .rp .rvw .rvg{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4mm 2mm;margin-top:.8mm}
+  .rp .rvw .rvi{background:#f1f7f3;border-radius:2mm;padding:1mm 2mm}
+  .rp .rvw .rvh{display:flex;gap:2mm;align-items:baseline} .rp .rvw .rvh b{font-size:8.8pt} .rp .rvw .rvn{font-family:'Do Hyeon',sans-serif;font-size:9.4pt;color:#b0525d}
+  .rp .rvw p{margin:.2mm 0 0;font-size:7.3pt;line-height:1.35}
   .rp table.an td.alt2{text-align:center}
   .rp .ck2{font-weight:700}
   .rp .a2note{margin-top:1.6mm;font-size:7.8pt;line-height:1.5;background:#f3f7f4;border-radius:2mm;padding:1.4mm 2.6mm}
@@ -924,6 +935,16 @@ function altCell(q, w, alt, key){
   var ok = key ? okOf((key[q] || {}).ans, v) : null;
   return '<td class="alt2"><span class="ck2">✓</span></td><td class="alt2">' + (ok == null ? '' : '<span class="ox ' + (ok ? 'o">○' : 'x">✕') + '</span>') + '</td>';
 }
+// 능력 기준 20개(2026-12-07 원장님 확정 — '입학 테스트 능력 기준 초안'). adm_tests.items 의 sk 가 이 열쇠, ask 는 그 문항의 구체 내용.
+// 성적표 1쪽 '다시 공부할 것' = 틀린 문항을 능력 기준별로 묶고 공부 방법 한 줄. 기준을 고치면 이 표만.
+var ADM_SKILLS={S1:{area:"사고",name:"말하기·담화 방식 분석",tip:"발표·대화의 문장마다 ‘무엇을 위해 이렇게 말했나’를 짧게 적어 보세요(질문으로 관심 끌기, 자료로 뒷받침하기, 경험 들기 등)."},S2:{area:"사고",name:"글쓰기 계획·내용 생성",tip:"주제를 한 줄로 쓰고, 연상·개요·계획의 항목이 그 주제와 이어지는지 화살표로 이어 보세요."},S3:{area:"사고",name:"조건에 맞는 표현",tip:"조건을 번호로 나눈 뒤 선지마다 조건 하나씩 ○✕를 표시하세요. 하나라도 ✕면 지웁니다."},S4:{area:"사고",name:"자료 활용",tip:"자료마다 ‘이 자료가 말하는 것’을 한 문장으로 적고, 선지의 활용이 그 문장 안에 있는지 확인하세요."},S5:{area:"사고",name:"고쳐 쓰기",tip:"문장 호응·연결어·통일성 세 기준으로 초고를 고쳐 보고, 고친 이유를 말로 설명해 보세요."},S6:{area:"사고",name:"청중·독자 반응 이해",tip:"반응한 사람이 발표의 어느 부분을 근거로 무엇을 생각했는지 나눠 적어 보세요."},R1:{area:"독해",name:"세부 정보 확인",tip:"선지의 핵심어를 지문에서 찾아 근거 문장에 표시하고, 같은 말인지 바뀐 말인지 비교하세요."},R2:{area:"독해",name:"중심 내용·핵심 개념 이해",tip:"문단마다 중심 문장을 한 줄로 요약하고, 핵심 개념은 정의를 자기 말로 다시 써 보세요."},R3:{area:"독해",name:"글의 짜임·서술 방식",tip:"정의·예시·대조·인과·과정 같은 서술 방식 이름을 익히고, 문단마다 어떤 방식을 썼는지 표시하세요."},R4:{area:"독해",name:"원리를 새 사례에 적용",tip:"지문의 원리를 ‘~하면 ~하다’ 꼴 한 줄로 정리한 뒤 〈보기〉의 각 항목에 대입해 보세요."},R5:{area:"독해",name:"추론·관점 비교",tip:"두 관점의 주장과 근거를 표로 나란히 적고, 지문에 직접 없는 내용은 근거 두 개를 이어 결론을 내 보세요."},R6:{area:"독해",name:"어휘의 문맥적 의미",tip:"밑줄 친 단어를 다른 말로 바꿔 넣어 보고 문장 뜻이 그대로인지 확인하세요."},L1:{area:"문학",name:"표현·서술상 특징",tip:"표현법·서술 방식 용어(반복, 대구, 설의, 시점, 회상 등)마다 작품 속 근거 구절을 짝지어 정리하세요."},L2:{area:"문학",name:"시어·구절·소재의 의미",tip:"시어 앞뒤 두 행을 함께 읽고, 화자의 정서가 긍정·부정 어느 쪽인지 먼저 정한 뒤 의미를 좁혀 가세요."},L3:{area:"문학",name:"인물·사건 이해",tip:"사건을 시간 순서로 적고, 장면마다 인물의 말·행동에서 드러나는 심리를 한 단어로 적어 보세요."},L4:{area:"문학",name:"〈보기〉를 활용한 감상",tip:"〈보기〉의 관점을 한 줄로 요약한 뒤, 선지가 그 관점과 작품 구절 둘 다에 맞는지 확인하세요."},G1:{area:"문법",name:"음운·표준 발음",tip:"음운 변동을 ‘원래 형태 → 변동 → 발음’ 단계로 써 보고 규칙 이름을 붙이세요."},G2:{area:"문법",name:"단어(품사·짜임·어휘)",tip:"품사 판별 기준과 합성어·파생어의 짜임을 표로 정리하고 예를 세 개씩 들어 보세요."},G3:{area:"문법",name:"문장(구조·어미·부정)",tip:"문장을 주어·서술어 단위로 끊어 안긴문장·이어진 문장을 표시하고, 어미가 더하는 뜻을 적어 보세요."},G4:{area:"문법",name:"문법 요소(높임·조사·지시)",tip:"높임의 주체·객체·상대를 나눠 예문을 만들고, 조사·지시어가 가리키는 대상을 화살표로 이어 보세요."}};
+function rpReview(t, wrong){
+  var by = {}, order = [];
+  (t.items || []).forEach(function(i){ if (!wrong[i.no] || !i.sk || !ADM_SKILLS[i.sk]) return; if (!by[i.sk]){ by[i.sk] = []; order.push(i.sk); } by[i.sk].push(i.no); });
+  if (!order.length) return '';
+  return '<div class="box rvw"><div class="ttl"><h2>다시 공부할 것</h2><small>틀린 문항을 능력 기준별로 묶었습니다</small></div><div class="rvg">' +
+    order.map(function(k){ var S = ADM_SKILLS[k]; return '<div class="rvi"><div class="rvh"><b>' + esc(S.name) + '</b><span class="rvn">' + by[k].join(' · ') + '번</span></div><p>' + esc(S.tip) + '</p></div>'; }).join('') + '</div>';
+}
 function rpPage1(r, x, t, key){
   var ask = {}; (t.items || []).forEach(function(i){ ask[i.no] = i; });
   var wrong = {}; (x.wrong || []).forEach(function(n){ wrong[n] = 1; });
@@ -934,7 +955,7 @@ function rpPage1(r, x, t, key){
     for (var q = ar.from; q <= ar.to; q++){
       var mine = String((x.answers || {})[q] || ''), w = !!wrong[q]; if (!mine) miss++;
       rows += '<tr' + (w ? ' class="x"' : '') + '>' + (q === ar.from ? '<td class="ar tn t' + ai + '" rowspan="' + (ar.to - ar.from + 1) + '">' + esc(ar.name) + '<small>' + esc(ar.sub || '') + '</small></td>' : '') +
-        '<td class="num">' + q + '</td><td class="ask">' + esc((ask[q] || {}).ask || '') + '</td>' +
+        '<td class="num">' + q + '</td><td class="ask">' + (ADM_SKILLS[(ask[q] || {}).sk] ? '<b class="skn">' + esc(ADM_SKILLS[ask[q].sk].name) + '</b>' : '') + esc((ask[q] || {}).ask || '') + '</td>' +
         '<td><span class="ox ' + (w ? 'x">✕' : 'o">○') + '</span></td>' + altCell(q, w, alt, key) + '</tr>';
     }
   });
@@ -948,7 +969,8 @@ function rpPage1(r, x, t, key){
         '<table class="a2tab"><tr><th>구분</th><th>기준</th><th>문항</th></tr>' +
         '<tr><td><b>확신 부족</b></td><td>정답을 골랐지만 2순위에도 체크했습니다.</td><td class="nq">' + (a2.unsure.length ? a2.unsure.join(' · ') + '번' : '—') + '</td></tr>' +
         '<tr><td><b>매력적인 오답</b></td><td>오답을 골랐고, 2순위로 고른 것이 정답이었습니다.</td><td class="nq">' + (a2.lure.length ? a2.lure.join(' · ') + '번' : '—') + '</td></tr></table>' : '') + '</div>' +
-    '<div class="box"><div class="ttl"><h2>풀이 관찰 진단</h2><small>선생님 관찰</small></div><div class="facts m3">' +
+    rpReview(t, wrong) +
+    '<div class="box obs"><div class="ttl"><h2>풀이 관찰 진단</h2><small>선생님 관찰</small></div><div class="facts m3">' +
         MARKS.map(function(m){ var v = (x.marks || {})[m.key] || '';
           return '<div class="mrow"><span>' + esc(m.label) + (m.key === 'time' ? ' (' + (t.minutes || 30) + '분)' : '') + '</span><span class="mo">' + m.opts.map(function(o){ return '<i class="' + (v === o ? 'on' : '') + '"><span class="ck">' + (v === o ? '✓' : '') + '</span>' + esc(o) + '</i>'; }).join('') + '</span></div>'; }).join('') + '</div></div>' + rpFoot(1) + '</section>';
 }
@@ -995,6 +1017,12 @@ function rpPage2(r, x, t){
     '<div class="bot2"><div class="box opin"><div class="ttl"><h2>선생님 종합 의견</h2></div><div class="memo">' + esc(x.comment || '') + '</div></div>' +
     '<div class="box opin"><div class="ttl"><h2>배정 예정 시간</h2></div><div class="memo">' + esc(x.slot_note || '') + '</div></div></div>' + rpFoot(2) + '</section>';
 }
+// 1쪽이 넘치면(틀린 문항이 많아 '다시 공부할 것'이 길 때) 공부 방법 글을 줄이고, 그래도 넘치면 기준 이름·문항만 남긴다
+function fitRc(root){
+  var p = root && root.querySelector('.rp'), v = p && p.querySelector('.rvw'); if (!v) return;
+  var over = function(){ return p.scrollHeight > p.clientHeight + 1; };
+  if (over()) v.classList.add('tight'); if (over()) v.classList.add('tighter');
+}
 function rcHtml(r, x, key){ var t = testOf(x.test_key) || { areas: [], items: [] }; return rpPage1(r, x, t, key) + rpPage2(r, x, t); }
 function openRc(r, rid){
   var x = (S.res[r.id] || []).filter(function(y){ return y.id === rid; })[0]; if (!x) return;
@@ -1002,14 +1030,14 @@ function openRc(r, rid){
     if ($('r-slot')) x.slot_note = $('r-slot').value.trim(); x.marks = curMarks(); }
   var t = testOf(x.test_key);
   (t && t.hw_code ? keyOf(t).catch(function(){ return null; }) : Promise.resolve(null)).then(function(key){
-    $('rcPrev').innerHTML = rcHtml(r, x, key); $('rcTitle').textContent = '성적표 미리보기'; $('rcModal').classList.add('on'); S.rcFor = [r, x, key]; S.ikFor = null;
+    $('rcPrev').innerHTML = rcHtml(r, x, key); $('rcTitle').textContent = '성적표 미리보기'; $('rcModal').classList.add('on'); fitRc($('rcPrev')); S.rcFor = [r, x, key]; S.ikFor = null;
   });
 }
 function printRc(){
   var p = S.rcFor, k = S.ikFor; if (!p && !k) return;
   $('rcwrap').innerHTML = p ? rcHtml(p[0], p[1], p[2]) : intakeDoc(k[0], k[1]);
   var old = document.title; document.title = p ? p[0].name + ' 입학테스트 진단 결과지' : k[0].name + ' 입학 카드';
-  document.body.classList.add('rc-print');
+  document.body.classList.add('rc-print'); if (p) fitRc($('rcwrap'));
   var done = function(){ document.body.classList.remove('rc-print'); document.title = old; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(ok){ setTimeout(ok, 3000); })]) : Promise.resolve()).then(function(){ window.print(); });
