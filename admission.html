@@ -90,6 +90,11 @@
   .step{background:var(--card);border-radius:20px;padding:18px 20px;margin-bottom:14px}
   .step h3.sub{font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:17px;color:#3d675d;margin:14px 0 8px}
   .step h3.sub:first-of-type{margin-top:2px}
+  .step h3.sub .sn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#4a4266;color:#fff;font-size:13px;margin-right:7px;vertical-align:1px}
+  .step h3.sub.ok .sn{background:#7fae96}
+  .step h3.sub .hn{font-family:'Gowun Dodum',sans-serif;font-size:13px;color:var(--muted);margin-left:8px}
+  .btn.main.big{padding:11px 20px;font-size:15px}
+  a.btn{text-decoration:none;display:inline-block}
   .step h2{display:flex;align-items:center;gap:10px;font-family:'Gowun Batang',serif;font-size:19px;margin:0 0 12px}
   .step h2 .no{font-family:'Do Hyeon';font-weight:400;background:var(--lav);color:var(--lav-d);border-radius:999px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
   .step h2 .st{margin-left:auto;font-family:'Gowun Dodum';font-size:12.5px;font-weight:400;color:var(--muted)}
@@ -641,14 +646,14 @@ function drawDet(){
   // 3 입학상담 및 입학테스트 (입학 카드 작성 · 입학 시험지 인쇄 · 응시)
   var t = S.tests[0];
   html += '<div class="step"><h2><span class="no">3</span>입학상담 및 입학테스트<span class="st">' + (r.test_at ? '예약 ' + esc(dtLabel(r.test_at)) + (r.test_loc ? ' · ' + esc(r.test_loc) : '') + (r.test_by_name ? ' · ' + esc(r.test_by_name) : '') : '일정은 대기 슈스에서 잡아요') + (r.test_score ? ' · 최근 점수 ' + esc(r.test_score) : '') + '</span></h2>' +
-    '<h3 class="sub">입학 카드 작성</h3>' + intakeHtml(r) +
-    '<h3 class="sub">입학 시험지 인쇄</h3>';
+    '<h3 class="sub' + (intakeOf(r) ? ' ok' : '') + '"><span class="sn">' + (intakeOf(r) ? '✓' : '1') + '</span>입학 카드 작성<span class="hn">학부모님이 학원 패드에 적고 서명합니다</span></h3>' + intakeHtml(r) +
+    '<h3 class="sub"><span class="sn">2</span>입학 시험지 인쇄<span class="hn">종이로 볼 때만 인쇄하세요</span></h3>';
   if (!S.tests.length) html += '<div class="note warn">입학테스트가 아직 없습니다.</div>';
   else {
     html += '<div class="grid"><label class="f">시험지<select id="t-key">' + S.tests.map(function(x){ return '<option value="' + esc(x.key) + '">' + esc(x.title) + '</option>'; }).join('') + '</select></label>' +
       '</div>' +
-      '<div class="acts">' + (t.paper_id ? '<a class="btn ghost" href="shufit_reading.html?paper=' + t.paper_id + '" target="_blank" data-paper="1">입학 시험지 인쇄 (슈핏 문제지함) ↗</a>' : '<span class="msg err">이 시험의 슈핏 문제지가 아직 없습니다.</span>') + '</div>' +
-      '<h3 class="sub">입학테스트 응시</h3><div class="acts">' + (t.hw_code ? '<button class="btn main" data-take="1">태블릿으로 응시 시작 (H WORK)</button>' : '') + '<button class="btn ghost" data-omr="1">답 직접 입력</button><span class="msg" id="m-take"></span></div>' +
+      '<div class="acts">' + (t.paper_id ? '<a class="btn main big" href="shufit_reading.html?paper=' + t.paper_id + '" target="_blank" data-paper="1">입학 시험지 인쇄하기 ↗</a><span class="msg">슈핏 문제지함이 새 창으로 열립니다</span>' : '<span class="msg err">이 시험의 슈핏 문제지가 아직 없습니다.</span>') + '</div>' +
+      '<h3 class="sub' + (res && res.some(function(x){ return x.status === '제출'; }) ? ' ok' : '') + '"><span class="sn">' + (res && res.some(function(x){ return x.status === '제출'; }) ? '✓' : '3') + '</span>입학테스트 응시<span class="hn">학원 태블릿으로 풀거나, 종이 답을 직접 입력합니다</span></h3><div class="acts">' + (t.hw_code ? '<button class="btn main big" data-take="1">태블릿으로 응시 시작 (H WORK)</button>' : '') + '<button class="btn ghost" data-omr="1">답 직접 입력</button><span class="msg" id="m-take"></span></div>' +
       '<div class="note">시험지는 슈핏 문제지함에서 [시험지 인쇄]로 학교 시험지 양식(A형·B형)과 교사용(정답·해설)을 고릅니다. 태블릿 응시는 H WORK 과제로 풀고, 학생에게는 \'제출 완료\'만 보여요.</div>';
     if (S.omr.open) html += omrHtml();
     if (res && res.length){
@@ -1017,7 +1022,7 @@ function intakeHtml(r){
   return '<div class="intk"><b style="font-weight:400;color:#4F5C56">입학 카드 · 동의서</b>' +
     (x ? '<span class="tag">받음 · ' + esc(dtLabel(x.signed_at || x.created_at)) + ' · 서명 ' + esc(x.signer_name) + (x.signer_rel ? '(' + esc(x.signer_rel) + ')' : '') + '</span><button class="pill" data-intakeview="' + x.id + '">입학 카드 보기 · 인쇄</button>'
        : '<span class="tag no">아직 받지 않음</span>') +
-    '<button class="btn ghost" data-intake="1" style="margin-left:auto">' + (x ? '패드로 다시 받기' : '패드로 입학 카드 작성') + '</button></div>';
+    '<button class="btn ' + (x ? 'ghost' : 'main big') + '" data-intake="1" style="margin-left:auto">' + (x ? '패드로 다시 받기' : '패드로 입학 카드 작성하기') + '</button></div>';
 }
 function intakeOpen(r){
   window.open('adm_intake.html?w=' + r.id, '_blank');
