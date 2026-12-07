@@ -18,7 +18,7 @@ if (process.env.ADM_SEED){   // 실제 시험 모양으로 성적표 쪽 수 확
 }
 const DB = {
   wait: [
-    { id: 1, kind: '예비', name: '박보검', year: 2027, grade: '중1', school: '화정초', phone_parent: '01012345678', memo: '첫 문의', status: '대기', started_on: '2026-12-01', author_name: '이수경', cs_stage: '문의', cs_via: '전화', cs_by: 'u-park', cs_by_name: '박언호대표님', cs_at: '2026-12-08T06:00:00Z', cs_mode: '전화', test_loc: '화정센터', cs_note: '독서가 약함', test_by: 'u-park', test_by_name: '박언호대표님', test_at: '2026-12-10T07:30:00Z', test_score: '', test_result: '', test_note: '', result_note: '', cs_log: [], done_note: '' },
+    { id: 1, kind: '예비', name: '박보검', year: 2027, grade: '중1', school: '화정초', phone_parent: '01012345678', memo: '첫 문의', status: '대기', started_on: '2026-12-01', author_name: '이수경', cs_stage: '문의', cs_via: '전화', cs_by: 'u-park', cs_by_name: '박언호대표님', cs_at: '2027-02-08T06:00:00Z', cs_mode: '전화', test_loc: '화정센터', cs_note: '독서가 약함', test_by: 'u-park', test_by_name: '박언호대표님', test_at: '2027-02-10T07:30:00Z', test_score: '', test_result: '', test_note: '', result_note: '', cs_log: [], done_note: '' },
     { id: 2, kind: '예비', name: '이지난', year: 2027, grade: '중1', school: '화정초', phone_parent: '', memo: '', status: '입테탈락', started_on: '2026-11-01', author_name: '', cs_stage: '결과 안내', cs_log: [] }
   ],
   res: [], students: [{ id: 9, seq: 40, name: '김재원', school: '화정중', grade: '2026 중등 1학년', student_id: '11112222', enrolled: '재원', code: 'aaaaaaaaaa' }],
@@ -103,6 +103,11 @@ let nextRes = 100;
   await pg.waitForSelector('.row');
   ok(await pg.isVisible('#newBtn') && await pg.isVisible('#q'), '[시작하기] 뒤 학생 찾기·[+ 새 학생]');
   console.log('① 목록');
+  ok(await pg.evaluate(() => document.querySelector('#fil [data-fil=예정]').classList.contains('on')) && !(await pg.$('#fil [data-fil=진행]')) && !(await pg.isVisible('#sortSel')) && /전체 목록 보기 · 2명/.test(await pg.textContent('#moreBtn')), '처음엔 예약 일정만 · 전체 목록·정렬은 접힘');
+  if (SHOT){ const vs = pg.viewportSize(); await pg.setViewportSize({ width: 390, height: 760 }); await pg.screenshot({ path: path.join(SHOT, 'adm-list-lite.png') }); await pg.click('#moreBtn'); await pg.screenshot({ path: path.join(SHOT, 'adm-list-more.png') }); await pg.click('#moreBtn'); await pg.setViewportSize(vs); }
+  await pg.fill('#q', DB.wait[0].name.slice(0, 1)); ok((await pg.$$('.row')).length >= 1, '접힌 채 찾기는 모든 학생에서'); await pg.fill('#q', '');
+  await pg.click('#moreBtn'); ok(await pg.isVisible('#sortSel') && /전체 목록 접기/.test(await pg.textContent('#moreBtn')), '[전체 목록 보기] → 다른 묶음·정렬');
+  await pg.click('#fil [data-fil=진행]');
   ok((await pg.$$('.row')).length === 1 && /진행 중 1/.test(await pg.textContent('#fil')), '진행 중 1명만 · 거르기 숫자');
   ok(/문의/.test(await pg.textContent('.row .tags')), '단계 알약');
   await pg.click('#fil [data-fil=전체]'); ok((await pg.$$('.row')).length === 2, '전체 보기 2명');
@@ -120,9 +125,9 @@ let nextRes = 100;
   console.log('② 대표님 전화 · 입테 일정 (대기 슈스에서 잡고 여기서는 보기만)');
   r = await pg.evaluate(() => { const st = document.querySelectorAll('.step')[1]; return { h: st.querySelector('h2').textContent, inputs: st.querySelectorAll('input,select,textarea,[data-save]').length, txt: st.querySelector('#sched').textContent, href: st.querySelector('#wtLink').getAttribute('href') }; });
   ok(/대표님 전화 · 입학테스트 일정/.test(r.h) && r.inputs === 0, '2단계는 입력 칸 없이 보기만');
-  ok(/12\/8 \(화\) 오후 3:00 · 전화 · 박언호 대표님/.test(r.txt) && /12\/10 \(목\) 오후 4:30 · 화정센터 · 박언호 대표님/.test(r.txt) && /독서가 약함/.test(r.txt), '잡아 둔 전화 상담·입학테스트 일정 · 메모 표시');
+  ok(/2\/8 \(월\) 오후 3:00 · 전화 · 박언호 대표님/.test(r.txt) && /2\/10 \(수\) 오후 4:30 · 화정센터 · 박언호 대표님/.test(r.txt) && /독서가 약함/.test(r.txt), '잡아 둔 전화 상담·입학테스트 일정 · 메모 표시');
   ok(/superstar\.html\?cs=1#wait$/.test(r.href), '[대기 슈스에서 일정 잡기 · 고치기] 링크');
-  ok(/12\/10 \(목\) 오후 4:30 · 화정센터/.test(await pg.textContent('.step:nth-of-type(3)')), '3단계에 일정 요약');
+  ok(/2\/10 \(수\) 오후 4:30 · 화정센터/.test(await pg.textContent('.step:nth-of-type(3)')), '3단계에 일정 요약');
   console.log('②-2 패드 입학 신청서');
   ok(/아직 받지 않음/.test(await pg.textContent('.intk')), '신청서 아직 없음 표시');
   ok(await pg.evaluate(() => { const st = document.querySelectorAll('.step')[2]; return /입학상담 및 입학테스트/.test(st.querySelector('h2').textContent) && !!st.querySelector('.intk') && /입학 카드 작성[\s\S]*입학 시험지 인쇄[\s\S]*입학테스트 응시/.test(st.textContent) && !document.querySelectorAll('.step')[0].querySelector('.intk'); }), '3단계 = 입학상담 및 입학테스트(입학 카드 작성 · 입학 시험지 인쇄 · 응시)');
@@ -262,7 +267,7 @@ let nextRes = 100;
     const names = await pg.$$eval('.row .n', a => a.map(x => x.textContent));
     if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'adm-today.png') });
     ok(names.join() === '나오늘,가오늘' && /오늘 오전 8:00 입테 · 본원/.test(await pg.textContent('.row[data-w="91"]')) && /시간 순/.test(await pg.textContent('.dayhd')), '오늘 목록 = 시간 순 · 오늘 시각·장소');
-    await pg.click('#fil [data-fil=전체]'); await pg.selectOption('#sortSel', 'name');
+    await pg.click('#moreBtn'); await pg.click('#fil [data-fil=전체]'); await pg.selectOption('#sortSel', 'name');
     const nm2 = await pg.$$eval('.row .n', a => a.map(x => x.textContent));
     ok(nm2.slice().sort((x, y) => x.localeCompare(y, 'ko')).join() === nm2.join() && await pg.evaluate(() => localStorage.getItem('adm_sort')) === 'name', '가나다 정렬 · 이 기기에 기억');
     await pg.selectOption('#sortSel', 'new');
