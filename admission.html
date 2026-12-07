@@ -644,13 +644,13 @@ function drawDet(){
     '<div class="acts"><a class="btn" id="wtLink" href="' + wtUrl + '" target="_blank">대기 슈스에서 일정 잡기 · 고치기 ↗</a><span class="msg">고친 뒤 이 화면을 새로고침하면 반영돼요.</span></div>' +
     (r.cs_log && r.cs_log.length ? '<ul class="log">' + r.cs_log.slice().reverse().slice(0, 8).map(function(l){ return '<li>' + esc(l.at) + ' · ' + esc(l.by) + ' · ' + esc(l.what) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   // 3 입학상담 및 입학테스트 (입학 카드 작성 · 입학 시험지 인쇄 · 응시)
-  var t = S.tests[0];
+  var t = testFor(r);
   html += '<div class="step"><h2><span class="no">3</span>입학상담 및 입학테스트<span class="st">' + (r.test_at ? '예약 ' + esc(dtLabel(r.test_at)) + (r.test_loc ? ' · ' + esc(r.test_loc) : '') + (r.test_by_name ? ' · ' + esc(r.test_by_name) : '') : '일정은 대기 슈스에서 잡아요') + (r.test_score ? ' · 최근 점수 ' + esc(r.test_score) : '') + '</span></h2>' +
     '<h3 class="sub' + (intakeOf(r) ? ' ok' : '') + '"><span class="sn">' + (intakeOf(r) ? '✓' : '1') + '</span>입학 카드 작성<span class="hn">학부모님이 학원 패드에 적고 서명합니다</span></h3>' + intakeHtml(r) +
     '<h3 class="sub"><span class="sn">2</span>입학 시험지 인쇄<span class="hn">종이로 볼 때만 인쇄하세요</span></h3>';
   if (!S.tests.length) html += '<div class="note warn">입학테스트가 아직 없습니다.</div>';
   else {
-    html += '<div class="grid"><label class="f">시험지<select id="t-key">' + S.tests.map(function(x){ return '<option value="' + esc(x.key) + '">' + esc(x.title) + '</option>'; }).join('') + '</select></label>' +
+    html += '<div class="grid"><label class="f">시험지<select id="t-key">' + S.tests.map(function(x){ return '<option value="' + esc(x.key) + '"' + (x.key === t.key ? ' selected' : '') + '>' + esc(x.title) + '</option>'; }).join('') + '</select></label>' +
       '</div>' +
       '<div class="acts">' + (t.paper_id ? '<a class="btn main big" href="shufit_reading.html?s=adm&paper=' + t.paper_id + '" target="_blank" data-paper="1">입학 시험지 인쇄하기 ↗</a><span class="msg">슈핏 문제지함이 새 창으로 열립니다</span>' : '<span class="msg err">이 시험의 슈핏 문제지가 아직 없습니다.</span>') + '</div>' +
       '<h3 class="sub' + (res && res.some(function(x){ return x.status === '제출'; }) ? ' ok' : '') + '"><span class="sn">' + (res && res.some(function(x){ return x.status === '제출'; }) ? '✓' : '3') + '</span>입학테스트 응시<span class="hn">학원 태블릿으로 풀거나, 종이 답을 직접 입력합니다</span></h3><div class="acts">' + (t.hw_code ? '<button class="btn main big" data-take="1">태블릿으로 응시 시작 (H WORK)</button>' : '') + '<button class="btn ghost" data-omr="1">답 직접 입력</button><span class="msg" id="m-take"></span></div>' +
@@ -690,6 +690,13 @@ function takeUrl(r, x){ var t = testOf(x.test_key) || {};
 function lvOf(p){ return p >= 0.75 ? '상' : p >= 0.5 ? '중' : '하'; }   // 영역 진단 — 75% 이상 상 · 50% 이상 중(클로슈 기본값, 바꾸려면 이 한 곳)
 function areaCls(p){ var l = lvOf(p); return l === '상' ? '' : l === '중' ? ' mid' : ' low'; }
 function diagOf(t, a){ var ar = ((t && t.areas) || []).filter(function(x){ return x.name === a.name; })[0]; if (!ar || !a.total) return ''; var l = lvOf(a.correct / a.total); return l === '상' ? ar.good : l === '중' ? ar.mid : ar.low; }
+/* 시험 고르기 — 학생 학년(대기 줄 학년 = 그 연도 학년)과 같은 시험이 기본, 드롭다운으로 바꾸면 그 학생은 그 시험(2026-12-07 고1 입학 테스트) */
+function testFor(r){
+  if (!S.tests.length) return null;
+  var k = (S.tkeys || {})[r.id], t = k && testOf(k);
+  if (!t) t = S.tests.filter(function(x){ return x.grade && x.grade === r.grade; })[0] || S.tests[0];
+  (S.tkeys = S.tkeys || {})[r.id] = t.key; return t;
+}
 function testOf(key){ return S.tests.filter(function(x){ return x.key === key; })[0] || null; }
 function resHtml(x){
   var t = testOf(x.test_key);
@@ -1281,7 +1288,7 @@ document.addEventListener('click', function(e){
   else if (d.find){ var fx = (S.res[r.id] || []).filter(function(y){ return y.id === +d.find; })[0]; if (fx){ setMsg('m-take', '제출을 찾는 중…'); findSub(r, fx, false).catch(function(e){ setMsg('m-take', '찾지 못했습니다 — ' + e.message, 'err'); }); } }
   else if (d.take) startTake(r);
   else if (d.omr){ var x = d.omr !== '1' && (S.res[r.id] || []).filter(function(y){ return y.id === +d.omr; })[0];
-    S.omr = { open: true, rid: x ? x.id : null, ans: x ? Object.assign({}, x.answers) : {}, alt: x && x.solve && x.solve.alt ? Object.assign({}, x.solve.alt) : {} }; if (x && $('t-key')) $('t-key').value = x.test_key; drawDet(); }
+    S.omr = { open: true, rid: x ? x.id : null, ans: x ? Object.assign({}, x.answers) : {}, alt: x && x.solve && x.solve.alt ? Object.assign({}, x.solve.alt) : {} }; if (x) (S.tkeys = S.tkeys || {})[r.id] = x.test_key; drawDet(); }
   else if (d.omr2 != null){ S.omr.m2 = d.omr2 === '1'; drawDet(); }
   else if (d.pk){ var p = d.pk.split(':'); S.omr.ans = S.omr.ans || {}; S.omr.alt = S.omr.alt || {};
     var bag = S.omr.m2 ? S.omr.alt : S.omr.ans, other = S.omr.m2 ? S.omr.ans : S.omr.alt;
@@ -1300,6 +1307,7 @@ document.addEventListener('click', function(e){
   else if (d.place) doPlace(r);
 });
 document.addEventListener('change', function(e){
+  if (e.target.id === 't-key' && cur()){ (S.tkeys = S.tkeys || {})[cur().id] = e.target.value; drawDet(); return; }
   if (e.target.id === 'p-pend'){ $('p-start').disabled = !e.target.checked; if (!e.target.checked) $('p-start').value = ''; }
 });
 $('q').addEventListener('input', function(){ S.q = this.value.trim(); drawList(); });

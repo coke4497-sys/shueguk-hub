@@ -69,7 +69,7 @@ let nextRes = 100;
     if (p.startsWith('/rest/v1/adm_tests')){
       if (/select=items/.test(p)) return json([{ items: ITEMS }]);
       if (/key=eq/.test(p)) return json([{ title: '중1 입학 테스트', areas: AREAS }]);
-      return json([{ key: 'm1', title: '중1 입학 테스트', grade: '중1', areas: AREAS, items: ITEMS, paper_id: 31, hw_teacher: '이수경', hw_code: '입학 테스트 · 중1', ord: 0 }]);
+      return json([{ key: 'm1', title: '중1 입학 테스트', grade: '중1', areas: AREAS, items: ITEMS, paper_id: 31, hw_teacher: '이수경', hw_code: '입학 테스트 · 중1', ord: 0 }, { key: 'h1', title: '고1 입학 테스트', grade: '고1', areas: AREAS, items: ITEMS, paper_id: 47, hw_teacher: '이수경', hw_code: '입학 테스트 · 고1', ord: 1 }]);
     }
     if (p.startsWith('/rest/v1/adm_results')){
       if (m === 'GET'){ if (id) return json(DB.res.filter(x => x.id === +id)); const w = +(/wait_id=eq\.(\d+)/.exec(p) || [])[1]; return json(DB.res.filter(x => x.wait_id === w).slice().reverse()); }
@@ -162,6 +162,10 @@ let nextRes = 100;
   await pg.click('#rcClose');
   console.log('③ 입학테스트');
   ok(/shufit_reading\.html\?s=adm&paper=31$/.test(await pg.getAttribute('[data-paper]', 'href')), '시험지 인쇄 = 슈핏 문제지함 링크');
+  ok(await pg.inputValue('#t-key') === 'm1', '중1 학생은 중1 시험이 기본');
+  await pg.selectOption('#t-key', 'h1'); await pg.waitForTimeout(150);
+  ok(/paper=47$/.test(await pg.getAttribute('[data-paper]', 'href')) && await pg.inputValue('#t-key') === 'h1', '시험을 바꾸면 그 시험지 링크로 (고1)');
+  await pg.selectOption('#t-key', 'm1'); await pg.waitForTimeout(150);
   const [tab] = await Promise.all([ctx.waitForEvent('page'), pg.click('[data-take="1"]')]);
   await tab.waitForURL(/hwork\.html/).catch(() => {});
   ok(DB.res.length === 1 && DB.res[0].wait_id === 1 && DB.res[0].by_name === '고희주', '응시 기록 만들어짐');

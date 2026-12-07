@@ -2551,6 +2551,11 @@ window.SFEMBED={
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
 <script src="assets/shufit-upload.js"></script>
 <script>try{ if(!ADM) ShufitUpload.mount(SUBJ); }catch(e){}</script>
-<script>if(ADM){ (function(){ var b=document.querySelector('#xTabs [data-x="ex"]'); if(b) b.click(); var m=document.getElementById('exMin'); if(m && !m.value) m.value='30'; })(); }</script>
+<script>if(ADM){ (function(){ var b=document.querySelector('#xTabs [data-x="ex"]'); if(b) b.click(); var m=document.getElementById('exMin'); if(m && !m.value) m.value='30';
+  /* 시험 시간 = 입학 메뉴 시험(adm_tests)의 minutes — 고1 35분(2026-12-07). 직접 고친 값은 그대로 */
+  var pid=(location.search.match(/[?&]paper=(\d+)/)||[])[1];
+  if(pid && m) sb('/adm_tests?paper_id=eq.'+pid+'&select=minutes').then(function(r){ var v=r&&r[0]&&r[0].minutes; if(v && (!m.value || m.value==='30') && !m.dataset.typed) m.value=String(v); }).catch(function(){});
+  if(m) m.addEventListener('input', function(){ m.dataset.typed='1'; });
+})(); }</script>
 </body>
 </html>
