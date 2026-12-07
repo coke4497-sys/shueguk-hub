@@ -511,7 +511,7 @@ function loadResults(wid){
   return sb('GET', '/adm_results?wait_id=eq.' + wid + '&select=*&order=created_at.desc').then(function(r){ S.res[wid] = r || []; return S.res[wid]; });
 }
 // 처음 열면 과정 안내 → [시작하기] 뒤 학생 찾기 (2026-12-07 원장님)
-if (!/[?&](w|start)=/.test(location.search)) document.body.classList.add('intro');
+if (!/[?&]w=/.test(location.search)) document.body.classList.add('intro');
 function boot(){
   TeacherAuth.ready.then(function(ctx){ S.me = ctx && ctx.profile || null; }).catch(function(){});
   Promise.all([loadRows(), loadTests().catch(function(){ S.tests = []; }), loadMembers()]).then(function(){
@@ -555,7 +555,7 @@ function stuView(on, who){
   if (on) window.scrollTo(0, 0);
 }
 function listView(){
-  S.sel = null; stuView(false); drawList(); history.replaceState(null, '', location.pathname + '?start=1');
+  S.sel = null; stuView(false); drawList(); history.replaceState(null, '', location.pathname);
   $('det').innerHTML = '<div class="box empty">왼쪽에서 학생을 고르거나 [+ 새 학생]으로 문의를 적어 주세요.</div>';
 }
 function openRow(id){
@@ -1187,7 +1187,7 @@ function p27Save(nm, school, ga, na){
 
 /* ── 새 학생 ── */
 function newForm(){
-  S.sel = null; drawList(); history.replaceState(null, '', location.pathname + '?start=1');
+  S.sel = null; drawList(); history.replaceState(null, '', location.pathname);
   stuView(true, '새 학생<small>문의 접수</small>');
   var y = nowYear() + 1;
   $('det').innerHTML = '<div class="step"><h2><span class="no">1</span>새 학생 · 문의 접수</h2><div class="grid">' +
