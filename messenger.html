@@ -1763,8 +1763,9 @@
     var cont = prev && prev.author === m.author && prev.author_name === m.author_name && ((prev.bot && prev.bot.kind) || '') === ((m.bot && m.bot.kind) || '') && !prev.deleted_at && ymd(prev.created_at) === ymd(m.created_at)
       && Date.parse(m.created_at) - Date.parse(prev.created_at) < 5 * 60e3;
     var kko = m.bot && m.bot.kind === 'kakao';   // 카카오채널 학부모님 문의(202610200009)
+    var csl = m.bot && m.bot.kind === 'consult';   // 홈페이지 입학 상담 신청서(202612070001)
     var act = m.bot && m.bot.kind === 'activity';   // 티쳐스 활동 알림(202610270001 — 10/29 전에 올라간 슈톡 글. 지금은 슈톡에 올리지 않는다, 202610290001)
-    var mem = MBY[m.author], tn = kko ? ['#F9EFD0', '#7A5F1E'] : act ? ['#EDE4F4', '#5A4A6A'] : m.bot ? ['#4C6E66', '#fff'] : tone(m.author_name);
+    var mem = MBY[m.author], tn = kko ? ['#F9EFD0', '#7A5F1E'] : csl ? ['#E3F0EA', '#3E6B5C'] : act ? ['#EDE4F4', '#5A4A6A'] : m.bot ? ['#4C6E66', '#fff'] : tone(m.author_name);
     var canDel = !m.deleted_at && (mine || ME.role === 'admin');
     var canEdit = mine && !m.deleted_at && !m.bot && ('edited_at' in m);   // 글쓴이 본인만(202610290002 — edited_at 열이 없으면 수정 버튼을 숨김)
     // 답장 인용(위)·할 일 상태 줄(아래)은 말풍선 안에 — 2026-10-21 화면 개선안. 지운 메시지는 말풍선 없이 회색 한 줄
@@ -1774,8 +1775,8 @@
     // 2026-10-21 리디자인 — 남의 글은 말풍선 위에 '티/조 동그라미 · 이름 칩 · 시각', 내 글은 시각을 말풍선 아래에
     var rc0 = mem ? roleCls(mem.role) : 'x';
     return '<div class="m' + (mine ? ' mine' : '') + (m.bot ? ' botm' : '') + (kko ? ' kko' : '') + (act ? ' act' : '') + (cont ? ' cont' : '') + '" id="m' + m.id + '">'
-      + '<div class="mb"><div class="nm"><i class="av"' + (kko || m.bot ? ' style="background:' + tn[0] + ';color:' + tn[1] + '"' : '') + '>' + esc(kko ? '카' : act ? '알' : m.bot ? '클' : mem ? roleGlyph(mem.role, mem.name) : avChar(m.author_name)) + '</i>'
-      + '<span class="nmc r-' + rc0 + '">' + esc(m.author_name) + '</span><span class="rl">' + esc(kko ? '학부모님 문의 · 답은 채널 관리자센터에서' : act ? '티쳐스 활동 · 원장님께 알림' : m.bot ? '도우미' : '') + '</span><span class="nt">' + hm(m.created_at) + edHtml(m) + '</span></div>'
+      + '<div class="mb"><div class="nm"><i class="av"' + (kko || m.bot ? ' style="background:' + tn[0] + ';color:' + tn[1] + '"' : '') + '>' + esc(kko ? '카' : csl ? '상' : act ? '알' : m.bot ? '클' : mem ? roleGlyph(mem.role, mem.name) : avChar(m.author_name)) + '</i>'
+      + '<span class="nmc r-' + rc0 + '">' + esc(m.author_name) + '</span><span class="rl">' + esc(kko ? '학부모님 문의 · 답은 채널 관리자센터에서' : csl ? '입학 상담 신청 · 대기 슈스에 올림' : act ? '티쳐스 활동 · 원장님께 알림' : m.bot ? '도우미' : '') + '</span><span class="nt">' + hm(m.created_at) + edHtml(m) + '</span></div>'
       + '<div class="line">' + bb + (m.deleted_at ? '' : '<span class="tw">' + rcHtml(m) + (mine ? '' : '<span class="t">' + hm(m.created_at) + edHtml(m) + '</span>') + '</span>')
       + heartHtml(m)
       + (m.deleted_at || !('reply_to' in m) ? '' : '<button class="mact" type="button" data-reply="' + m.id + '">답장</button>')   // reply_to 열이 없으면(0006 전) 답장 버튼을 숨김
