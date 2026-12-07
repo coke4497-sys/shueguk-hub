@@ -1769,6 +1769,9 @@ function exOmrCell(x){
   if(x.it.kind==='ox') return '<i>O</i><i>X</i>';
   return '<i class="w"></i>';
 }
+// 그림이 늦게 들어오면 잰 높이보다 길어져 단 아래가 잘린다(2026-12-07 원장님 "문제가 잘려요") — 그림이 다 온 뒤 넘치면 다시 짠다
+function exOverflow(host){ return [].some.call(host.querySelectorAll('.col'), function(c){ var l=c.lastElementChild; return l && l.getBoundingClientRect().bottom>c.getBoundingClientRect().bottom+0.5; }); }
+function exRelayout(host, M, teacher, key, n){ if(key||!n||!exOverflow(host)) return; exLayout(host, M, teacher); return waitImgs(host).then(function(){ return exRelayout(host, M, teacher, key, n-1); }); }
 function exLayout(host, M, teacher){
   var v=function(x){ return '( '+(x?esc(x):'&emsp;')+' )'; };
   host.innerHTML=''; var pages=[], cur=null;
@@ -1877,7 +1880,7 @@ function examDoc(key, teacher){
         +'<div class="keybox" style="top:32mm"><div class="kgrid">'+selQ().map(function(x,i){ return '<div><b>'+(i+1)+'</b>'+esc(x.it.ans||'')+'<em>'+esc(x.tag)+'</em></div>'; }).join('')+'</div></div>'
         +'<div class="brandf"><b>Shueguk</b>다르게 하기의 힘</div></section>';
     } else exLayout(host, M, teacher);
-    return waitImgs(host);
+    return waitImgs(host).then(function(){ return exRelayout(host, M, teacher, key, 2); });
   }).then(function(){
     $('#print').className='exd exam'+dcls+(teacher?' teacher':'');
     $('#print').innerHTML=host.innerHTML; host.innerHTML='';

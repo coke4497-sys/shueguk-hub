@@ -34,7 +34,7 @@ const DB = { hws: [{ teacher: '이현지', code: '일반 과제', data: { count:
 
 function fake(rt, u, method, body) {
   const hw = u.match(/coke4497-sys\.github\.io\/shueguk-h-work\/([a-z0-9_.-]+)/i);
-  if (hw) { const f = path.join(HW, hw[1]); return fs.existsSync(f) ? rt.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.css') ? 'text/css' : (f.endsWith('.js') ? 'text/javascript' : 'image/png') }) : rt.fulfill({ status: 404, body: '' }); }
+  if (hw) { const f = path.join(HW, hw[1]); return fs.existsSync(f) && fs.statSync(f).isFile() ? rt.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.css') ? 'text/css' : (f.endsWith('.js') ? 'text/javascript' : 'image/png') }) : rt.fulfill({ status: 404, body: '' }); }
   if (u.includes('teacher-gate.js') || u.includes('activity.js') || u.includes('me-back.js')) return rt.fulfill({ body: '', contentType: 'text/javascript' });
   if (u.includes('teacher-name.js')) return rt.fulfill({ body: 'window.shuegukTeacherName=()=>Promise.resolve("이현지");', contentType: 'text/javascript' });
   if (u.includes('/auth/v1/token')) return rt.fulfill({ json: { access_token: 'T', expires_in: 3600 } });

@@ -1551,6 +1551,8 @@ async function examDoc(key, teacher){
     exLayout(host, M, teacher);
   }
   await waitImgs(host);
+  // 그림이 늦게 들어와 단이 넘치면 다시 짠다(2026-12-07 "문제가 잘려요")
+  for(let k=0;k<2&&!key&&[...host.querySelectorAll('.col')].some(c=>{ const l=c.lastElementChild; return l&&l.getBoundingClientRect().bottom>c.getBoundingClientRect().bottom+0.5; });k++){ exLayout(host, M, teacher); await waitImgs(host); }
   $('print').className='exd exam'+(EX_DES==='A'&&!key?' design-a':'')+(teacher?' teacher':'');
   $('print').innerHTML=host.innerHTML; host.innerHTML='';
   setPage('@page{size:A4;margin:0}');
