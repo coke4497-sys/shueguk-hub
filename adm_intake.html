@@ -73,14 +73,14 @@ var SB = 'https://bangdbhqpphqqdwcledg.supabase.co', SBK = 'sb_publishable_dE9d1
 var WID = +((/[?&]w=(\d+)/.exec(location.search) || [])[1] || 0), KEY = 'adm_intake_' + WID;
 var GRADES = ['초4','초5','초6','중1','중2','중3','고1','고2','고3'];
 var RELS = ['어머니', '아버지', '기타'];
-var VIAS = ['지인 소개', '형제자매 재원', '인터넷 검색', '블로그·SNS', '전단·현수막', '지나가다', '기타'];
+var VIAS = ['지인 소개', '형제자매 재원', '인터넷 검색', '블로그·SNS', '광고', '지나가다', '기타'];
 var DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 /* ── 동의 문구 — 클로슈 초안(2026-12-06, 원장님 확인 전). 바꾸면 TERMS_VER 를 올린다. ── */
-var TERMS_VER = '2026-12-06 초안';
+var TERMS_VER = '2026-12-07 초안';
 var TERMS = [
   { key: 'privacy', title: '개인정보 수집·이용 동의', body:
     '<p>이수경국어학원은 수강 등록과 학습 관리를 위해 아래와 같이 개인정보를 수집·이용합니다.</p>' +
-    '<table><tr><th style="width:28%">수집 항목</th><td>학생 이름·학교·학년·생년월일·연락처, 학부모님 성함·관계·연락처</td></tr>' +
+    '<table><tr><th style="width:28%">수집 항목</th><td>학생 이름·학교·학년·연락처, 학부모님 관계·연락처</td></tr>' +
     '<tr><th>이용 목적</th><td>수강 등록, 출결·학습 관리, 학습 결과와 학원 소식 안내(카카오 알림톡·문자), 수강료 안내, 상담</td></tr>' +
     '<tr><th>보유 기간</th><td>퇴원 후 1년까지 보관한 뒤 파기합니다. 법령에서 보관 기간을 정한 정보는 그 기간 동안 보관합니다.</td></tr></table>' +
     '<p>동의를 거부할 수 있습니다. 다만 동의하지 않으시면 수강 등록과 학습 관리가 어렵습니다.</p>' },
@@ -126,16 +126,13 @@ function pills(name, list, on){ return '<div class="pills">' + list.map(function
 function body(){
   if (STEP === 1) return '<div class="card"><h2>학생 정보</h2><p class="sub">학생에 대해 알려 주세요. <b style="color:#C8463F">*</b> 표시는 꼭 적어 주세요.</p><div class="grid">' +
     '<label class="f"><span>학생 이름 <b>*</b></span>' + inp('s-name', F.stu.name) + '</label>' +
-    '<label class="f">생년월일' + '<input id="s-birth" type="date" value="' + esc(F.stu.birth || '') + '"></label>' +
     '<label class="f"><span>학교 <b>*</b></span>' + inp('s-school', F.stu.school, '예) 화정중') + '</label>' +
     '<label class="f"><span>학년 <b>*</b></span>' + sel('s-grade', GRADES, F.stu.grade, '고르세요') + '</label>' +
     '<label class="f wide">학생 휴대전화' + inp('s-phone', F.stu.phone, '010-0000-0000', 'tel') + '</label></div></div>';
   if (STEP === 2) return '<div class="card"><h2>학부모님 정보</h2><p class="sub">학습 결과와 학원 소식은 이 번호로 안내해 드립니다.</p><div class="grid">' +
-    '<label class="f"><span>학부모님 성함 <b>*</b></span>' + inp('p1-name', F.p1.name) + '</label>' +
     '<label class="f"><span>학생과의 관계 <b>*</b></span>' + sel('p1-rel', RELS, F.p1.rel) + '</label>' +
     '<label class="f wide"><span>학부모님 휴대전화 <b>*</b></span>' + inp('p1-phone', F.p1.phone, '010-0000-0000', 'tel') + '</label></div></div>' +
     '<div class="card"><h2>학부모님 2 <small style="font-size:14px;color:#8B978F;font-family:Gowun Dodum">(선택)</small></h2><p class="sub">함께 안내를 받으실 분이 계시면 적어 주세요.</p><div class="grid">' +
-    '<label class="f">성함' + inp('p2-name', F.p2.name) + '</label>' +
     '<label class="f">관계' + sel('p2-rel', RELS, F.p2.rel, '고르세요') + '</label>' +
     '<label class="f wide">휴대전화' + inp('p2-phone', F.p2.phone, '010-0000-0000', 'tel') + '</label></div></div>';
   if (STEP === 3) return '<div class="card"><h2>학원을 알게 된 경로</h2><p class="sub">해당하는 것을 모두 눌러 주세요.</p>' + pills('via', VIAS, F.via) +
@@ -156,7 +153,7 @@ function body(){
           '<div class="agree" data-agree="' + t.key + '"><i>' + (ok ? '✓' : '') + '</i>동의합니다</div></div>'; }).join('') + '</div>';
   }
   return '<div class="card"><h2>서명</h2><p class="sub">학부모님께서 아래 칸에 손가락으로 서명해 주세요.</p><div class="grid" style="margin-bottom:14px">' +
-    '<label class="f"><span>서명하시는 분 <b>*</b></span>' + inp('g-name', F.signer || F.p1.name) + '</label>' +
+    '<label class="f"><span>서명하시는 분 <b>*</b></span>' + inp('g-name', F.signer) + '</label>' +
     '<label class="f">학생과의 관계' + sel('g-rel', RELS, F.srel || F.p1.rel) + '</label></div>' +
     '<div class="padwrap"><canvas id="pad"></canvas><div class="ph" id="padph">여기에 서명해 주세요</div></div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span style="color:#5C6A64;font-size:15px">' + esc(new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })) + '</span><button type="button" class="btn ghost" data-clear="1" style="padding:10px 20px;font-size:15px">다시 쓰기</button></div></div>';
@@ -171,8 +168,8 @@ function draw(){
 }
 function grab(){
   var v = function(id){ var e = $(id); return e ? e.value.trim() : undefined; };
-  if (STEP === 1) F.stu = { name: v('s-name'), birth: v('s-birth'), school: v('s-school'), grade: v('s-grade'), phone: v('s-phone') };
-  if (STEP === 2){ F.p1 = { name: v('p1-name'), rel: v('p1-rel'), phone: v('p1-phone') }; F.p2 = { name: v('p2-name'), rel: v('p2-rel'), phone: v('p2-phone') }; }
+  if (STEP === 1) F.stu = { name: v('s-name'), school: v('s-school'), grade: v('s-grade'), phone: v('s-phone') };
+  if (STEP === 2){ F.p1 = { rel: v('p1-rel'), phone: v('p1-phone') }; F.p2 = { rel: v('p2-rel'), phone: v('p2-phone') }; }
   if (STEP === 3) F.study = { ref: v('v-ref'), sib: v('v-sib'), prev: v('t-prev'), level: v('t-level'), time: v('t-time'), note: v('t-note') };
   if (STEP === 5){ F.signer = v('g-name'); F.srel = v('g-rel'); }
   save();
@@ -180,7 +177,7 @@ function grab(){
 function check(){
   if (STEP === 1){ if (!F.stu.name) return '학생 이름을 적어 주세요.'; if (!F.stu.school) return '학교를 적어 주세요.'; if (!F.stu.grade) return '학년을 골라 주세요.';
     if (F.stu.phone && digits(F.stu.phone).length < 10) return '학생 휴대전화 번호를 다시 확인해 주세요.'; }
-  if (STEP === 2){ if (!F.p1.name) return '학부모님 성함을 적어 주세요.'; if (digits(F.p1.phone).length < 10) return '학부모님 휴대전화 번호를 적어 주세요.';
+  if (STEP === 2){ if (digits(F.p1.phone).length < 10) return '학부모님 휴대전화 번호를 적어 주세요.';
     if (F.p2.phone && digits(F.p2.phone).length < 10) return '학부모님 2 휴대전화 번호를 다시 확인해 주세요.'; }
   if (STEP === 4){ var miss = TERMS.filter(function(t){ return !F.agree[t.key]; }); if (miss.length) return '\'' + miss[0].title + '\'에 동의해 주세요.'; }
   if (STEP === 5){ if (!F.signer) return '서명하시는 분의 성함을 적어 주세요.'; if (!INK) return '서명 칸에 서명해 주세요.'; }

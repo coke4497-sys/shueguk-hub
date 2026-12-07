@@ -1034,7 +1034,7 @@ function intakeDoc(r, x){
   var d = x.data || {}, s = d.student || {}, p1 = d.parent1 || {}, p2 = d.parent2 || {}, st = d.study || {};
   var dt = function(ts){ return ts ? new Date(ts).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' }) : ''; };
   return '<div class="ik"><div class="k">이수경국어학원 · 입학 카드</div><h1>입학 카드 · 동의서</h1>' +
-    '<h2>학생</h2><table>' + ikRow('이름', s.name) + ikRow('학교 · 학년', [s.school, s.grade].filter(Boolean).join(' ')) + ikRow('생년월일', s.birth) + ikRow('휴대전화', phone(s.phone)) + '</table>' +
+    '<h2>학생</h2><table>' + ikRow('이름', s.name) + ikRow('학교 · 학년', [s.school, s.grade].filter(Boolean).join(' ')) + (s.birth ? ikRow('생년월일', s.birth) : '') + ikRow('휴대전화', phone(s.phone)) + '</table>' +
     '<h2>학부모님</h2><table>' + ikRow('학부모님 1', [p1.name, p1.rel ? '(' + p1.rel + ')' : '', phone(p1.phone)].filter(Boolean).join(' ')) +
       ikRow('학부모님 2', [p2.name, p2.rel ? '(' + p2.rel + ')' : '', phone(p2.phone)].filter(Boolean).join(' ')) + '</table>' +
     '<h2>알게 된 경로 · 학습 상황</h2><table>' + ikRow('알게 된 경로', (d.via || []).join(', ') + (d.ref ? ' · 소개: ' + d.ref : '')) + ikRow('형제자매 재원', d.sibling) +
