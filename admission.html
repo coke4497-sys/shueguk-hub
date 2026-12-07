@@ -76,6 +76,11 @@
   .row.on{border-color:var(--lav-b);background:#FAF7FC}
   .row .n{font-family:'Do Hyeon';font-size:18px}
   .row .s{font-size:12.5px;color:var(--muted)}
+  .sortbar{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;font-size:12.5px;color:var(--muted)}
+  .sortbar select{border:1px solid #DCE4DF;border-radius:10px;padding:6px 8px;background:#fafbf9;font:inherit;color:var(--ink,#2b3a33)}
+  .pill.today{background:#F9EFD0;color:#7a6224} .pill.today.on{background:#4a4266;color:#fff}
+  .tag.td{background:#4a4266;color:#fff;font-weight:700}
+  .dayhd{font-family:'Do Hyeon';font-size:15px;color:#3d675d;margin:4px 2px 8px}
   .row .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
   .tag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;background:#F2F5F3;color:var(--muted)}
   .tag.s1{background:var(--sky);color:var(--sky-d)} .tag.s2{background:var(--yel);color:var(--yel-d)} .tag.s3{background:var(--sage-bg);color:var(--sage)}
@@ -430,6 +435,7 @@
         <button class="btn" id="newBtn">+ 새 학생</button>
       </div>
       <div class="tools" id="fil"></div>
+      <div class="sortbar"><span>정렬</span><select id="sortSel"><option value="sched">가까운 일정 순</option><option value="new">최근 등록 순</option><option value="old">오래된 순</option><option value="name">가나다 순</option></select></div>
       <div class="list" id="list"><div class="empty">불러오는 중…</div></div>
     </div>
     <div id="detw"><div id="backbar"><button class="btn ghost" id="backBtn">← 학생 목록</button><span class="who" id="backWho"></span></div>
@@ -458,7 +464,7 @@ var LADDER = ['초1','초2','초3','초4','초5','초6','중1','중2','중3','�
 var LEFT_RE = /^(퇴원|n|no|off|x|중단|비재원|졸업)$/i;
 var MARKS = [{ key: 'focus', label: '집중도', opts: ['상', '중', '하'] }, { key: 'diff', label: '체감 난도', opts: ['상', '중', '하'] }, { key: 'time', label: '응시 시간', opts: ['충분', '적당', '모자람'] }];
 var PLAN = '27전체-정규', NPLAN = '27전체-내신', PLAN_UNTIL = '2026-12-14';
-var S = { rows: [], tests: [], members: null, me: null, sel: null, fil: '진행', q: '', res: {}, omr: {}, tt: null, plan: null };
+var S = { rows: [], tests: [], members: null, me: null, sel: null, fil: '진행', sort: (function(){ try { return localStorage.getItem('adm_sort') || 'sched'; } catch (e){ return 'sched'; } })(), q: '', res: {}, omr: {}, tt: null, plan: null };
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
 function sb(method, path, body, prefer){
@@ -516,19 +522,47 @@ function boot(){
   TeacherAuth.ready.then(function(ctx){ S.me = ctx && ctx.profile || null; }).catch(function(){});
   Promise.all([loadRows(), loadTests().catch(function(){ S.tests = []; }), loadMembers()]).then(function(){
     var m = /[?&]w=(\d+)/.exec(location.search); if (m) S.sel = +m[1];
+    if (S.rows.some(function(r){ return todayEvs(r).length; })) S.fil = '오늘';
     drawFil(); drawList(); if (S.sel) openRow(S.sel);
   }, function(e){ $('list').innerHTML = '<div class="empty">불러오지 못했습니다 — ' + esc(e.message) + '</div>'; });
 }
 function myName(){ return (S.me && S.me.display_name) || ''; }
 
 /* ── 왼쪽 목록 ── */
-var FILS = [['진행', '진행 중'], ['입학', '입학'], ['끝', '지난 기록'], ['전체', '전체']];
+var FILS = [['오늘', '오늘 일정'], ['예정', '다가오는 일정'], ['진행', '진행 중'], ['입학', '입학'], ['끝', '지난 기록'], ['전체', '전체']];
 function rowGroup(r){ return r.status === '대기' ? '진행' : (r.status === '입학' || r.status === '완료') ? '입학' : '끝'; }
+// 2026-12-07 원장님 "오늘 입학 상담 친구를 확인하는 리스트 · 정렬 기능" — 오늘(한국 날짜)에 상담·입학테스트가 잡힌 학생, 오늘부터 앞으로 일정이 있는 학생
+function todayYmd(){ return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 10); }
+function evs(r){ var out = []; if (r.cs_at) out.push({ k: '상담', at: r.cs_at }); if (r.test_at) out.push({ k: '입테', at: r.test_at }); return out; }
+function todayEvs(r){ var t = todayYmd(); return evs(r).filter(function(e){ return kstLocal(e.at).slice(0, 10) === t; }); }
+function nextEv(r){ var t = todayYmd(), best = null; evs(r).forEach(function(e){ var v = kstLocal(e.at); if (v.slice(0, 10) >= t && (!best || v < best.v)) best = { k: e.k, at: e.at, v: v }; }); return best; }
+function inFil(r, f){
+  if (f === '전체') return true;
+  if (f === '오늘') return todayEvs(r).length > 0;
+  if (f === '예정') return r.status === '대기' && !!nextEv(r);
+  return rowGroup(r) === f;
+}
 function drawFil(){
   $('fil').innerHTML = FILS.map(function(f){
-    var n = S.rows.filter(function(r){ return f[0] === '전체' || rowGroup(r) === f[0]; }).length;
-    return '<button class="pill' + (S.fil === f[0] ? ' on' : '') + '" data-fil="' + f[0] + '">' + f[1] + ' ' + n + '</button>';
+    var n = S.rows.filter(function(r){ return inFil(r, f[0]); }).length;
+    return '<button class="pill' + (f[0] === '오늘' ? ' today' : '') + (S.fil === f[0] ? ' on' : '') + '" data-fil="' + f[0] + '">' + f[1] + ' ' + n + '</button>';
   }).join('');
+  $('sortSel').value = S.sort;
+}
+function hmLabel(ts){ var v = kstLocal(ts), h = +v.slice(11, 13); return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + v.slice(14, 16); }
+function sortRows(list){
+  var key = S.sort;
+  var recent = function(a, b){ return String(b.started_on || '').localeCompare(String(a.started_on || '')) || (b.id - a.id); };
+  return list.slice().sort(function(a, b){
+    if (key === 'name') return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+    if (key === 'old') return -recent(a, b);
+    if (key === 'sched'){
+      var x = nextEv(a), y = nextEv(b);
+      if (x && y && x.v !== y.v) return x.v < y.v ? -1 : 1;
+      if (x && !y) return -1; if (y && !x) return 1;
+    }
+    return recent(a, b);
+  });
 }
 function stageTag(r){
   if (r.status !== '대기') return '<span class="tag ' + (r.status === '입학' || r.status === '완료' ? 'done' : 'no') + '">' + esc(r.status === '완료' ? '입학' : r.status) + '</span>';
@@ -536,15 +570,18 @@ function stageTag(r){
 }
 function drawList(){
   var q = S.q.replace(/\s/g, '');
-  var list = S.rows.filter(function(r){ return (S.fil === '전체' || rowGroup(r) === S.fil) && (!q || (r.name + r.school).replace(/\s/g, '').indexOf(q) >= 0); });
-  if (S.fil !== '진행') list = list.slice().reverse();
-  $('list').innerHTML = list.length ? list.map(function(r){
+  var list = sortRows(S.rows.filter(function(r){ return inFil(r, S.fil) && (!q || (r.name + r.school).replace(/\s/g, '').indexOf(q) >= 0); }));
+  if (S.fil === '오늘') list.sort(function(a, b){ var x = kstLocal(todayEvs(a)[0].at), y = kstLocal(todayEvs(b)[0].at); return x < y ? -1 : x > y ? 1 : 0; });
+  var t = todayYmd(), d = new Date(t + 'T00:00:00Z');
+  var head = S.fil === '오늘' ? '<div class="dayhd">' + (+t.slice(5, 7)) + '/' + (+t.slice(8, 10)) + ' (' + '일월화수목금토'[d.getUTCDay()] + ') 오늘 상담·입학테스트 · 시간 순</div>' : '';
+  $('list').innerHTML = list.length ? head + list.map(function(r){
+    var td = todayEvs(r).map(function(e){ return '<span class="tag td">오늘 ' + esc(hmLabel(e.at)) + ' ' + e.k + (e.k === '입테' && r.test_loc ? ' · ' + esc(r.test_loc) : '') + '</span>'; }).join('');
     return '<button class="row' + (S.sel === r.id ? ' on' : '') + '" data-w="' + r.id + '"><span class="n">' + esc(r.name) + '</span> <span class="s">' +
-      esc([r.year, r.grade, r.school].filter(Boolean).join(' ')) + '</span><div class="tags">' + stageTag(r) +
+      esc([r.year, r.grade, r.school].filter(Boolean).join(' ')) + '</span><div class="tags">' + td + stageTag(r) +
       (r.test_score ? '<span class="tag sc">' + esc(r.test_score) + '</span>' : '') +
-      (r.cs_at && r.status === '대기' ? '<span class="tag">상담 ' + esc(dtLabel(r.cs_at)) + '</span>' : '') +
-      (r.test_at && r.status === '대기' ? '<span class="tag">입테 ' + esc(dtLabel(r.test_at)) + '</span>' : '') + '</div></button>';
-  }).join('') : '<div class="empty">학생이 없습니다.</div>';
+      (r.cs_at && r.status === '대기' && !todayEvs(r).some(function(e){ return e.k === '상담'; }) ? '<span class="tag">상담 ' + esc(dtLabel(r.cs_at)) + '</span>' : '') +
+      (r.test_at && r.status === '대기' && !todayEvs(r).some(function(e){ return e.k === '입테'; }) ? '<span class="tag">입테 ' + esc(dtLabel(r.test_at)) + '</span>' : '') + '</div></button>';
+  }).join('') : '<div class="empty">' + (S.fil === '오늘' ? '오늘 상담·입학테스트가 잡힌 학생이 없습니다.<br>일정은 대기 슈스 [입학상담]에서 잡아요.' : S.fil === '예정' ? '앞으로 잡힌 상담·입학테스트가 없습니다.' : '학생이 없습니다.') + '</div>';
 }
 
 /* ── 오른쪽 자세히 ── */
@@ -1254,6 +1291,7 @@ document.addEventListener('change', function(e){
   if (e.target.id === 'p-pend'){ $('p-start').disabled = !e.target.checked; if (!e.target.checked) $('p-start').value = ''; }
 });
 $('q').addEventListener('input', function(){ S.q = this.value.trim(); drawList(); });
+$('sortSel').addEventListener('change', function(){ S.sort = this.value; try { localStorage.setItem('adm_sort', S.sort); } catch (e){} drawList(); });
 $('rcModal').addEventListener('click', function(e){ if (e.target === this) this.classList.remove('on'); });
 setInterval(function(){ var r = cur(); if (r && S.res[r.id] && S.res[r.id].some(function(x){ return x.status === '응시 중'; }) && !S.omr.open)
   Promise.all([loadResults(r.id), loadRows()]).then(function(){ drawFil(); drawList(); var a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) drawDet(); }); }, 15000);

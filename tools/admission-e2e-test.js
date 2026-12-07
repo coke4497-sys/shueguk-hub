@@ -238,6 +238,23 @@ let nextRes = 100;
   ok(DB.wait[2] && DB.wait[2].cs_stage === '문의' && DB.wait[2].author_name === '고희주' && DB.wait[2].year >= 2027, '문의 접수');
   await pg.setViewportSize({ width: 390, height: 800 }); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '휴대폰 가로 넘침 없음');
+  console.log('⑨ 오늘 일정 · 정렬');
+  {
+    const t = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    DB.wait.push({ id: 91, kind: '예비', name: '가오늘', year: 2027, grade: '중1', school: '화정초', status: '대기', started_on: '2026-11-01', cs_stage: '입테 예정', test_at: t + 'T08:00:00+09:00', test_loc: '본원', cs_log: [] });
+    DB.wait.push({ id: 92, kind: '예비', name: '나오늘', year: 2027, grade: '중1', school: '화정초', status: '대기', started_on: '2026-12-01', cs_stage: '상담 예정', cs_at: t + 'T07:30:00+09:00', cs_log: [] });
+    await pg.setViewportSize({ width: 1200, height: 900 });
+    await pg.goto(BASE + '/admission.html'); await pg.click('#startBtn'); await pg.waitForSelector('.row');
+    ok(/오늘 일정 2/.test(await pg.textContent('#fil')) && await pg.evaluate(() => document.querySelector('#fil [data-fil=오늘]').classList.contains('on')), '오늘 일정이 있으면 오늘 일정부터');
+    const names = await pg.$$eval('.row .n', a => a.map(x => x.textContent));
+    if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'adm-today.png') });
+    ok(names.join() === '나오늘,가오늘' && /오늘 오전 8:00 입테 · 본원/.test(await pg.textContent('.row[data-w="91"]')) && /시간 순/.test(await pg.textContent('.dayhd')), '오늘 목록 = 시간 순 · 오늘 시각·장소');
+    await pg.click('#fil [data-fil=전체]'); await pg.selectOption('#sortSel', 'name');
+    const nm2 = await pg.$$eval('.row .n', a => a.map(x => x.textContent));
+    ok(nm2.slice().sort((x, y) => x.localeCompare(y, 'ko')).join() === nm2.join() && await pg.evaluate(() => localStorage.getItem('adm_sort')) === 'name', '가나다 정렬 · 이 기기에 기억');
+    await pg.selectOption('#sortSel', 'new');
+    { const n3 = await pg.$$eval('.row .n', a => a.map(x => x.textContent)); ok(n3.indexOf('나오늘') < n3.indexOf('가오늘'), '최근 등록 순'); }
+  }
   ok(perr === 0, '페이지 오류 없음');
   await browser.close(); server.close();
   console.log(`\n${pass} 통과 · ${fail} 실패`); process.exit(fail ? 1 : 0);
