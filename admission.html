@@ -32,6 +32,18 @@
   .flow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
   .flow span{background:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;color:var(--muted)}
   .flow span b{font-family:'Do Hyeon';font-weight:400;color:var(--lav-d);margin-right:4px}
+  #intro{display:none;max-width:760px}
+  body.intro #intro{display:block} body.intro .cols, body.intro .flow{display:none}
+  #intro .ih{font-family:'Gowun Batang';font-size:20px;margin:0 0 6px}
+  #intro .ip{color:var(--muted);margin:0 0 14px;line-height:1.6}
+  .isteps{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
+  .isteps li{display:flex;gap:12px;align-items:flex-start;background:#f6f8f6;border-radius:12px;padding:10px 12px}
+  .isteps li b{flex:none;width:28px;height:28px;border-radius:50%;background:#ede4f4;color:#5a4a6a;display:flex;align-items:center;justify-content:center;font-family:'Do Hyeon';font-weight:400;font-size:16px}
+  .isteps li strong{display:block;font-size:14.5px}
+  .isteps li span{display:block;font-size:13px;color:var(--muted);margin-top:2px;line-height:1.5}
+  .ibtn{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .ibtn .muted{color:var(--muted);font-size:13px}
+  .ibtn .btn{min-width:160px;padding:12px 20px;font-size:15px}
   .cols{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
   @media(max-width:900px){.cols{grid-template-columns:1fr}}
   .box{background:var(--card);border-radius:20px;padding:16px}
@@ -388,12 +400,26 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="back" href="ops.html">← 슈국 운영</a>
+  <a class="back" href="https://coke4497-sys.github.io/shueguk-report/superstar.html">← 슈퍼스타 관리</a>
   <div class="hd">
-    <div><small>SHUEGUK · 입학</small><h1>입학</h1></div>
+    <div><small>SHUEGUK · 신입 슈스</small><h1>신입 슈스 입학</h1></div>
     <p>문의 · 상담부터 입학테스트, 성적표, 등록, 시간표 배치까지 한 화면에서 끝냅니다.</p>
   </div>
   <div class="flow"><span><b>1</b>학생 정보</span><span><b>2</b>상담 · 일정 예약</span><span><b>3</b>입학상담 · 입학테스트</span><span><b>4</b>성적표</span><span><b>5</b>결과 안내</span><span><b>6</b>등록</span><span><b>7</b>시간표 배치</span></div>
+  <div class="box" id="intro">
+    <h2 class="ih">신입 슈스는 이렇게 맞이합니다</h2>
+    <p class="ip">문의를 받은 학생 한 명마다 아래 일곱 단계를 차례로 밟습니다. 단계마다 적은 내용은 그때그때 저장되니, 중간에 멈췄다가 다음에 이어 해도 괜찮아요.</p>
+    <ol class="isteps">
+      <li><b>1</b><div><strong>학생 정보</strong><span>이름·학교·학년·학부모님 연락처와 문의 경로를 적습니다.</span></div></li>
+      <li><b>2</b><div><strong>1차 상담 · 입학테스트 일정 예약</strong><span>상담을 맡을 분과 방식(대면·전화)을 정하고, 입학테스트 장소·날짜·시간을 잡습니다. 맡은 분께 슈톡 DM이 갑니다.</span></div></li>
+      <li><b>3</b><div><strong>입학상담 및 입학테스트</strong><span>학원 패드로 입학 카드를 받고, 시험지를 인쇄하거나 태블릿으로 응시합니다.</span></div></li>
+      <li><b>4</b><div><strong>성적표</strong><span>영역별 점수·진단과 선생님 의견을 적어 A4 두 쪽으로 인쇄합니다.</span></div></li>
+      <li><b>5</b><div><strong>결과 안내</strong><span>학부모님께 결과를 안내하고 입학·대기·탈락을 정합니다.</span></div></li>
+      <li><b>6</b><div><strong>등록</strong><span>[등록하기] 한 번으로 학생정보와 개인 페이지 링크가 만들어집니다.</span></div></li>
+      <li><b>7</b><div><strong>시간표 배치</strong><span>배정할 반을 골라 시간표 명단에 넣습니다.</span></div></li>
+    </ol>
+    <div class="ibtn"><button class="btn main" id="startBtn">시작하기</button><span class="muted">다음 화면에서 학생을 찾거나 [+ 새 학생]으로 문의를 적어요.</span></div>
+  </div>
   <div class="cols">
     <div class="box side">
       <div class="tools">
@@ -481,6 +507,8 @@ function loadMembers(){
 function loadResults(wid){
   return sb('GET', '/adm_results?wait_id=eq.' + wid + '&select=*&order=created_at.desc').then(function(r){ S.res[wid] = r || []; return S.res[wid]; });
 }
+// 처음 열면 과정 안내 → [시작하기] 뒤 학생 찾기 (2026-12-07 원장님)
+if (!/[?&](w|start)=/.test(location.search)) document.body.classList.add('intro');
 function boot(){
   TeacherAuth.ready.then(function(ctx){ S.me = ctx && ctx.profile || null; }).catch(function(){});
   Promise.all([loadRows(), loadTests().catch(function(){ S.tests = []; }), loadMembers()]).then(function(){
@@ -524,7 +552,7 @@ function stuView(on, who){
   if (on) window.scrollTo(0, 0);
 }
 function listView(){
-  S.sel = null; stuView(false); drawList(); history.replaceState(null, '', location.pathname);
+  S.sel = null; stuView(false); drawList(); history.replaceState(null, '', location.pathname + '?start=1');
   $('det').innerHTML = '<div class="box empty">왼쪽에서 학생을 고르거나 [+ 새 학생]으로 문의를 적어 주세요.</div>';
 }
 function openRow(id){
@@ -1161,7 +1189,7 @@ function p27Save(nm, school, ga, na){
 
 /* ── 새 학생 ── */
 function newForm(){
-  S.sel = null; drawList(); history.replaceState(null, '', location.pathname);
+  S.sel = null; drawList(); history.replaceState(null, '', location.pathname + '?start=1');
   stuView(true, '새 학생<small>문의 접수</small>');
   var y = nowYear() + 1;
   $('det').innerHTML = '<div class="step"><h2><span class="no">1</span>새 학생 · 문의 접수</h2><div class="grid">' +
@@ -1190,6 +1218,7 @@ document.addEventListener('click', function(e){
   var r = cur(), d = t.dataset;
   if (d.fil){ S.fil = d.fil; drawFil(); drawList(); return; }
   if (d.w){ S.omr = {}; openRow(+d.w); return; }
+  if (t.id === 'startBtn'){ document.body.classList.remove('intro'); window.scrollTo(0, 0); var q = $('q'); if (q) q.focus(); return; }
   if (t.id === 'newBtn'){ newForm(); return; }
   if (t.id === 'backBtn'){ listView(); return; }
   if (t.id === 'n-save'){ saveNew(); return; }
