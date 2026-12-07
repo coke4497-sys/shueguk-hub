@@ -675,7 +675,7 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
     await ap.evaluate(() => examDoc(false, false));
     await ap.waitForFunction(() => window.__printed >= 1, null, { timeout: 10000 }).catch(() => {});
     const cov = await ap.textContent('#print .admcover').catch(() => '');
-    t('입학 — 머리: 학원 이름 · 다음 줄 2027 중1 · 30분', /이수경 국어 입학 테스트/.test(cov) && /\d{4} 중1/.test(await ap.textContent('#print .admcover .agr').catch(() => '')) && /30분/.test(cov), cov);
+    t('입학 — 머리: 학원 이름 · 다음 줄 2027 중1 · 30분', /이수경국어 입학 테스트/.test(cov) && /\d{4} 중1/.test(await ap.textContent('#print .admcover .agr').catch(() => '')) && /30분/.test(cov), cov);
     t('입학 — 안내: 2순위 답 · 아는 만큼 성실하게', /2순위 답/.test(cov) && /아는 만큼 성실하게/.test(cov));
     const all = await ap.textContent('#print');
     t('입학 — 원 기출·독서 같은 과목명 없음', !/원 기출|독서/.test(all) && /입학 테스트/.test(await ap.textContent('#print .page:nth-child(2) .runhead').catch(() => '')));
