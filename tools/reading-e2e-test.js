@@ -639,6 +639,53 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
     await sp2.close();
   }
 
+  // ── Shuefit 입학 테스트(2026-12-07) — ?s=adm, 입학 시험지 양식 · 지문은 늘 새 쪽 왼쪽 위 ──
+  {
+    const AP = [
+      { id: 'adm-t-1', subject: '입학', title: '사고 영역', src: 'adm', srcname: '중1 입학 테스트 · 사고 영역', kind: '입학', area: '사고', grade: '', ord: 1, plain: '',
+        data: { passage: { blocks: [] }, notes: [], blanks: null, levels: ['공통'] }, imgs: {} },
+      { id: 'adm-t-2', subject: '입학', title: '가상 독해', src: 'adm', srcname: '중1 입학 테스트 · 독해 영역', kind: '입학', area: '독해', grade: '', ord: 2, plain: '',
+        data: { passage: { blocks: [{ p: '독해 지문 첫 문단입니다.' }, { p: '독해 지문 둘째 문단입니다.' }] }, notes: [], blanks: null, levels: ['공통'] }, imgs: {} }];
+    const AI = [];
+    [0, 1, 2, 3].forEach(k => AI.push({ id: 3000 + k, passage_id: 'adm-t-1', level: '공통', code: '00', sec_name: '원 기출', v: 1, ord: k + 1, kind: 'choice', data: ch('사고 문항 ' + (k + 1) + '?', '②', { box: [{ p: '보기 글 '.repeat(30) }] }), plain: '' }));
+    [0, 1].forEach(k => AI.push({ id: 3010 + k, passage_id: 'adm-t-2', level: '공통', code: '00', sec_name: '원 기출', v: 1, ord: k + 1, kind: 'choice', data: ch('독해 문항 ' + (k + 1) + '?', '③'), plain: '' }));
+    const ap = await b.newPage({ viewport: { width: 1280, height: 1000 } });
+    for (const mm of ['click', 'fill']) { const o = ap[mm].bind(ap); ap[mm] = async (sel, ...a) => { await ap.evaluate(s2 => window.__sfReveal && window.__sfReveal(s2), sel).catch(() => {}); return o(sel, ...a); }; }
+    await ap.addInitScript(() => { try { localStorage.setItem('shueguk_teacher_session_v2', JSON.stringify({ access_token: 'tok', refresh_token: 'R', expires_at: Math.floor(Date.now() / 1000) + 3600 })); } catch (e) {} window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
+    const ae = []; ap.on('pageerror', e => ae.push(e.message));
+    let askP = '', askPap = '';
+    await ap.route('**/*', async route => {
+      const u = route.request().url();
+      if (/\/rest\/v1\/shufit_reading_papers/.test(u)) { askPap = decodeURIComponent(u); return route.fulfill({ json: [{ id: 46, teacher: '이수경', title: '중1 입학 테스트', ids: AI.map(x => x.id), seq: null, print_date: null, school: '', updated_at: '2026-12-06' }] }); }
+      if (/\/rest\/v1\//.test(u)) {
+        const q = new URL(u), sp = q.searchParams;
+        if (q.pathname.endsWith('/reading_passages')) { if (!askP && sp.get('subject')) askP = decodeURIComponent(u); let rows = AP; if (sp.get('id')) rows = rows.filter(x => x.id === sp.get('id').replace(/^eq\./, '')); return route.fulfill({ json: rows }); }
+        if (q.pathname.endsWith('/reading_items')) { const pid = (sp.get('passage_id') || '').replace(/^eq\./, ''); return route.fulfill({ json: AI.filter(r => !pid || r.passage_id === pid) }); }
+        return route.fulfill({ json: [] });
+      }
+      if (u.startsWith('file://')) return route.continue();
+      return route.fulfill({ status: 200, body: '' });
+    });
+    await ap.goto(PAGE + '?s=adm&paper=46');
+    await ap.waitForFunction(() => typeof canPrint === 'function' && canPrint(), null, { timeout: 15000 }).catch(() => {});
+    t('입학 — 이름·작은 제목·과목 조건', (await ap.textContent('h1')) === 'Shuefit 입학 테스트' && /입학 테스트 관리/.test(await ap.textContent('.subt')) && askP.includes('subject=eq.입학') && askPap.includes('subject=eq.입학'), [askP, askPap]);
+    t('입학 — 문제지 열림 · 시험지 탭이 기본 · 학습지 탭 숨김', await ap.evaluate(() => canPrint()) && !(await ap.isVisible('#xTabs [data-x="pr"]')) && (await ap.getAttribute('#xTabs [data-x="ex"]', 'class') || '').includes('on'));
+    t('입학 — 시험지 칸은 대상 학년·시험 시간만', await ap.isVisible('#exAdmGrade') && await ap.isVisible('#exMin') && !(await ap.isVisible('#exSubj')) && !(await ap.isVisible('#exDes')) && (await ap.inputValue('#exMin')) === '30');
+    await ap.evaluate(() => examDoc(false, false));
+    await ap.waitForFunction(() => window.__printed >= 1, null, { timeout: 10000 }).catch(() => {});
+    const cov = await ap.textContent('#print .admcover').catch(() => '');
+    t('입학 — 머리: 학원 이름 · 다음 줄 2027 중1 · 30분', /이수경 국어학원 입학 테스트/.test(cov) && /\d{4} 중1/.test(await ap.textContent('#print .admcover .agr').catch(() => '')) && /30분/.test(cov), cov);
+    t('입학 — 안내: 2순위 답 · 아는 만큼 성실하게', /2순위 답/.test(cov) && /아는 만큼 성실하게/.test(cov));
+    const all = await ap.textContent('#print');
+    t('입학 — 원 기출·독서 같은 과목명 없음', !/원 기출|독서/.test(all) && /입학 테스트/.test(await ap.textContent('#print .page:nth-child(2) .runhead').catch(() => '')));
+    const pos = await ap.evaluate(() => { const ins = document.querySelector('#print .xb.instr'); if (!ins) return null; const pg = ins.closest('.page'), c = ins.closest('.col'); return { page: [].indexOf.call(pg.parentNode.children, pg), left: c.classList.contains('L'), first: c.querySelector('.xb') === ins, before: [].some.call(pg.querySelectorAll('.col .xb'), x => x !== ins && !!(x.compareDocumentPosition(ins) & 4)) }; });
+    t('입학 — 지문은 새 쪽 왼쪽 단 맨 위(사고 문항 뒤)', pos && pos.page >= 1 && pos.left && pos.first && !pos.before, JSON.stringify(pos));
+    t('입학 — 답안 기록표에 2순위 칸', (await ap.$$('#print .omrbox.adm .a2.s')).length === AI.length);
+    if (process.env.SHOT) { await ap.emulateMedia({ media: 'print' }); await ap.pdf({ path: process.env.SHOT + '/adm-exam.pdf', format: 'A4', printBackground: true, preferCSSPageSize: true }); await ap.emulateMedia({ media: 'screen' }); }
+    t('입학 — 스크립트 오류 없음', ae.length === 0, ae);
+    await ap.close();
+  }
+
   const m = await b.newPage({ viewport: { width: 390, height: 844 } });
   await m.route('**/*', r => pg.context() && r.request().url().startsWith('file://') ? r.continue() : (/rest\/v1\/reading_passages/.test(r.request().url()) && !/id=eq/.test(r.request().url()) ? r.fulfill({ json: P }) : r.fulfill({ status: 200, body: /auth/.test(r.request().url()) ? '{"access_token":"tok"}' : '[]' })));
   await m.goto(PAGE); await m.waitForSelector('#res .rc');
