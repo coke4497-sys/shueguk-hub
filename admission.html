@@ -379,7 +379,7 @@
   .rp2 .dh small{margin-left:auto;font-size:7.4pt}
   .rp2 .dp{font-size:7.6pt;opacity:.7}
   .rp2 .dd{font-size:8.8pt;line-height:1.45;font-weight:700}
-  .rp2 .dw{font-size:7.8pt}.rp2 .dw .num{font-size:10pt}
+  .rp2 .dw{font-size:7.8pt;line-height:1.5}.rp2 .dw .num{font-size:9pt}.rp2 .dw .wkl{font-weight:700;margin-right:2px}
   .rp2 .bot2{min-height:26mm}
   .rp2 .nl{position:relative;margin:12mm 2mm 0;height:16mm}
   .rp2 .nl .bandrow{position:absolute;left:0;right:0;top:0;height:5mm}
@@ -983,7 +983,12 @@ function rpPage2(r, x, t){
     var a = (x.areas || []).filter(function(y){ return y.name === ar.name; })[0] || { correct: 0, total: ar.to - ar.from + 1 };
     var p = a.total ? a.correct / a.total : 0, wq = [];
     for (var q = ar.from; q <= ar.to; q++) if (wrong[q]) wq.push(q);
-    return { ar: ar, a: a, p: p, l: lvOf(p), wq: wq, c: 'c' + (ai % 4) };
+    // 특히 약한 곳 — 틀린 문항을 능력 기준별로 묶음 (2026-12-07 원장님 확정)
+    var wk = [], wby = {};
+    wq.forEach(function(q){ var it = (t.items || []).filter(function(i){ return i.no === q; })[0], k = it && it.sk && ADM_SKILLS[it.sk] ? it.sk : '';
+      if (!wby[k]){ wby[k] = []; wk.push(k); } wby[k].push(q); });
+    var weak = wk.map(function(k){ return (k ? esc(ADM_SKILLS[k].name) : '그 밖') + '(<b class="num">' + wby[k].join('·') + '</b>번)'; }).join(' · ');
+    return { ar: ar, a: a, p: p, l: lvOf(p), wq: wq, weak: weak, c: 'c' + (ai % 4) };
   });
   // 수준 눈금 — 하·중·상 구간 폭은 점수 범위만큼, 표시는 내 점수 자리
   // 수준 눈금 (2026-12-06 원장님 "명료하지 않아요") — 0점~만점 수직선, 하·중·상 띠, 내 점수 바늘
@@ -1001,9 +1006,10 @@ function rpPage2(r, x, t){
       '<div class="p2sub">정답률 <b class="num">' + pctAll + '%</b> · 종합 수준 <b>' + cur[0] + '</b> (' + cur[1] + '~' + cur[2] + '점)</div>' +
       sc +
     '</div>' + radarSvg(t, x) + '</div>';
-  var chart = '<div class="box p2chart"><div class="ttl"><h2>영역별 성취</h2><small>맞힌 비율 · 50% 이상 중 · 75% 이상 상</small></div>' +
+  var few = A.some(function(z){ return z.a.total && z.a.total <= 4; });
+  var chart = '<div class="box p2chart"><div class="ttl"><h2>영역별 성취</h2><small>맞힌 비율 · 50% 이상 중 · 75% 이상 상' + (few ? ' · 문항이 적은 영역은 한 문항 차이로 수준이 바뀔 수 있어요' : '') + '</small></div>' +
     '<div class="crow head"><span></span><span class="track"><i class="gl" style="left:50%">중</i><i class="gl" style="left:75%">상</i></span><span></span><span></span></div>' +
-    A.map(function(z){ return '<div class="crow ' + z.c + '"><span class="cn"><b>' + esc(z.ar.name) + '</b><small>' + esc(z.ar.sub || '') + '</small></span>' +
+    A.map(function(z){ return '<div class="crow ' + z.c + '"><span class="cn"><b>' + esc(z.ar.name) + '</b><small>' + esc(z.ar.sub || '') + (z.ar.sub ? ' · ' : '') + z.a.total + '문항</small></span>' +
       '<span class="track"><i class="fill" style="width:' + Math.max(z.p * 100, 0.8) + '%"></i><i class="gl" style="left:50%"></i><i class="gl" style="left:75%"></i></span>' +
       '<span class="cv"><b class="num">' + z.a.correct + '</b> / ' + z.a.total + ' <small>' + Math.round(z.p * 100) + '%</small></span><span class="tag t' + z.l + '">' + z.l + '</span></div>'; }).join('') + '</div>';
   var cards = '<div class="p2diag">' + A.map(function(z){
@@ -1011,7 +1017,7 @@ function rpPage2(r, x, t){
     return '<div class="dg ' + z.c + '"><div class="dh"><b>' + esc(z.ar.name) + ' 영역</b><span class="tag t' + z.l + '">' + z.l + '</span><small>' + z.ar.from + '~' + z.ar.to + '번</small></div>' +
       '<div class="dp">' + esc(z.ar.power || '') + '</div>' +
       '<div class="dd">' + esc(d || '') + '</div>' +
-      '<div class="dw">' + (z.wq.length ? '틀린 문항 <b class="num">' + z.wq.join(' · ') + '</b>번' : '모두 맞혔습니다') + '</div></div>'; }).join('') + '</div>';
+      '<div class="dw">' + (z.wq.length ? '<span class="wkl">특히 약한 곳</span> ' + z.weak : '모두 맞혔습니다') + '</div></div>'; }).join('') + '</div>';
   return '<section class="rp rp2">' + rpHead(t, '상세 리포트', '학생 · 학부모님용') + rpInfo(r, x) + top + chart +
     '<div class="box p2dbox"><div class="ttl"><h2>영역별 진단</h2><small>맞힌 비율에 따른 진단</small></div>' + cards + '</div>' +
     '<div class="bot2"><div class="box opin"><div class="ttl"><h2>선생님 종합 의견</h2></div><div class="memo">' + esc(x.comment || '') + '</div></div>' +

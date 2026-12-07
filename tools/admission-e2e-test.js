@@ -216,7 +216,7 @@ let nextRes = 100;
     ok(process.env.ADM_SEED || (rv.length === 2 && /조건에 맞는 표현\s*2번/.test(rv[0]) && /고쳐 쓰기\s*4번/.test(rv[1]) && /조건을 번호로 나눈 뒤/.test(rv[0]) && !/음운·표준 발음/.test(rv.join(''))), '1쪽: 다시 공부할 것 — 틀린 문항을 능력 기준별로·공부 방법', rv);
     ok(/<b class="skn">조건에 맞는 표현<\/b>조건 표현/.test(await pg.innerHTML('#rcPrev .rp:nth-child(1) table.an')), '1쪽: 평가 요소 앞에 능력 기준'); }
   ok(/상세 리포트/.test(p2) && /학생 · 학부모님용/.test(p2) && /2\s*\/ 4/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .nl .bd.on')), '2쪽: 총점·수준');
-  ok(/사고 보통/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .p2diag .dg .dd')) && /틀린 문항 ?2번/.test(p2) && /틀린 문항 ?4번/.test(p2) && !/붉은/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .radar svg polygon')), '2쪽: 영역 진단·틀린 번호·그래프');
+  ok(/사고 보통/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .p2diag .dg .dd')) && (process.env.ADM_SEED || (/특히 약한 곳 조건에 맞는 표현\(2번\)/.test(p2) && /특히 약한 곳 고쳐 쓰기\(4번\)/.test(p2))) && /문항/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .p2chart .cn small')) && !/붉은/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .radar svg polygon')), '2쪽: 영역 진단·특히 약한 곳(능력 기준·번호)·문항 수·그래프');
   ok(/독서 기초부터/.test(p2) && /배정 예정 시간\s*정규 가 토 11:00 \(12\/16부터\)/.test(p2) && !/추천 학습/.test(p2), '2쪽: 종합 의견·배정 예정 시간');
   if (fail) console.log(p1, '\n', p2);
   if (SHOT){ await pg.evaluate(() => { document.getElementById('rcwrap').innerHTML = document.getElementById('rcPrev').innerHTML; document.body.classList.add('rc-print'); fitRc(document.getElementById('rcwrap')); });
