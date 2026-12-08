@@ -267,6 +267,10 @@ let nextRes = 100;
     const names = await pg.$$eval('.row .n', a => a.map(x => x.textContent));
     if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'adm-today.png') });
     ok(names.join() === '나오늘,가오늘' && /오늘 오전 8:00 입테 · 본원/.test(await pg.textContent('.row[data-w="91"]')) && /시간 순/.test(await pg.textContent('.dayhd')), '오늘 목록 = 시간 순 · 오늘 시각·장소');
+    await pg.fill('#q', '가오늘'); await pg.dispatchEvent('#q', 'input'); await pg.waitForTimeout(150);
+    { const hd = await pg.textContent('.dayhd'); ok(/전체 학생 검색 결과 · 1명/.test(hd) && !/오늘 상담/.test(hd), '접힌 채 찾으면 제목은 전체 학생 검색 결과(오늘 일정 제목 아님)', hd); }
+    await pg.fill('#q', ''); await pg.dispatchEvent('#q', 'input'); await pg.waitForTimeout(150);
+    ok(/시간 순/.test(await pg.textContent('.dayhd')), '찾기를 비우면 오늘 일정 제목으로 돌아온다');
     await pg.click('#moreBtn'); await pg.click('#fil [data-fil=전체]'); await pg.selectOption('#sortSel', 'name');
     const nm2 = await pg.$$eval('.row .n', a => a.map(x => x.textContent));
     ok(nm2.slice().sort((x, y) => x.localeCompare(y, 'ko')).join() === nm2.join() && await pg.evaluate(() => localStorage.getItem('adm_sort')) === 'name', '가나다 정렬 · 이 기기에 기억');
