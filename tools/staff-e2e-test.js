@@ -56,6 +56,7 @@ const SPEC = o => '사유\n#spec ' + JSON.stringify(o);
 const SPANS = [
   { book: '정규', from_class_id: 'r002', apply_date: '2026-10-21', reason: SPEC({ before: { teacher: '은지' }, after: { teacher: '슈' } }) },   // 이 날부터 슈T
   { book: '정규', from_class_id: 'r003', apply_date: '2026-10-22', reason: SPEC({ end: true }) },                                          // 다음 날부터 없음 — 10/21은 그대로
+  { book: '정규', from_class_id: 'r099', apply_date: '2026-10-20', reason: SPEC({ before: { teacher: '은지' }, after: { teacher: '은지' } }) },   // 앞선 변경 기록 — 그래도 10/21은 snap으로(리포트 e2880b2)
   { book: '정규', from_class_id: 'r099', apply_date: '2026-10-22', reason: SPEC({ end: true, snap: { day: '수', start: '6:00', end: '7:00', location: '본원', teacher: '은지', name: '지운 반', roster: '바' } }) },   // 지운 반 — 10/21은 snap으로
   { book: '정규', from_class_id: 'r098', apply_date: '2026-10-21', reason: SPEC({ end: true, snap: { day: '수', start: '6:00', end: '7:00', location: '본원', teacher: '은지', name: '이미 끝난 반', roster: '사' } }) },
 ];

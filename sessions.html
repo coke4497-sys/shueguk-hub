@@ -463,7 +463,8 @@ var CORE = (function(){
     });
     var have = {}; classes.forEach(function(c){ have[c.book + '|' + c.id] = 1; });
     Object.keys(spans).forEach(function(k){
-      var sn = spans[k][0].snap; if (have[k] || !sn) return;
+      // snap = 종강(end) 기록의 사본(가장 늦은 것) — 앞선 담당 변경 기록이 있는 반도 되살린다(리포트 e2880b2 와 같은 고침)
+      var sns = spans[k].filter(function(x){ return x.end && x.snap; }), sn = sns.length ? sns[sns.length - 1].snap : null; if (have[k] || !sn) return;
       var bk = k.split('|')[0], id = k.slice(bk.length + 1);
       classes.push({ book: bk, id: id, day: sn.day, start: sn.start, name: sn.name, kind: '', roster: String(sn.roster || ''), wk: wkIdYmd(id), ghost: true });
     });

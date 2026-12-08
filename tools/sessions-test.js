@@ -443,6 +443,11 @@ ok('didElsewhere: 미리·먼저·선행·앞서도 한 것으로', CORE.didElse
   const row = n => R.rows.find(r => r.name === n);
   ok('적용일: 11/12 종강 목요일 반은 11/5 한 번만', row('다라') && row('다라').count === 1, row('다라') && row('다라').detail);
   ok('적용일: 지운 반(snap)은 변경일 전 수요일 11/4·11/11 두 번', row('마바') && row('마바').count === 2, row('마바') && row('마바').detail);
+  // 지운 반에 앞선 담당 변경 기록(11/7)과 뒤의 종강 기록(12/14, snap)이 함께 있으면 — 변경일 사이 날짜도 센다(리포트 e2880b2 와 같은 고침)
+  const R3 = CORE.build({ classes: [], periods: [], logs: [], students: st,
+    spans: [{ book: '정규', from_class_id: 'r010', apply_date: '2026-11-07', reason: SPEC({ before: { teacher: '연주', location: '민트초코' }, after: { teacher: '슈', location: '본원' } }) },
+            { book: '정규', from_class_id: 'r010', apply_date: '2026-12-14', reason: SPEC({ end: true, snap: { day: '수', start: '5:00', end: '6:30', location: '본원', teacher: '슈', name: '중2 인계반', roster: '마바' } }) }] }, 2026, 11);
+  ok('적용일: 앞선 담당 변경이 있는 지운 반도 종강 전 수요일 11/4~11/25 네 번', R3.rows.find(r => r.name === '마바') && R3.rows.find(r => r.name === '마바').count === 4, R3.rows.find(r => r.name === '마바'));
   const R2 = CORE.build({ classes: [cls('정규', 'r001', '목', '5:00', '정리정독 중2', '다라')], periods: [], logs: [], students: st,
     spans: [{ book: '정규', from_class_id: 'r001', apply_date: '2026-11-01', reason: SPEC({ end: true }) }] }, 2026, 12);
   ok('적용일: 종강 뒤 달에는 목록에서 빠진다', !R2.rows.find(r => r.name === '다라'));
