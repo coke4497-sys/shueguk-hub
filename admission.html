@@ -594,7 +594,8 @@ function drawList(){
   var list = sortRows(S.rows.filter(function(r){ return (q && !S.more ? true : inFil(r, S.fil)) && (!q || (r.name + r.school).replace(/\s/g, '').indexOf(q) >= 0); }));
   if (S.fil === '오늘' && !(q && !S.more)) list.sort(function(a, b){ var x = kstLocal(todayEvs(a)[0].at), y = kstLocal(todayEvs(b)[0].at); return x < y ? -1 : x > y ? 1 : 0; });
   var t = todayYmd(), d = new Date(t + 'T00:00:00Z');
-  var head = S.fil === '오늘' ? '<div class="dayhd">' + (+t.slice(5, 7)) + '/' + (+t.slice(8, 10)) + ' (' + '일월화수목금토'[d.getUTCDay()] + ') 오늘 상담·입학테스트 · 시간 순</div>' : '';
+  var all = !!(q && !S.more);   // 접힌 채 이름 찾기 = 모든 학생에서 찾는다 — '오늘 일정' 제목을 붙이지 않는다(Codex 검토)
+  var head = all ? '<div class="dayhd">전체 학생 검색 결과 · ' + list.length + '명</div>' : S.fil === '오늘' ? '<div class="dayhd">' + (+t.slice(5, 7)) + '/' + (+t.slice(8, 10)) + ' (' + '일월화수목금토'[d.getUTCDay()] + ') 오늘 상담·입학테스트 · 시간 순</div>' : '';
   $('list').innerHTML = list.length ? head + list.map(function(r){
     var td = todayEvs(r).map(function(e){ return '<span class="tag td">오늘 ' + esc(hmLabel(e.at)) + ' ' + e.k + (e.k === '입테' && r.test_loc ? ' · ' + esc(r.test_loc) : '') + '</span>'; }).join('');
     return '<button class="row' + (S.sel === r.id ? ' on' : '') + '" data-w="' + r.id + '"><span class="n">' + esc(r.name) + '</span> <span class="s">' +
