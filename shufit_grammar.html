@@ -1432,7 +1432,7 @@ function exBlocks(teacher){
     const first=BYID[g[0]];
     if(first.pid){
       const a=n+1, b=n+g.length;
-      out.push(mk(`<div class="xb instr" data-keepnext="1">${EX_DES==='A'?'※ ':''}[${g.length>1?a+'~'+b:a}] 다음 글을 읽고 물음에 답하시오.</div>`));
+      out.push(mk(`<div class="xb instr" data-keepnext="1" data-pstart="1">${EX_DES==='A'?'※ ':''}[${g.length>1?a+'~'+b:a}] 다음 글을 읽고 물음에 답하시오.</div>`));
       const ps=mk(`<div class="xb passage gq" data-split="kids">${PAS[first.pid]||''}</div>`);
       // 겉 상자 하나뿐이면 벗겨 문단을 직접 자식으로(단을 넘을 때 문단 단위로 나누려고)
       while(ps.children.length===1 && ps.firstElementChild.children.length>1 && !/^(TABLE|P)$/.test(ps.firstElementChild.tagName)){ const w=ps.firstElementChild; ps.replaceChildren(...w.childNodes); }
@@ -1474,7 +1474,9 @@ function exLayout(host, M, teacher){
   const nextCol=()=>{ if(cur.i===0) cur.i=1; else newPage(); };
   const isEmpty=c=>!c.querySelector('.xb');
   const fits=c=>{ const last=c.lastElementChild; return !last || last.getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom-0.5; };
+  /* 지문은 늘 새 단 맨 위에서 시작한다 — Shuefit 독서 exLayout 과 같은 규칙(PR #424 Codex 검토, 시험지 배치는 두 벌) */
   const place=el=>{
+    if(el.dataset.pstart){ delete el.dataset.pstart; if(!isEmpty(col())) nextCol(); }
     const c=col(); c.appendChild(el);
     if(fits(c)) return;
     c.removeChild(el);
@@ -1482,8 +1484,23 @@ function exLayout(host, M, teacher){
     if(mode==='none'){
       if(!isEmpty(c)){ const prev=c.lastElementChild; if(prev && prev.dataset.keepnext && c.querySelectorAll('.xb').length>1){ c.removeChild(prev); nextCol(); place(prev); place(el); return; } nextCol(); place(el); return; }
       c.appendChild(el);
-      for(const z of [0.97,0.94,0.91,0.88]){ el.style.zoom=z; if(fits(c)) return; }
-      return;   // 그래도 넘치면 그대로(잘림은 검수에서)
+      const zs=[0.97,0.94,0.91,0.88];
+      for(const z of zs){ el.style.zoom=z; if(fits(c)) return; }
+      /* 문항 하나가 단보다 길면 줄여도 잘린다 — 발문·보기·선지 단위로 나눠 다음 단에 잇는다(Shuefit 독서와 같은 규칙, PR #426 Codex 검토) */
+      const parts=[...el.children];
+      if(parts.length>1){
+        el.style.zoom=''; c.removeChild(el);
+        const shell=el.cloneNode(false); c.appendChild(shell);
+        let k=0; for(; k<parts.length; k++){ shell.appendChild(parts[k]); if(!fits(c)){ shell.removeChild(parts[k]); break; } }
+        if(k>0 && k<parts.length){
+          shell.classList.add('cont-bottom');
+          const rest=el.cloneNode(false); rest.classList.add('cont-top');
+          for(; k<parts.length; k++) rest.appendChild(parts[k]);
+          nextCol(); place(rest); return;
+        }
+        c.removeChild(shell); parts.forEach(x=>el.appendChild(x)); c.appendChild(el); el.style.zoom=zs[zs.length-1];
+      }
+      return;
     }
     if(mode==='kids'){
       const kids=[...el.children], shell=el.cloneNode(false); shell.classList.add('cont-bottom'); shell.classList.remove('pend');
@@ -1893,7 +1910,7 @@ window.SFEMBED={
   }
 };
 </script>
-<script src="https://coke4497-sys.github.io/shueguk-h-work/oh.js?v=20261206"></script>
+<script src="https://coke4497-sys.github.io/shueguk-h-work/oh.js?v=20261208"></script>
 <script src="assets/shufit-upload.js"></script>
 <script>try{ ShufitUpload.mount('문법'); }catch(e){}</script>
 </body>

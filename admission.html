@@ -553,7 +553,7 @@ function rowGroup(r){ return r.status === '대기' ? '진행' : (r.status === '�
 // 2026-12-07 원장님 "오늘 입학 상담 친구를 확인하는 리스트 · 정렬 기능" — 오늘(한국 날짜)에 상담·입학테스트가 잡힌 학생, 오늘부터 앞으로 일정이 있는 학생
 function todayYmd(){ return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 10); }
 function evs(r){ var out = []; if (r.cs_at) out.push({ k: '상담', at: r.cs_at }); if (r.test_at) out.push({ k: '입테', at: r.test_at }); return out; }
-function todayEvs(r){ var t = todayYmd(); return evs(r).filter(function(e){ return kstLocal(e.at).slice(0, 10) === t; }); }
+function todayEvs(r){ var t = todayYmd(); return evs(r).filter(function(e){ return kstLocal(e.at).slice(0, 10) === t; }).sort(function(a, b){ var x = kstLocal(a.at), y = kstLocal(b.at); return x < y ? -1 : x > y ? 1 : 0; }); }   // 시각 순 — [0]이 그날 가장 이른 일정(PR #422 Codex 검토)
 function nextEv(r){ var t = todayYmd(), best = null; evs(r).forEach(function(e){ var v = kstLocal(e.at); if (v.slice(0, 10) >= t && (!best || v < best.v)) best = { k: e.k, at: e.at, v: v }; }); return best; }
 function inFil(r, f){
   if (f === '전체') return true;
@@ -724,7 +724,7 @@ function resHtml(x){
     (x.wrong && x.wrong.length ? '<div class="wrongs">' + x.wrong.map(function(n){ return '<span>' + n + '번</span>'; }).join('') + '</div>' : '<div class="note">모두 맞혔습니다.</div>') + '</div>';
 }
 function omrHtml(){
-  var t = testOf(($('t-key') && $('t-key').value) || (S.tests[0] && S.tests[0].key)), a = S.omr.ans || {};
+  var t = (cur() && testFor(cur())) || testOf(S.tests[0] && S.tests[0].key), a = S.omr.ans || {};   // 화면에 남은 옛 선택란 대신 고른 시험 상태(PR #430 Codex 검토)
   if (!t) return '';
   var a2 = S.omr.alt || {};
   return '<div class="res"><div class="top"><b>답 직접 입력</b><span class="msg">학생 답안지를 보고 번호를 눌러 주세요. 다시 누르면 지워져요.</span></div>' +
@@ -839,7 +839,7 @@ function finish(r, x, answers, okMap, subId){
   }).then(function(){ act('입학테스트 채점', r.name, score + '점', false); return score; });
 }
 function startTake(r){
-  var t = testOf($('t-key').value); if (!t || !t.hw_code){ setMsg('m-take', '이 시험의 H WORK 과제가 없습니다.', 'err'); return; }
+  var t = testFor(r); if (!t || !t.hw_code){ setMsg('m-take', '이 시험의 H WORK 과제가 없습니다.', 'err'); return; }
   setMsg('m-take', '응시를 만드는 중…');
   var w = window.open('', '_blank');
   sb('POST', '/adm_results', { wait_id: r.id, test_key: t.key, name: r.name, school: r.school, grade: r.grade, by_name: myName() }).then(function(rows){
@@ -854,9 +854,16 @@ function findSub(r, x, quiet){
   var t = testOf(x.test_key); if (!t || !t.hw_code) return Promise.resolve(false);
   var since = new Date(new Date(x.started_at).getTime() - 60000).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16);
   return sb('GET', '/hwork_submissions?teacher=eq.' + encodeURIComponent(t.hw_teacher) + '&code=eq.' + encodeURIComponent(t.hw_code) + '&name=eq.' + encodeURIComponent(r.name) +
-      '&ts=gte.' + encodeURIComponent(since) + '&select=id,ts,answers,detail,timelog,away_n,away_sec&order=id.asc&limit=5').then(function(rows){
-    var used = {}; (S.res[r.id] || []).forEach(function(y){ if (y.sub_id) used[y.sub_id] = 1; });
-    var sub = (rows || []).filter(function(y){ return !used[y.id]; })[0];
+      '&ts=gte.' + encodeURIComponent(since) + '&select=id,ts,school,grade,answers,detail,timelog,away_n,away_sec&order=id.asc&limit=20').then(function(rows){
+    // 동명이인 — 학교가 다르면 잇지 않고, 다른 응시 기록에 이미 이은 제출도 뺀다(PR #412 Codex 검토)
+    var schK = function(v){ return String(v || '').replace(/\s+/g, '').replace(/고등학교$/, '고').replace(/중학교$/, '중').replace(/초등학교$/, '초'); };
+    rows = (rows || []).filter(function(y){ return !r.school || schK(y.school) === schK(r.school); });
+    if (!rows.length) return [rows, []];
+    return sb('GET', '/adm_results?sub_id=in.(' + rows.map(function(y){ return y.id; }).join(',') + ')&select=id,sub_id').then(function(us){ return [rows, us || []]; });
+  }).then(function(pair){
+    var rows = pair[0], used = {}; (S.res[r.id] || []).forEach(function(y){ if (y.sub_id && y.id !== x.id) used[y.sub_id] = 1; });
+    pair[1].forEach(function(y){ if (y.sub_id && y.id !== x.id) used[y.sub_id] = 1; });
+    var sub = rows.filter(function(y){ return !used[y.id]; })[0];
     if (!sub){ if (!quiet) setMsg('m-take', '아직 제출이 없습니다. 학생이 H WORK에서 [제출하기]를 눌렀는지 확인해 주세요.'); return false; }
     var ok = {}, ans = {}; Object.keys(sub.detail || {}).forEach(function(q){ var d = sub.detail[q] || {}; ok[q] = d.ok === true; ans[q] = d.mine != null ? String(d.mine) : ''; });
     x.submitted_at = new Date(sub.ts.replace(' ', 'T') + ':00+09:00').toISOString();
@@ -873,7 +880,7 @@ function pollSubs(){
 }
 setInterval(pollSubs, 15000);
 function omrSave(r){
-  var a = S.omr.ans || {}, t = testOf($('t-key').value);
+  var a = S.omr.ans || {}, t = testFor(r);
   if (!t || !t.hw_code){ setMsg('m-omr', '이 시험의 H WORK 과제(정답)가 없습니다.', 'err'); return; }
   setMsg('m-omr', '채점하는 중…');
   var go = S.omr.rid ? Promise.resolve((S.res[r.id] || []).filter(function(y){ return y.id === S.omr.rid; })[0]) :
@@ -1049,7 +1056,10 @@ function printRc(){
   var p = S.rcFor, k = S.ikFor; if (!p && !k) return;
   $('rcwrap').innerHTML = p ? rcHtml(p[0], p[1], p[2]) : intakeDoc(k[0], k[1]);
   var old = document.title; document.title = p ? p[0].name + ' 입학테스트 진단 결과지' : k[0].name + ' 입학 카드';
-  document.body.classList.add('rc-print'); if (p) fitRc($('rcwrap'));
+  document.body.classList.add('rc-print');
+  // #rcwrap 은 인쇄 때만 보여 여기서는 크기를 잴 수 없다 — 미리보기에서 맞춘 줄임 단계를 그대로 옮긴다(PR #436 Codex 검토)
+  if (p){ var pv = $('rcPrev') && $('rcPrev').querySelector('.rvw'), wv = $('rcwrap').querySelector('.rvw');
+    if (pv && wv) ['tight', 'tighter'].forEach(function(c){ if (pv.classList.contains(c)) wv.classList.add(c); }); }
   var done = function(){ document.body.classList.remove('rc-print'); document.title = old; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(ok){ setTimeout(ok, 3000); })]) : Promise.resolve()).then(function(){ window.print(); });
@@ -1150,7 +1160,9 @@ function doRegister(r, force){
       S.reg = { wid: r.id, token: token, name: name, stuId: stu && stu.id, school: school, grade: grade };
       act('신입 등록', name + ' (' + school + ' ' + grade + ')', '입학 메뉴', true);
       S.fil = '입학';
-      return patchRow(r, { status: '입학', done_note: '입학 메뉴에서 등록 · ' + todayKst(), done_by_name: myName(), updated_by_name: myName() }, '등록 · 입학');
+      var pr = { status: '입학', done_note: '입학 메뉴에서 등록 · ' + todayKst(), done_by_name: myName(), updated_by_name: myName() };
+      if (stu && stu.id) pr.student_id = stu.id;   // 등록한 학생을 대기 줄에 잇는다 — 새로고침 뒤 시간표 배치도 이 학생으로(PR #412 Codex 검토)
+      return patchRow(r, pr, '등록 · 입학');
     }).then(function(){ drawDet(); var e = $('det').querySelector('[data-place]'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   }).catch(function(e){ setMsg('m-reg', '등록하지 못했습니다 — ' + e.message, 'err'); });
 }
@@ -1230,6 +1242,15 @@ function ttAppend(nm, c, tok){
 }
 function md(ymd){ return (+ymd.slice(5, 7)) + '/' + (+ymd.slice(8, 10)); }
 function doPlace(r){
+  // 등록한 학생(대기 줄 student_id)이 있으면 그 학생의 이름·학교·번호로 — 대기 이름과 다르게 등록했어도 다른 학생에 잇지 않게
+  if (!(S.reg && S.reg.wid === r.id) && r.student_id){
+    setMsg('m-pl', '등록한 학생을 확인하는 중…');
+    sb('GET', '/students?id=eq.' + r.student_id + '&select=id,name,school,grade,code').then(function(rows){
+      var s0 = rows && rows[0]; if (!s0){ setMsg('m-pl', '등록한 학생 정보를 찾지 못했습니다. 슈스 링크에서 확인해 주세요.', 'err'); return; }
+      S.reg = { wid: r.id, token: s0.code, name: s0.name, stuId: s0.id, school: s0.school, grade: s0.grade }; doPlace(r);
+    }, function(e){ setMsg('m-pl', '등록한 학생을 확인하지 못했습니다 — ' + e.message, 'err'); });
+    return;
+  }
   var nm = (S.reg && S.reg.wid === r.id && S.reg.name) || r.name, school = (S.reg && S.reg.wid === r.id && S.reg.school) || r.school;
   var picks = [['p-a', 'class_a'], ['p-b', 'class_b'], ['p-p', 'naeshin_a'], ['p-c', 'naeshin_b']].map(function(p){ return { c: ttPick(p[0]), col: p[1] }; }).filter(function(p){ return p.c; });
   var ga = $('p27g') ? $('p27g').value : '', na = $('p27n') ? $('p27n').value : '';

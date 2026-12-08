@@ -184,9 +184,10 @@ let nextRes = 100;
     const W = [2, 6, 8, 9, 12, 15, 18, 20], det = {}, alt = {};
     ITEMS.forEach(i => { const a = +KEY[i.no].ans, w = W.includes(i.no); det[i.no] = { ok: !w, mine: String(w ? (a % 5) + 1 : a) }; });
     alt[2] = KEY[2].ans; alt[9] = KEY[9].ans; alt[15] = String((+KEY[15].ans + 1) % 5 + 1); alt[5] = String(+KEY[5].ans % 5 + 1); alt[11] = String(+KEY[11].ans % 5 + 1);
-    DB.subs.push({ id: 900, ts: '2026-12-06 14:05', name: '박보검', detail: det, timelog: { act: 1500, alt } });
-  } else
-  DB.subs.push({ id: 900, ts: '2026-12-06 14:05', name: '박보검', detail: { 1: { ok: true, mine: '5' }, 2: { ok: false, mine: '3' }, 3: { ok: true, mine: '2' }, 4: { ok: false, mine: '' } }, timelog: { act: 600, alt: { 2: 1 } } });
+    DB.subs.push({ id: 900, ts: '2026-12-06 14:05', name: '박보검', school: '화정초등학교', detail: det, timelog: { act: 1500, alt } });
+  } else {
+  DB.subs.push({ id: 899, ts: '2026-12-06 14:01', name: '박보검', school: '서정초', detail: { 1: { ok: false, mine: '1' } } });   // 학교가 다른 동명이인 — 잇지 않는다
+  DB.subs.push({ id: 900, ts: '2026-12-06 14:05', name: '박보검', school: '화정초', detail: { 1: { ok: true, mine: '5' }, 2: { ok: false, mine: '3' }, 3: { ok: true, mine: '2' }, 4: { ok: false, mine: '' } }, timelog: { act: 600, alt: { 2: 1 } } }); }
   await pg.click('[data-find]'); await pg.waitForSelector('.res .big');
   ok(/50/.test(await pg.textContent('.res .big')) && /2번/.test(await pg.textContent('.wrongs')) && /4번/.test(await pg.textContent('.wrongs')), 'H WORK 제출로 결과: 50점 · 틀린 2·4번');
   ok((await pg.$$('.bar')).length === 2 && DB.res[0].sub_id === 900 && JSON.stringify(DB.res[0].areas) === JSON.stringify([{ name: '사고', correct: 1, total: 2 }, { name: '문법', correct: 1, total: 2 }]), '영역별 막대 · 제출 번호 이음');
