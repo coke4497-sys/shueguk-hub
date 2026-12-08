@@ -18,7 +18,7 @@ if (process.env.ADM_SEED){   // 실제 시험 모양으로 성적표 쪽 수 확
 }
 const DB = {
   wait: [
-    { id: 1, kind: '예비', name: '박보검', year: 2027, grade: '중1', school: '화정초', phone_parent: '01012345678', memo: '첫 문의', status: '대기', started_on: '2026-12-01', author_name: '이수경', cs_stage: '문의', cs_via: '전화', cs_by: 'u-park', cs_by_name: '박언호대표님', cs_at: '2027-02-08T06:00:00Z', cs_mode: '전화', test_loc: '화정센터', cs_note: '독서가 약함', test_by: 'u-park', test_by_name: '박언호대표님', test_at: '2027-02-10T07:30:00Z', test_score: '', test_result: '', test_note: '', result_note: '', cs_log: [], done_note: '' },
+    { id: 1, kind: '예비', name: '박보검', year: 2027, grade: '중1', school: '화정초', phone_parent: '01012345678', memo: '첫 문의', status: '대기', started_on: '2026-12-01', author_name: '이수경', cs_stage: '문의', cs_via: '전화', cs_by: PARK, cs_by_name: '박언호대표님', cs_at: '2027-02-08T06:00:00Z', cs_mode: '전화', test_loc: '화정센터', cs_note: '독서가 약함', test_by: PARK, test_by_name: '박언호대표님', test_at: '2027-02-10T07:30:00Z', test_score: '', test_result: '', test_note: '', result_note: '', cs_log: [], done_note: '', student_id: null },
     { id: 2, kind: '예비', name: '이지난', year: 2027, grade: '중1', school: '화정초', phone_parent: '', memo: '', status: '입테탈락', started_on: '2026-11-01', author_name: '', cs_stage: '결과 안내', cs_log: [] }
   ],
   res: [], students: [{ id: 9, seq: 40, name: '김재원', school: '화정중', grade: '2026 중등 1학년', student_id: '11112222', enrolled: '재원', code: 'aaaaaaaaaa' }],
@@ -98,7 +98,7 @@ let nextRes = 100;
   await pg.waitForSelector('#startBtn');
   console.log('⓪ 과정 안내');
   ok(await pg.evaluate(() => document.body.classList.contains('intro') && getComputedStyle(document.querySelector('.cols')).display === 'none'), '처음엔 안내만 · 목록 숨김');
-  ok((await pg.$$('.isteps li')).length === 5 && (await pg.$$('.isteps li.here')).length === 2 && /대기 슈스/.test(await pg.textContent('#intro')) && /슈퍼스타 관리/.test(await pg.textContent('a.back')), '전체 흐름 다섯 단계 · 이 화면은 3~4단계 · 슈퍼스타 관리로 돌아가기');
+  ok((await pg.$$('.isteps li')).length === 5 && (await pg.$$('.isteps li.here')).length === 3 && /대기 슈스/.test(await pg.textContent('#intro')) && /슈퍼스타 관리/.test(await pg.textContent('a.back')), '전체 흐름 다섯 단계 · 이 화면은 2~4단계 · 슈퍼스타 관리로 돌아가기');
   await pg.click('#startBtn');
   await pg.waitForSelector('.row');
   ok(await pg.isVisible('#newBtn') && await pg.isVisible('#q'), '[시작하기] 뒤 학생 찾기·[+ 새 학생]');
@@ -122,12 +122,21 @@ let nextRes = 100;
   await pg.click('#startBtn'); await pg.waitForSelector('.row[data-w="1"]');
   await pg.click('.row[data-w="1"]'); await pg.waitForSelector('.step');
   ok((await pg.$$('.step')).length === 7, '일곱 단계가 보임');
-  console.log('② 대표님 전화 · 입테 일정 (대기 슈스에서 잡고 여기서는 보기만)');
-  r = await pg.evaluate(() => { const st = document.querySelectorAll('.step')[1]; return { h: st.querySelector('h2').textContent, inputs: st.querySelectorAll('input,select,textarea,[data-save]').length, txt: st.querySelector('#sched').textContent, href: st.querySelector('#wtLink').getAttribute('href') }; });
-  ok(/대표님 전화 · 입학테스트 일정/.test(r.h) && r.inputs === 0, '2단계는 입력 칸 없이 보기만');
-  ok(/2\/8 \(월\) 오후 3:00 · 전화 · 박언호 대표님/.test(r.txt) && /2\/10 \(수\) 오후 4:30 · 화정센터 · 박언호 대표님/.test(r.txt) && /독서가 약함/.test(r.txt), '잡아 둔 전화 상담·입학테스트 일정 · 메모 표시');
-  ok(/superstar\.html\?cs=1#wait$/.test(r.href), '[대기 슈스에서 일정 잡기 · 고치기] 링크');
+  console.log('② 상담 · 입테 일정 (이 화면에서 잡고 고친다)');
+  r = await pg.evaluate(() => { const st = document.querySelectorAll('.step')[1]; return { h: st.querySelector('h2').textContent, wt: !!st.querySelector('#wtLink'), by: st.querySelector('#t-by').value, d: st.querySelector('#t-date').value, tm: st.querySelector('#t-time').value, loc: st.querySelector('#t-loc').value, cby: st.querySelector('#c-by').value, note: st.querySelector('#c-note').value, mode: (st.querySelector('#c-mode .pill.on') || {}).textContent }; });
+  ok(/상담 · 입학테스트 일정/.test(r.h) && !r.wt, '2단계 = 입력 칸 (대기 슈스 링크 없음)');
+  ok(r.d === '2027-02-10' && r.tm === '16:30' && r.loc === '화정센터' && r.by === PARK && r.cby === PARK && r.note === '독서가 약함' && r.mode === '전화', '잡아 둔 일정·상담 값이 칸에 채워짐');
   ok(/2\/10 \(수\) 오후 4:30 · 화정센터/.test(await pg.textContent('.step:nth-of-type(3)')), '3단계에 일정 요약');
+  await pg.fill('#call-memo', '토요일 가능'); await pg.click('[data-call="1"]');
+  await pg.waitForFunction(() => /통화 기록을 남겼습니다/.test((document.getElementById('m-call') || {}).textContent || ''));
+  let wp2 = calls.waitPatch[calls.waitPatch.length - 1];
+  ok(/^통화 · 토요일 가능$/.test(wp2.cs_log[wp2.cs_log.length - 1].what) && /통화 · 토요일 가능/.test(await pg.textContent('.step:nth-of-type(2) h3.sub')), '[통화했어요] = cs_log 통화 줄 · 제목에 표시');
+  const dm0 = calls.dm.length;
+  await pg.fill('#t-date', '2027-02-12'); await pg.selectOption('#t-time', '15:00'); await pg.click('[data-save="test"]');
+  await pg.waitForFunction(() => /저장했습니다/.test((document.getElementById('m-test') || {}).textContent || ''));
+  wp2 = calls.waitPatch[calls.waitPatch.length - 1];
+  ok(wp2.test_at === '2027-02-12T15:00:00+09:00' && wp2.test_loc === '화정센터' && wp2.test_by === PARK && wp2.cs_stage === '입테 예정', '일정 저장 — 시각·장소·담당·단계');
+  ok(calls.dm.length === dm0 + 1 && /\[입학상담\] 박보검 입학테스트 2\/12 \(금\) 오후 3:00 · 화정센터/.test(calls.dm[calls.dm.length - 1].p_text), '바뀐 일정 → 담당자께 슈톡 DM');
   console.log('②-2 패드 입학 신청서');
   ok(/아직 받지 않음/.test(await pg.textContent('.intk')), '신청서 아직 없음 표시');
   ok(await pg.evaluate(() => { const st = document.querySelectorAll('.step')[2]; return /입학상담 및 입학테스트/.test(st.querySelector('h2').textContent) && !!st.querySelector('.intk') && /입학 카드 작성[\s\S]*입학 시험지 인쇄[\s\S]*입학테스트 응시/.test(st.textContent) && !document.querySelectorAll('.step')[0].querySelector('.intk'); }), '3단계 = 입학상담 및 입학테스트(입학 카드 작성 · 입학 시험지 인쇄 · 응시)');
@@ -237,7 +246,7 @@ let nextRes = 100;
   ok(st && /^[a-z0-9]{10}$/.test(st.code) && st.student_id === '12345678' && st.seq === 41 && st.grade === '2027 중등 1학년' && st.phone_parent1 === '01012345678' && st.phone_student === '01099998888', '학생 등록 · 접근코드·학생ID·순서·연락처(입학 카드)');
   const add = calls.gas.find(g => g.action === 'addStudent');
   ok(add && add.token === st.code && add.force === '1', '시트 사본에 같은 접근코드');
-  ok(DB.wait[0].status === '입학', '대기 슈스 줄 입학');
+  ok(DB.wait[0].status === '입학' && DB.wait[0].student_id === 50, '대기 슈스 줄 입학 · 등록한 학생 번호(student_id)');
   if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'adm-detail.png'), fullPage: true });
   console.log('⑦ 시간표 배치');
   const kinds = await pg.evaluate(() => ['p-a', 'p-b', 'p-p', 'p-c'].map(id => [].map.call(document.querySelectorAll('#' + id + ' option'), o => o.value).filter(Boolean).join(',')));

@@ -431,19 +431,19 @@
   <a class="back" href="https://coke4497-sys.github.io/shueguk-report/superstar.html">← 슈퍼스타 관리</a>
   <div class="hd">
     <div><small>SHUEGUK · 신입 슈스</small><h1>신입 슈스 입학</h1></div>
-    <p>입학테스트 당일 — 시험, 입학 카드, 대표님 상담, 성적표부터 등록·시간표 배치까지 이 화면에서 합니다.</p>
+    <p>학생 한 명의 입학 과정 — 안내 전화·입테 일정부터 시험, 입학 카드, 성적표, 등록·시간표 배치까지 이 화면에서 합니다.</p>
   </div>
-  <div class="flow"><span><b>1</b>학생 정보</span><span><b>2</b>대표님 전화 · 입테 일정</span><span><b>3</b>입학상담 · 입학테스트</span><span><b>4</b>성적표</span><span><b>5</b>결과 안내</span><span><b>6</b>등록</span><span><b>7</b>시간표 배치</span></div>
+  <div class="flow"><span><b>1</b>학생 정보</span><span><b>2</b>상담 · 입테 일정</span><span><b>3</b>입학상담 · 입학테스트</span><span><b>4</b>성적표</span><span><b>5</b>결과 안내</span><span><b>6</b>등록</span><span><b>7</b>시간표 배치</span></div>
   <div class="box" id="intro">
     <h2 class="ih">신입 슈스는 이렇게 맞이합니다</h2>
     <ol class="isteps">
       <li><b>1</b><div><strong>전화 문의 → 대기생 등록</strong><span>학원에 다니고 싶다는 전화가 오면 <em>대기 슈스</em>(또는 슈톡 [대기생 등록])에 적습니다.</span></div></li>
-      <li><b>2</b><div><strong>대표님 전화 · 입학테스트 일정</strong><span>대표님이 대기 명단을 보고 전화해 가능한 수업 시간을 안내하고, 입학테스트 날짜·장소를 잡습니다. <em>대기 슈스</em>의 [입학상담]에 적으면 맡은 분께 슈톡 DM이 갑니다.</span></div></li>
+      <li class="here"><b>2</b><div><strong>대표님 전화 · 입학테스트 일정</strong><span>대표님이 대기 명단을 보고 전화해 가능한 수업 시간을 안내하고, 입학테스트 날짜·장소를 잡습니다. 이 화면 2단계에 적으면 맡은 분께 슈톡 DM이 갑니다.</span></div></li>
       <li class="here"><b>3</b><div><strong>입학테스트 당일 · 이 화면</strong><span>학생은 시험(태블릿 또는 인쇄한 시험지)을 보고, 그동안 학부모님은 패드에 입학 카드를 씁니다. 시험이 끝나면 대표님이 학생과 상담하고 성적표를 봅니다.</span></div></li>
       <li class="here"><b>4</b><div><strong>통과하면 반 배치 · 등록</strong><span>결과를 안내하고, [등록하기]와 시간표 배치로 학생정보·개인 페이지·반 명단을 만듭니다.</span></div></li>
       <li><b>5</b><div><strong>등원</strong><span>배치한 반으로 첫 수업에 옵니다.</span></div></li>
     </ol>
-    <p class="ip">이 화면은 <b>3~4단계</b>를 맡습니다. 학생은 대기 슈스와 같은 명단이라, 1~2단계에서 적은 학생이 다음 화면 목록에 그대로 보여요.</p>
+    <p class="ip">이 화면은 <b>2~4단계</b>를 맡습니다. 학생은 대기 슈스와 같은 명단이라, 대기 슈스에 적은 학생이 다음 화면 목록에 그대로 보여요. 대기 슈스 명단에서 학생 이름을 눌러도 이 화면이 열립니다.</p>
     <div class="ibtn"><button class="btn main" id="startBtn">시작하기</button><span class="muted">다음 화면에서 학생을 찾거나 [+ 새 학생]으로 문의를 적어요.</span></div>
   </div>
   <div class="cols">
@@ -650,19 +650,28 @@ function drawDet(){
     '<label class="f wide">메모<textarea id="i-memo">' + esc(r.memo) + '</textarea></label></div>' +
     '<div class="acts"><button class="btn" data-save="info">저장</button><span class="msg" id="m-info"></span>' +
     '<a class="msg" style="margin-left:auto" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#wait" target="_blank">대기 슈스에서 보기 ↗</a></div></div>';
-  // 2 대표님 전화 · 입학테스트 일정 — 일정은 대기 슈스에서 잡고 여기서는 보기만 (2026-12-07 원장님 "나눠서 진행")
-  var wtUrl = 'https://coke4497-sys.github.io/shueguk-report/superstar.html?cs=' + r.id + '#wait';
-  var csLine = [r.cs_at ? dtLabel(r.cs_at) : '', r.cs_mode || '', r.cs_by_name ? consultLabel(r.cs_by_name) : ''].filter(Boolean).join(' · ');
-  var tLine = [r.test_at ? dtLabel(r.test_at) : '', r.test_loc || '', r.test_by_name ? consultLabel(r.test_by_name) : ''].filter(Boolean).join(' · ');
-  html += '<div class="step"><h2><span class="no">2</span>대표님 전화 · 입학테스트 일정<span class="st">' + (r.cs_stage ? '지금 단계 · ' + esc(r.cs_stage) : '상담 기록 없음') + '</span></h2>' +
-    '<p class="note">상담 전화와 입학테스트 일정은 <b>대기 슈스</b>에서 잡습니다. 여기서는 잡아 둔 일정을 확인만 해요.</p>' +
-    '<div class="sched" id="sched"><div><span>전화 상담</span><b>' + (csLine ? esc(csLine) : '아직 없음') + '</b>' + (r.cs_note ? '<em>' + esc(r.cs_note) + '</em>' : '') + '</div>' +
-    '<div><span>입학테스트</span><b>' + (tLine ? esc(tLine) : '아직 없음') + '</b></div></div>' +
-    '<div class="acts"><a class="btn" id="wtLink" href="' + wtUrl + '" target="_blank">대기 슈스에서 일정 잡기 · 고치기 ↗</a><span class="msg">고친 뒤 이 화면을 새로고침하면 반영돼요.</span></div>' +
+  // 2 상담 · 입학테스트 일정 — 이 화면에서 잡고 고친다 (2026-12-08 원장님 "학생 한 명은 한 화면에서" — 대기 슈스 [입학상담] 창 대신)
+  var tv = kstLocal(r.test_at), modeOk = 'cs_mode' in r, locOk = 'test_loc' in r;
+  var calls = (r.cs_log || []).filter(function(l){ return /^통화/.test(String(l && l.what || '')); });
+  var lastCall = calls[calls.length - 1];
+  html += '<div class="step"><h2><span class="no">2</span>상담 · 입학테스트 일정<span class="st">' + (r.cs_stage ? '지금 단계 · ' + esc(r.cs_stage) : '상담 기록 없음') + '</span></h2>' +
+    '<h3 class="sub' + (lastCall ? ' ok' : '') + '"><span class="sn">' + (lastCall ? '✓' : '1') + '</span>안내 전화<span class="hn">' + (lastCall ? esc(String(lastCall.at).slice(0, 16)) + ' · ' + esc(lastCall.by || '') + ' · ' + esc(lastCall.what) : '아직 통화 기록이 없습니다') + '</span></h3>' +
+    '<div class="acts"><input id="call-memo" placeholder="통화 메모 (선택)" style="flex:1;min-width:180px"><button class="btn" data-call="1">통화했어요</button><span class="msg" id="m-call"></span></div>' +
+    '<h3 class="sub"><span class="sn">2</span>상담</h3>' +
+    '<div class="grid"><label class="f">상담 맡은 분<select id="c-by">' + memberOpts(r.cs_by, true) + '</select></label>' +
+    (modeOk ? '<div class="f"><span>상담 방식</span><div class="seg2" id="c-mode">' + ['대면', '전화'].map(function(k){ return '<button class="pill' + (r.cs_mode === k ? ' on' : '') + '" data-mode="' + k + '">' + k + '</button>'; }).join('') + '</div></div>' : '') +
+    '<label class="f wide">상담 내용<textarea id="c-note" placeholder="학생 상황 · 학부모님 요청 · 희망 시간">' + esc(r.cs_note) + '</textarea></label></div>' +
+    '<div class="acts"><button class="btn" data-save="cs">상담 저장</button><label class="chk"><input type="checkbox" id="c-dm" checked>맡은 분께 슈톡 DM</label><span class="msg" id="m-cs"></span></div>' +
+    '<h3 class="sub' + (r.test_at ? ' ok' : '') + '"><span class="sn">' + (r.test_at ? '✓' : '3') + '</span>입학테스트 일정</h3>' +
+    '<div class="grid">' + (locOk ? '<label class="f">장소<select id="t-loc">' + opts(TEST_LOCS.indexOf(r.test_loc) < 0 && r.test_loc ? TEST_LOCS.concat([r.test_loc]) : TEST_LOCS, r.test_loc, '— 고르세요 —') + '</select></label>' : '') +
+    '<label class="f">날짜<input id="t-date" type="date" value="' + esc(tv.slice(0, 10)) + '"></label>' +
+    '<label class="f">시간<select id="t-time">' + timeOpts(tv.slice(11, 16)) + '</select></label>' +
+    '<label class="f">담당자<select id="t-by">' + memberOpts(r.test_by, false) + '</select></label></div>' +
+    '<div class="acts"><button class="btn main" data-save="test">일정 저장</button><label class="chk"><input type="checkbox" id="t-dm" checked>담당자께 슈톡 DM</label><span class="msg" id="m-test"></span></div>' +
     (r.cs_log && r.cs_log.length ? '<ul class="log">' + r.cs_log.slice().reverse().slice(0, 8).map(function(l){ return '<li>' + esc(l.at) + ' · ' + esc(l.by) + ' · ' + esc(l.what) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   // 3 입학상담 및 입학테스트 (입학 카드 작성 · 입학 시험지 인쇄 · 응시)
   var t = testFor(r);
-  html += '<div class="step"><h2><span class="no">3</span>입학상담 및 입학테스트<span class="st">' + (r.test_at ? '예약 ' + esc(dtLabel(r.test_at)) + (r.test_loc ? ' · ' + esc(r.test_loc) : '') + (r.test_by_name ? ' · ' + esc(r.test_by_name) : '') : '일정은 대기 슈스에서 잡아요') + (r.test_score ? ' · 최근 점수 ' + esc(r.test_score) : '') + '</span></h2>' +
+  html += '<div class="step"><h2><span class="no">3</span>입학상담 및 입학테스트<span class="st">' + (r.test_at ? '예약 ' + esc(dtLabel(r.test_at)) + (r.test_loc ? ' · ' + esc(r.test_loc) : '') + (r.test_by_name ? ' · ' + esc(r.test_by_name) : '') : '2단계에서 일정을 잡아요') + (r.test_score ? ' · 최근 점수 ' + esc(r.test_score) : '') + '</span></h2>' +
     '<h3 class="sub' + (intakeOf(r) ? ' ok' : '') + '"><span class="sn">' + (intakeOf(r) ? '✓' : '1') + '</span>입학 카드 작성<span class="hn">학부모님이 학원 패드에 적고 서명합니다</span></h3>' + intakeHtml(r) +
     '<h3 class="sub"><span class="sn">2</span>입학 시험지 인쇄<span class="hn">종이로 볼 때만 인쇄하세요</span></h3>';
   if (!S.tests.length) html += '<div class="note warn">입학테스트가 아직 없습니다.</div>';
@@ -774,6 +783,12 @@ function pushHand(taskId){
   var go = function(){ return fetch(SB + '/functions/v1/msg-push', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: SBK },
     body: JSON.stringify({ action: 'hand', task_id: taskId }) }).then(function(x){ if (!x.ok) throw new Error('push'); }); };
   go().catch(function(){ setTimeout(function(){ go().catch(function(){}); }, 5000); });
+}
+function saveCall(r){
+  var memo = ($('call-memo') && $('call-memo').value.trim()) || '';
+  patchRow(r, { updated_by_name: myName() }, '통화' + (memo ? ' · ' + memo : '')).then(function(){
+    act('통화 기록', r.name, memo, false); drawDet(); setMsg('m-call', '통화 기록을 남겼습니다.', 'ok');
+  }, function(e){ setMsg('m-call', '저장하지 못했습니다 — ' + e.message, 'err'); });
 }
 function saveCs(r){
   var bySel = $('c-by'), by = bySel.value || null, byName = selName(bySel), note = $('c-note').value.trim();
@@ -1150,7 +1165,9 @@ function doRegister(r, force){
       S.reg = { wid: r.id, token: token, name: name, stuId: stu && stu.id, school: school, grade: grade };
       act('신입 등록', name + ' (' + school + ' ' + grade + ')', '입학 메뉴', true);
       S.fil = '입학';
-      return patchRow(r, { status: '입학', done_note: '입학 메뉴에서 등록 · ' + todayKst(), done_by_name: myName(), updated_by_name: myName() }, '등록 · 입학');
+      var rb = { status: '입학', done_note: '입학 메뉴에서 등록 · ' + todayKst(), done_by_name: myName(), updated_by_name: myName() };
+      if (stu && stu.id && 'student_id' in r) rb.student_id = stu.id;
+      return patchRow(r, rb, '등록 · 입학');
     }).then(function(){ drawDet(); var e = $('det').querySelector('[data-place]'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   }).catch(function(e){ setMsg('m-reg', '등록하지 못했습니다 — ' + e.message, 'err'); });
 }
@@ -1322,6 +1339,7 @@ document.addEventListener('click', function(e){
   if (!r) return;
   if (d.save === 'info') saveInfo(r);
   else if (d.save === 'cs') saveCs(r);
+  else if (d.call) saveCall(r);
   else if (d.save === 'test') saveTest(r);
   else if (d.save === 'out') saveOut(r);
   else if (d.save === 'cm') saveComment(r, +d.rid);
