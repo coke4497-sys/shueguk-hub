@@ -628,12 +628,21 @@ function dayUnits(s){
         if(r.length) units.push({title:String(p.title||'').split(' · ').pop().replace(/^DAY\d+\s*/,'').trim()||'문법', rows:r}); return; }   // 'WKLY SHUEGUK 고3 1주차 · DAY01 문법' → '문법'(2026-12-02)
       // 백지 테스트 서술형은 종이에 쓴 답을 사진으로 올린다(2026-12-09 원장님, H WORK photo — 리포트 100)
       r.forEach(function(x){ if(x.item&&x.item.type==='essay'&&/백지/.test(String(x.unitTitle||'')+' '+String(x.src||''))) x.item=Object.assign({}, x.item, {photo:true}); });
-      // 복습 빈칸은 절마다 지문 하나(…-D01문1-1, -2 …, 제목 '빈칸 · 절 제목') — 인쇄 교재가 절마다 1번부터 센다(2026-12-09 원장님).
-      // 과제는 DAY마다 하나로 모으고, 문항에 sec(절 제목)·lab(교재 번호)을 실어 H WORK 가 절 제목 아래 1번부터 보여 준다.
-      var cnt={};
+      // 복습 빈칸 = 사진으로 검사받기(2026-12-09 원장님 "한 페이지에 단답으로 여러 개 써야 하는 페이지는 사진 찍어 올려 검사받기").
+      // 절마다 나눈 지문(…-D01문1-1, 제목 '빈칸 · 절 제목' — 교재처럼 절마다 1번부터)을 DAY마다 서술형 한 문항으로 모은다:
+      // 학생은 교재에 채운 쪽을 사진으로 올리고(H WORK photo), 예시 답 = 절마다 정답 목록. 채점은 선생님이 사진을 보고.
+      var bl=null, out=[];
       r.forEach(function(x){ var m=String(x.unit||'').match(/^(wkly-.+)-(\d+)$/);
-        if(m && /^빈칸 · /.test(String(x.unitTitle||''))){ var sec=String(x.unitTitle).replace(/^빈칸 · /,'');
-          var n=cnt[x.unit]=(cnt[x.unit]||0)+1; x.unit=m[1]; x.unitTitle=(p.subject||'')+' 복습 빈칸 채우기'; x.item=Object.assign({}, x.item, {sec:sec, lab:String(n)}); } });
+        if(!(m && /^빈칸 · /.test(String(x.unitTitle||'')))){ out.push(x); return; }
+        var sec=String(x.unitTitle).replace(/^빈칸 · /,'');
+        if(!bl || bl.base!==m[1]){ bl={base:m[1], secs:[], row:{ref:'wkbl-'+m[1], unit:m[1], unitTitle:(p.subject||'')+' 복습 빈칸 채우기', pid:'', pas:'', type:'서술', ans:'', expl:'', src:x.src}}; out.push(bl.row); }
+        var S=bl.secs[bl.secs.length-1]; if(!S || S.t!==sec){ S={t:sec, a:[]}; bl.secs.push(S); }
+        S.a.push(String((x.item&&x.item.ans)||x.ans||'').split('/')[0].trim());
+        var key=bl.secs.map(function(z){ return '['+z.t+']\n'+z.a.map(function(v,i){ return (i+1)+') '+v; }).join('  '); }).join('\n\n');
+        bl.row.item={type:'essay', photo:true, ans:key}; bl.row.essay=key;
+        bl.row.html='<div class="stem">교재의 <b>'+esc(bl.row.unitTitle)+'</b>을 교재에 직접 채운 뒤, 그 쪽을 사진으로 찍어 올려 주세요. 선생님이 사진을 보고 검사합니다.</div>'
+          +'<div class="bogi">'+bl.secs.map(function(z){ return esc(z.t)+' · 빈칸 1~'+z.a.length; }).join('<br>')+'</div>'; });
+      r=out;
       var by={}; r.forEach(function(x){ var k=x.unit||'_'; if(!by[k]){ by[k]={title:x.unitTitle||p.title||'', rows:[]}; units.push(by[k]); } by[k].rows.push(x); });
     });
   }); });
