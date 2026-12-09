@@ -376,3 +376,6 @@
 - 왼쪽 아래 작은 눈송이 버튼으로 끄고 켠다(이 기기 localStorage `shueguk_snow_off`).
 - **카드 위 쌓인 눈**(같은 날 원장님 '2 연출'): 불러오는 script 의 `data-caps="선택자"` 상자 윗변에 눈 더미(::before, 모양 세 가지 번갈아, `html.sg-snow-on`일 때만 — 끄면 함께 사라짐, 인쇄 제외). 지금은 슈스 페이지 메뉴 카드(`#menu > .card`)만.
 - 불러오는 곳: 교사 페이지는 `teacher-gate.js`·`teacher-auth.js`(protected)가 로그인 확인 뒤 `loadSnow()`로 붙인다(티쳐스 전체 한 번에), 학생은 리포트 s.html `<head>`의 한 줄. 문제 푸는 화면(H WORK·문법·어휘·OMR)은 불러오지 않는다. 전자칠판 대기 화면·로그인은 snow.js 의 `SKIP`. github.io 에서만(검사용 `data-force="on"`·`window.__shuegukSnowForce`). 고치면 `?v=` 를 올릴 것.
+
+## wkly — 백지 테스트는 사진 답안 (2026-12-09 원장님)
+- `dayUnits`가 단원 제목·출처에 '백지'가 든 서술형 문항에 `photo:true`를 붙여 낸다 → H WORK 학생 화면에 [사진 올리기](H WORK CLAUDE.md 같은 절, 리포트 100). 같은 날 1호(고1·고2·고3)를 다시 출제했다(배정은 안 함).
