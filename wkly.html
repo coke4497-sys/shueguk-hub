@@ -627,7 +627,7 @@ function dayUnits(s){
       if(it.kind==='g'){ r.forEach(function(x){ var m=String(x.src||'').match(/·\s*0*(\d+)(?:-(\d+))?번$/); if(m) x.item=Object.assign({}, x.item, {lab:m[1]+(m[2]?'('+m[2]+')':'')}); });   // 교재 번호(5-1번 → 5(1)) — 2026-12-09
         if(r.length) units.push({title:String(p.title||'').split(' · ').pop().replace(/^DAY\d+\s*/,'').trim()||'문법', rows:r}); return; }   // 'WKLY SHUEGUK 고3 1주차 · DAY01 문법' → '문법'(2026-12-02)
       // 백지 테스트 서술형은 종이에 쓴 답을 사진으로 올린다(2026-12-09 원장님, H WORK photo — 리포트 100)
-      r.forEach(function(x){ if(x.item&&x.item.type==='essay'&&/백지/.test(String(x.unitTitle||'')+' '+String(x.src||''))) x.item=Object.assign({}, x.item, {photo:true}); });
+      r.forEach(function(x){ if(x.item&&x.item.type==='essay'&&/백지/.test(String(x.unitTitle||'')+' '+String(x.src||''))) x.item=Object.assign({}, x.item, {photo:true, mark:'abcf'}); });   // 백지 테스트 = A·B·C·F 검사 기록(2026-12-09)
       // 복습 빈칸 = 사진으로 검사받기(2026-12-09 원장님 "한 페이지에 단답으로 여러 개 써야 하는 페이지는 사진 찍어 올려 검사받기").
       // 절마다 나눈 지문(…-D01문1-1, 제목 '빈칸 · 절 제목' — 교재처럼 절마다 1번부터)을 DAY마다 서술형 한 문항으로 모은다:
       // 학생은 교재에 채운 쪽을 사진으로 올리고(H WORK photo), 예시 답 = 절마다 정답 목록. 채점은 선생님이 사진을 보고.
@@ -639,7 +639,8 @@ function dayUnits(s){
         var S=bl.secs[bl.secs.length-1]; if(!S || S.t!==sec){ S={t:sec, a:[]}; bl.secs.push(S); }
         S.a.push(String((x.item&&x.item.ans)||x.ans||'').split('/')[0].trim());
         var key=bl.secs.map(function(z){ return '['+z.t+']\n'+z.a.map(function(v,i){ return (i+1)+') '+v; }).join('  '); }).join('\n\n');
-        bl.row.item={type:'essay', photo:true, ans:key}; bl.row.essay=key;
+        var tot=bl.secs.reduce(function(n,z){ return n+z.a.length; },0);
+        bl.row.item={type:'essay', photo:true, mark:'count', of:tot, ans:key}; bl.row.essay=key;   // 검사 기록 = 맞힌 수 n/tot (2026-12-09)
         bl.row.html='<div class="stem">교재의 <b>'+esc(bl.row.unitTitle)+'</b>을 교재에 직접 채운 뒤, 그 쪽을 사진으로 찍어 올려 주세요. 선생님이 사진을 보고 검사합니다.</div>'
           +'<div class="bogi">'+bl.secs.map(function(z){ return esc(z.t)+' · 빈칸 1~'+z.a.length; }).join('<br>')+'</div>'; });
       r=out;
