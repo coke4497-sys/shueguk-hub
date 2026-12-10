@@ -131,6 +131,28 @@
   .linkbox{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--muted)}
   .linkbox code{background:#F2F5F3;border-radius:8px;padding:3px 8px}
   .callbox{background:#f3eff8;border-radius:14px;padding:14px 16px;margin:6px 0 14px}.callbox .cbh{font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.callbox .cbh .hn{font-weight:400}.callbox .f.wide{display:block;margin-bottom:8px}.callbox .f.wide input{width:100%}
+  .flow span.now{background:#4a4266;color:#fff}.flow span.now b{color:#fff}.flow span.done{background:#e6f1ea;color:#3d675d}.flow span.done b{color:#3d675d}
+  .step.fold > :not(h2){display:none}.step.fold{padding:12px 20px}.step.fold h2{margin:0;font-size:16px;cursor:pointer}.step h2[data-step]{cursor:pointer}
+  .step.done h2 .no{background:#e6f1ea;color:#3d675d}.step.now{box-shadow:0 0 0 2px #d6c9e4}
+  .step h2 .tg{font-family:'Gowun Dodum';font-size:12px;font-weight:400;color:var(--lav-d);background:var(--lav);border-radius:999px;padding:2px 10px;margin-left:8px}
+  .step:not(.fold) h2 .st + .tg{margin-left:8px}
+  .sum1{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}.sum1 b{font-family:'Do Hyeon';font-weight:400;font-size:18px}.sum1 i{color:#b0736a;font-style:normal}.sum1 .btn{margin-left:auto}
+  .memo1{background:#fbf3d9;border-radius:10px;padding:6px 10px;font-size:13px;margin-top:8px;white-space:pre-wrap}
+  .btn.sm{padding:5px 12px;font-size:12.5px}.btn.danger{background:#b0525d;color:#fff}
+  .lnk{border:0;background:none;color:var(--lav-d);text-decoration:underline;font:inherit;font-size:12.5px;cursor:pointer;padding:0}
+  .callline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px;margin:0 0 10px}.callline .ok{color:#3d675d;font-weight:700}
+  .cres{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.cres > span{font-size:13px;color:var(--muted);margin-right:4px}
+  .cres .pill{background:#fff}.cres .pill.on{background:#4a4266;color:#fff}.cres .pill.cr-black.on{background:#b0525d}
+  .callbox .cb-sched,.callbox .cb-why,.callbox .cb-send{display:none}
+  .callbox[data-cres="sched"] .cb-sched,.callbox[data-cres="sched"] .cb-send{display:block}.callbox[data-cres="sched"] .cb-send{display:inline}
+  .callbox[data-cres="stop"] .cb-why,.callbox[data-cres="black"] .cb-why{display:block}
+  .send{font-size:12.5px;color:var(--muted);display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}.send small{color:#9aa49e}
+  .sc input{display:none}.sc span{cursor:pointer;color:#3d4a44;border-bottom:1px dashed #b9b0d6}.sc input:not(:checked) + span{text-decoration:line-through;color:#a9b1ac;border-bottom-color:transparent}
+  .schedbox{background:#f6f7f4;border-radius:14px;padding:12px 16px;margin:4px 0 12px}.schedbox .cbh{font-weight:700;margin-bottom:6px}
+  .schedcard{background:#f3eff8;border-radius:14px;padding:12px 16px;margin:4px 0 12px}.schedcard .sc1{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+  .schedcard .sc1 .lb{font-size:12px;background:#4a4266;color:#fff;border-radius:999px;padding:2px 10px}.schedcard .sc1 b{font-family:'Do Hyeon';font-weight:400;font-size:18px}.schedcard .sc1 .btn{margin-left:auto}
+  .schedcard .sc2{font-size:13px;margin-top:6px}.schedcard .sc2 .ok{color:#3d675d}.schedcard .sc2 .warn{color:#b0736a}.schedcard .admalim{margin-top:6px}
+  .csfold,.logfold{margin-top:10px}.csfold > summary,.logfold > summary{cursor:pointer;font-size:13.5px;color:var(--lav-d)}.csfold[open] > summary{margin-bottom:8px}
   .quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;font-size:12.5px}.quick span{color:var(--muted);margin-left:4px}.quick .qp{border:0;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer}.quick .qp.on{background:#4a4266;color:#fff}
   .admalim{margin-top:12px;background:#f3f7f4;border-radius:12px;padding:10px 12px}.admalim .ah{font-weight:700;font-size:14px}.admalim summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin:4px 0}.admalim .apv{white-space:pre-wrap;font:13px/1.55 'Gowun Dodum',sans-serif;background:#fff;border-radius:10px;padding:10px;margin:6px 0}
   .log{font-size:12.5px;color:var(--muted);margin:8px 0 0;padding:0;list-style:none;max-height:140px;overflow:auto}
@@ -437,7 +459,7 @@
     <div><small>SHUEGUK · 신입 슈스</small><h1>신입 슈스 입학</h1></div>
     <p>학생 한 명의 입학 과정 — 안내 전화·입테 일정부터 시험, 입학 카드, 성적표, 등록·시간표 배치까지 이 화면에서 합니다.</p>
   </div>
-  <div class="flow"><span><b>1</b>학생 정보</span><span><b>2</b>상담 · 입테 일정</span><span><b>3</b>입학상담 · 입학테스트</span><span><b>4</b>성적표</span><span><b>5</b>결과 안내</span><span><b>6</b>등록</span><span><b>7</b>시간표 배치</span></div>
+  <div class="flow" id="flow"><span data-jump="1"><b>1</b>학생 정보</span><span data-jump="2"><b>2</b>상담 · 입테 일정</span><span data-jump="3"><b>3</b>입학상담 · 입학테스트</span><span data-jump="4"><b>4</b>성적표</span><span data-jump="5"><b>5</b>결과 안내</span><span data-jump="6"><b>6</b>등록</span><span data-jump="7"><b>7</b>시간표 배치</span></div>
   <div class="box" id="intro">
     <h2 class="ih">신입 슈스는 이렇게 맞이합니다</h2>
     <ol class="isteps">
@@ -626,7 +648,7 @@ function listView(){
   $('det').innerHTML = '<div class="box empty">왼쪽에서 학생을 고르거나 [+ 새 학생]으로 문의를 적어 주세요.</div>';
 }
 function openRow(id){
-  S.sel = id; drawList(); stuView(true);
+  S.sel = id; S.editInfo = false; S.editSched = false; S.moreCall = false; S.cres = ''; S.open = {}; drawList(); stuView(true);
   var r = cur(); if (!r){ $('det').innerHTML = '<div class="box empty">학생을 찾지 못했습니다.</div>'; return; }
   history.replaceState(null, '', '?w=' + id);
   drawDet();
@@ -650,8 +672,12 @@ function drawDet(){
   $('backWho').innerHTML = esc(r.name) + '<small>' + esc([r.year, r.grade, r.school].filter(Boolean).join(' ')) + '</small>';
   var res = S.res[r.id], last = res && res.filter(function(x){ return x.status === '제출'; })[0];
   var html = '';
-  // 1 학생 정보
-  html += '<div class="step"><h2><span class="no">1</span>학생 정보<span class="st">대기 시작 ' + esc(r.started_on || '') + ' · 작성자 ' + esc(r.author_name || '') + '</span></h2>' +
+  // 1 학생 정보 — 평소엔 한 줄 요약, [고치기]를 눌러야 칸이 열린다(2026-12-10 원장님 "정보량이 쏟아지고 불친절")
+  if (!S.editInfo) html += '<div class="step s1"><h2><span class="no">1</span>학생 정보<span class="st">대기 시작 ' + esc(r.started_on || '') + ' · 작성자 ' + esc(r.author_name || '') + '</span></h2>' +
+    '<div class="sum1"><b>' + esc(r.name) + '</b><span>' + esc([r.year, r.grade].filter(Boolean).join(' ')) + '</span><span>' + esc(r.school || '학교 미입력') + '</span>' +
+    '<span>' + (r.phone_parent ? esc(phone(r.phone_parent)) : '<i>학부모님 연락처 없음</i>') + '</span>' + (r.cs_via ? '<span>' + esc(r.cs_via) + '</span>' : '') +
+    '<button class="btn ghost sm" data-einfo="1">고치기</button></div>' + (r.memo ? '<div class="memo1">' + esc(r.memo) + '</div>' : '') + '<span class="msg" id="m-info"></span></div>';
+  else html += '<div class="step s1"><h2><span class="no">1</span>학생 정보<span class="st">대기 시작 ' + esc(r.started_on || '') + ' · 작성자 ' + esc(r.author_name || '') + '</span></h2>' +
     '<div class="grid"><label class="f">이름<input id="i-name" value="' + esc(r.name) + '"></label>' +
     '<label class="f">연도<input id="i-year" type="number" value="' + esc(r.year || '') + '"></label>' +
     '<label class="f">학년 (적은 연도 기준)<select id="i-grade">' + gradeOpts(r.grade) + '</select></label>' +
@@ -659,30 +685,9 @@ function drawDet(){
     '<label class="f">학부모님 연락처<input id="i-pp" value="' + esc(phone(r.phone_parent)) + '"></label>' +
     '<label class="f">문의 경로<select id="c-via">' + opts(VIAS, r.cs_via, '—') + '</select></label>' +
     '<label class="f wide">메모<textarea id="i-memo">' + esc(r.memo) + '</textarea></label></div>' +
-    '<div class="acts"><button class="btn" data-save="info">저장</button><span class="msg" id="m-info"></span>' +
+    '<div class="acts"><button class="btn main" data-save="info">저장</button><button class="btn ghost" data-einfo="0">닫기</button><span class="msg" id="m-info"></span>' +
     '<a class="msg" style="margin-left:auto" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#wait" target="_blank">대기 슈스에서 보기 ↗</a></div></div>';
-  // 2 상담 · 입학테스트 일정 — 이 화면에서 잡고 고친다 (2026-12-08 원장님 "학생 한 명은 한 화면에서" — 대기 슈스 [입학상담] 창 대신)
-  var tv = kstLocal(r.test_at), modeOk = 'cs_mode' in r, locOk = 'test_loc' in r;
-  var calls = (r.cs_log || []).filter(function(l){ return /^통화/.test(String(l && l.what || '')); });
-  var lastCall = calls[calls.length - 1];
-  html += '<div class="step" id="step2"><h2><span class="no">2</span>상담 · 입학테스트 일정<span class="st">' + (r.cs_stage ? '지금 단계 · ' + esc(r.cs_stage) : '상담 기록 없음') + '</span></h2>' +
-    (lastCall ? '<h3 class="sub ok"><span class="sn">✓</span>안내 전화<span class="hn">' + esc(String(lastCall.at).slice(0, 16)) + ' · ' + esc(lastCall.by || '') + ' · ' + esc(lastCall.what) + '</span></h3>' +
-      '<div class="acts"><input id="call-memo" placeholder="통화 메모 (선택)" style="flex:1;min-width:180px"><button class="btn" data-call="1">통화 한 번 더 기록</button><span class="msg" id="m-call"></span></div>'
-      : callBoxHtml(r)) +
-    '<h3 class="sub"><span class="sn">2</span>상담</h3>' +
-    '<div class="grid"><label class="f">상담 맡은 분<select id="c-by">' + memberOpts(r.cs_by, true) + '</select></label>' +
-    (modeOk ? '<div class="f"><span>상담 방식</span><div class="seg2" id="c-mode">' + ['대면', '전화'].map(function(k){ return '<button class="pill' + (r.cs_mode === k ? ' on' : '') + '" data-mode="' + k + '">' + k + '</button>'; }).join('') + '</div></div>' : '') +
-    '<label class="f wide">상담 내용<textarea id="c-note" placeholder="학생 상황 · 학부모님 요청 · 희망 시간">' + esc(r.cs_note) + '</textarea></label></div>' +
-    '<div class="acts"><button class="btn" data-save="cs">상담 저장</button><label class="chk"><input type="checkbox" id="c-dm" checked>맡은 분께 슈톡 DM</label><span class="msg" id="m-cs"></span></div>' +
-    '<h3 class="sub' + (r.test_at ? ' ok' : '') + '"><span class="sn">' + (r.test_at ? '✓' : '3') + '</span>입학테스트 일정</h3>' +
-    '<div class="grid">' + (locOk ? '<label class="f">장소<select id="t-loc">' + opts(TEST_LOCS.indexOf(r.test_loc) < 0 && r.test_loc ? TEST_LOCS.concat([r.test_loc]) : TEST_LOCS, r.test_loc, '— 고르세요 —') + '</select></label>' : '') +
-    '<label class="f">날짜<input id="t-date" type="date" value="' + esc(tv.slice(0, 10)) + '"></label>' +
-    '<label class="f">시간<select id="t-time">' + timeOpts(tv.slice(11, 16)) + '</select></label>' +
-    '<label class="f">담당자<select id="t-by">' + memberOpts(r.test_by, false) + '</select></label></div>' + quickHtml('t') +
-    '<div class="acts"><button class="btn main" data-save="test">일정 저장</button><label class="chk"><input type="checkbox" id="t-dm" checked>담당자께 슈톡 DM</label>' +
-    (String(r.phone_parent || '').replace(/\D/g, '') ? '<label class="chk"><input type="checkbox" id="t-alim"' + (r.test_at ? '' : ' checked') + '>학부모님께 일정 알림톡</label>' : '') + '<span class="msg" id="m-test"></span></div>' +
-    admAlimHtml(r) +
-    (r.cs_log && r.cs_log.length ? '<ul class="log">' + r.cs_log.slice().reverse().slice(0, 8).map(function(l){ return '<li>' + esc(l.at) + ' · ' + esc(l.by) + ' · ' + esc(l.what) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  html += step2Html(r);
   // 3 입학상담 및 입학테스트 (입학 카드 작성 · 입학 시험지 인쇄 · 응시)
   var t = testFor(r);
   html += '<div class="step"><h2><span class="no">3</span>입학상담 및 입학테스트<span class="st">' + (r.test_at ? '예약 ' + esc(dtLabel(r.test_at)) + (r.test_loc ? ' · ' + esc(r.test_loc) : '') + (r.test_by_name ? ' · ' + esc(r.test_by_name) : '') : '2단계에서 일정을 잡아요') + (r.test_score ? ' · 최근 점수 ' + esc(r.test_score) : '') + '</span></h2>' +
@@ -722,7 +727,31 @@ function drawDet(){
   // 6 등록 + 7 시간표 배치
   html += regHtml(r) + placeHtml(r);
   $('det').innerHTML = html;
+  foldSteps(r);
   if (r.student_id || (r.status === '입학' && r.done_note)) fillPlace(r);
+}
+/* 지금 할 단계만 펼치기(2026-12-10 원장님) — 나머지 단계는 머리만, 눌러서 펼친다. 검사용 localStorage adm_unfold='1'이면 모두 펼침 */
+function curStep(r){
+  if (r.status !== '대기' && r.status !== '입학') return 2;
+  if (r.student_id || r.status === '입학') return 7;
+  if (r.test_result) return r.test_result === '합격' ? 6 : 5;
+  var res = S.res[r.id]; if (res && res.some(function(x){ return x.status === '제출'; })) return 4;
+  return r.test_at ? 3 : 2;
+}
+function foldSteps(r){
+  var cs = curStep(r), all = false; try { all = localStorage.getItem('adm_unfold') === '1'; } catch (e){}
+  S.open = S.open || {};
+  document.querySelectorAll('#det .step').forEach(function(st){
+    var no = st.querySelector('h2 .no'), n = no ? +no.textContent : 0; if (!n || n === 1) return;
+    var h = st.querySelector('h2'); h.setAttribute('data-step', n);
+    if (n < cs){ st.classList.add('done'); no.textContent = '✓'; no.setAttribute('data-n', n); }
+    if (n === cs) st.classList.add('now');
+    var fold = !all && n !== cs && !S.open[n];
+    st.classList.toggle('fold', fold);
+    var tg = document.createElement('span'); tg.className = 'tg'; tg.textContent = fold ? '펼치기 ▾' : (n === cs ? '지금 할 일' : '접기 ▴'); h.appendChild(tg);
+  });
+  document.querySelectorAll('#flow span').forEach(function(sp){ var n = +sp.getAttribute('data-jump');
+    sp.classList.toggle('now', n === cs); sp.classList.toggle('done', n < cs); });
 }
 var HW_BASE = 'https://coke4497-sys.github.io/shueguk-h-work/hwork.html';
 function takeUrl(r, x){ var t = testOf(x.test_key) || {};
@@ -776,7 +805,7 @@ function saveInfo(r){
   var via = $('c-via') ? $('c-via').value : r.cs_via;
   patchRow(r, { name: name, year: y, grade: $('i-grade').value, school: $('i-school').value.trim(), phone_parent: $('i-pp').value.replace(/\D/g, ''), memo: $('i-memo').value.trim(),
     cs_via: via, cs_stage: via && !r.cs_stage ? '문의' : r.cs_stage, updated_by_name: myName() })
-    .then(function(){ drawDet(); setMsg('m-info', '저장했습니다.', 'ok'); }, function(e){ setMsg('m-info', '저장하지 못했습니다 — ' + e.message, 'err'); });
+    .then(function(){ S.editInfo = false; drawDet(); setMsg('m-info', '저장했습니다.', 'ok'); }, function(e){ setMsg('m-info', '저장하지 못했습니다 — ' + e.message, 'err'); });
 }
 function selName(sel){ var o = sel.options[sel.selectedIndex]; return o && o.getAttribute('data-n') || ''; }
 function sendDm(r, to, toName, kind, at){
@@ -827,39 +856,112 @@ function quickPick(d){
   el.value = d.qd || d.qt;
   document.querySelectorAll('.qp[data-qf="' + f + '"][' + (d.qd ? 'data-qd' : 'data-qt') + ']').forEach(function(b){ b.classList.toggle('on', b.getAttribute(d.qd ? 'data-qd' : 'data-qt') === el.value); });
 }
+function step2Html(r){
+  var calls = (r.cs_log || []).filter(function(l){ return /^통화/.test(String(l && l.what || '')); }), lastCall = calls[calls.length - 1];
+  var h = '<div class="step" id="step2"><h2><span class="no">2</span>상담 · 입학테스트 일정<span class="st">' + esc(step2Sum(r, lastCall)) + '</span></h2>';
+  if (r.status !== '대기' && r.status !== '입학'){
+    h += '<div class="note warn">이 학생은 <b>' + esc(STATUS_NAME[r.status] || r.status) + '</b> 상태입니다' + (r.done_note ? ' — ' + esc(r.done_note) : '') + (r.done_by_name ? ' (' + esc(r.done_by_name) + ')' : '') + '. 다시 진행하려면 대기 슈스에서 상태를 바꿔 주세요.</div>';
+  } else if (!lastCall && !r.test_at){
+    h += callBoxHtml(r);
+  } else {
+    h += '<div class="callline">' + (lastCall ? '<span class="ok">✓ 안내 전화</span><span>' + esc(String(lastCall.at).slice(5, 16)) + ' · ' + esc(lastCall.by || '') + ' · ' + esc(String(lastCall.what).replace(/^통화( · )?/, '') || '메모 없음') + '</span>' : '<span>안내 전화 기록 없음</span>') +
+      '<button class="lnk" data-morecall="1">' + (S.moreCall ? '닫기' : lastCall ? '통화 한 번 더 기록' : '통화 기록 남기기') + '</button></div>' +
+      (S.moreCall ? '<div class="acts"><input id="call-memo" placeholder="통화 메모" style="flex:1;min-width:180px"><button class="btn" data-call="1">기록</button><span class="msg" id="m-call"></span></div>' : '');
+    h += r.test_at && !S.editSched ? schedCardHtml(r) : schedFormHtml(r);
+  }
+  // 상담은 필요할 때만 펼친다
+  var modeOk = 'cs_mode' in r, hasCs = r.cs_by || r.cs_note;
+  h += '<details class="csfold" id="csFold"' + (hasCs || S.csOpen ? ' open' : '') + '><summary>' + (hasCs ? '상담 기록 · ' + esc([consultLabel(r.cs_by_name || ''), r.cs_mode].filter(Boolean).join(' · ') || '내용 있음') : '상담 기록 남기기') + '</summary>' +
+    '<div class="grid"><label class="f">상담 맡은 분<select id="c-by">' + memberOpts(r.cs_by, true) + '</select></label>' +
+    (modeOk ? '<div class="f"><span>상담 방식</span><div class="seg2" id="c-mode">' + ['대면', '전화'].map(function(k){ return '<button class="pill' + (r.cs_mode === k ? ' on' : '') + '" data-mode="' + k + '">' + k + '</button>'; }).join('') + '</div></div>' : '') +
+    '<label class="f wide">상담 내용<textarea id="c-note" placeholder="학생 상황 · 학부모님 요청 · 희망 시간">' + esc(r.cs_note) + '</textarea></label></div>' +
+    '<div class="acts"><button class="btn" data-save="cs">상담 저장</button>' + sendLine([['c-dm', '맡은 분께 슈톡 DM', true]], '맡은 분을 바꾸면') + '<span class="msg" id="m-cs"></span></div></details>';
+  if (r.cs_log && r.cs_log.length) h += '<details class="logfold"><summary>지난 기록 ' + r.cs_log.length + '개</summary><ul class="log">' + r.cs_log.slice().reverse().slice(0, 12).map(function(l){ return '<li>' + esc(l.at) + ' · ' + esc(l.by) + ' · ' + esc(l.what) + '</li>'; }).join('') + '</ul></details>';
+  return h + '<span class="msg" id="m-test"></span></div>';
+}
+var STATUS_NAME = { '의사없음': '입학 의사 없음', '회신없음': '입학 의사 없음', '블랙': '블랙', '입테탈락': '불합격', '취소': '입학 의사 없음', '완료': '등록' };
+function step2Sum(r, lastCall){
+  if (r.status !== '대기' && r.status !== '입학') return STATUS_NAME[r.status] || r.status;
+  if (r.test_at) return '입테 ' + dtLabel(r.test_at) + (r.test_loc ? ' · ' + r.test_loc : '');
+  return lastCall ? '통화함 · 일정 전' : '아직 통화 전';
+}
+/* 보낼 것 한 줄 — 체크박스 대신 눌러서 끄는 글자(꺼진 건 줄 긋고 흐리게) */
+function sendLine(items, lead){
+  var on = items.filter(function(x){ return x; });
+  if (!on.length) return '';
+  return '<span class="send">' + esc(lead || '저장하면') + ' ' + on.map(function(x){ return '<label class="sc"><input type="checkbox" id="' + x[0] + '"' + (x[2] ? ' checked' : '') + '><span>' + esc(x[1]) + '</span></label>'; }).join(' · ') + '<small>(누르면 보내지 않아요)</small></span>';
+}
+function lastLoc(r){ var v = r.test_loc; if (!v){ try { v = localStorage.getItem('adm_loc') || ''; } catch (e){} } return TEST_LOCS.indexOf(v) >= 0 ? v : ''; }
+function meIfMember(){ return S.me && (S.members || []).some(function(m){ return m.user_id === S.me.user_id; }) ? S.me.user_id : null; }
+function schedFields(r, pre){
+  var tv = r.test_at ? kstLocal(r.test_at) : '', locOk = 'test_loc' in r, loc = lastLoc(r);
+  return '<div class="grid">' + (locOk ? '<label class="f">장소<select id="' + pre + '-loc">' + opts(TEST_LOCS.indexOf(r.test_loc) < 0 && r.test_loc ? TEST_LOCS.concat([r.test_loc]) : TEST_LOCS, r.test_loc || loc, '— 고르세요 —') + '</select></label>' : '') +
+    '<label class="f">날짜<input id="' + pre + '-date" type="date" value="' + esc(tv.slice(0, 10)) + '"></label>' +
+    '<label class="f">시간<select id="' + pre + '-time">' + timeOpts(tv.slice(11, 16)) + '</select></label>' +
+    '<label class="f">담당자<select id="' + pre + '-by">' + memberOpts(r.test_by || meIfMember(), false) + '</select></label></div>' + quickHtml(pre);
+}
+function schedFormHtml(r){
+  var pp = String(r.phone_parent || '').replace(/\D/g, '');
+  return '<div class="schedbox"><div class="cbh">' + (r.test_at ? '입학테스트 일정 바꾸기' : '입학테스트 일정 잡기') + '</div>' + schedFields(r, 't') +
+    '<div class="acts"><button class="btn main" data-save="test">일정 저장</button>' + (r.test_at ? '<button class="btn ghost" data-esched="0">취소</button>' : '') +
+    sendLine([['t-dm', '담당자께 슈톡 DM', true], pp ? ['t-alim', '학부모님께 일정 알림톡', !r.test_at] : null]) + '</div></div>';
+}
+function schedCardHtml(r){
+  return '<div class="schedcard"><div class="sc1"><span class="lb">입학테스트</span><b>' + esc(dtLabel(r.test_at)) + '</b><span>' + esc(r.test_loc || '장소 미정') + '</span><span>' + esc(r.test_by_name ? r.test_by_name + ' 선생님' : '담당자 미정') + '</span>' +
+    '<button class="btn ghost sm" data-esched="1">일정 바꾸기</button></div>' +
+    admAlimHtml(r) + '</div>';
+}
+/* 통화 결과 기록 — 통화하면서 메모를 적고 결과를 고른다(2026-12-10 원장님 "통화를 하면서 입테 일정을 잡을 수도, 대기하지 않고 통화를 종료할 수도, 계속 대기를 선택할 수도, 블랙처리할 수도") */
+var CRES = [['sched', '입테 일정 잡기', '통화 기록 · 일정 저장'], ['wait', '계속 대기', '통화 기록 · 계속 대기'], ['stop', '대기하지 않음', '통화 기록 · 대기 종료'], ['black', '블랙', '블랙 처리']];
 function callBoxHtml(r){
-  var pp = String(r.phone_parent || '').replace(/\D/g, ''), locOk = 'test_loc' in r;
-  var meIn = S.me && (S.members || []).some(function(m){ return m.user_id === S.me.user_id; });
-  return '<div class="callbox" id="callBox"><div class="cbh"><span class="sn">1</span>통화하며 입학테스트 일정 잡기<span class="hn">통화 메모만 적어도 되고, 일정까지 정했으면 함께 적어 한 번에 저장하세요</span></div>' +
+  var pp = String(r.phone_parent || '').replace(/\D/g, ''), k = S.cres || '';
+  return '<div class="callbox" id="callBox" data-cres="' + k + '"><div class="cbh">통화 결과 기록<span class="hn">통화하면서 메모를 적고, 끝나면 결과를 골라 저장하세요</span></div>' +
     '<label class="f wide">통화 메모<input id="cb-memo" placeholder="학부모님 요청 · 가능한 시간 · 학생 상황"></label>' +
-    '<div class="grid">' + (locOk ? '<label class="f">장소<select id="cb-loc">' + opts(TEST_LOCS, r.test_loc, '— 고르세요 —') + '</select></label>' : '') +
-    '<label class="f">날짜<input id="cb-date" type="date"></label>' +
-    '<label class="f">시간<select id="cb-time">' + timeOpts('') + '</select></label>' +
-    '<label class="f">담당자<select id="cb-by">' + memberOpts(r.test_by || (meIn ? S.me.user_id : null), false) + '</select></label></div>' + quickHtml('cb') +
-    '<div class="acts"><button class="btn main" data-save="callsched">통화 기록 · 일정 저장</button>' +
-    '<label class="chk"><input type="checkbox" id="cb-dm" checked>담당자께 슈톡 DM</label>' +
-    (pp ? '<label class="chk"><input type="checkbox" id="cb-alim" checked>학부모님께 일정 알림톡 (' + esc(phone(pp)) + ')</label>' : '<span class="msg">학부모님 연락처가 없어 알림톡은 못 보내요</span>') +
+    '<div class="cres"><span>통화 결과</span>' + CRES.map(function(c){ return '<button type="button" class="pill cr-' + c[0] + (k === c[0] ? ' on' : '') + '" data-cres="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="cb-sched">' + schedFields(r, 'cb') + '</div>' +
+    '<div class="cb-why"><label class="f wide"><span id="cb-whyl">사유</span><input id="cb-why" maxlength="200"></label></div>' +
+    '<div class="acts"><button class="btn main" data-save="callsched" id="cbSave"' + (k ? '' : ' disabled') + '>' + esc(k ? CRES.filter(function(c){ return c[0] === k; })[0][2] : '결과를 고르면 저장할 수 있어요') + '</button>' +
+    '<span class="cb-send">' + sendLine([['cb-dm', '담당자께 슈톡 DM', true], pp ? ['cb-alim', '학부모님께 일정 알림톡 (' + phone(pp) + ')', true] : null]) + '</span>' +
     '<span class="msg" id="m-cb"></span></div></div>';
 }
+function cresSet(k){
+  S.cres = S.cres === k ? '' : k; k = S.cres;
+  var box = $('callBox'); if (!box) return; box.setAttribute('data-cres', k);
+  box.querySelectorAll('[data-cres].pill').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-cres') === k); });
+  var c = CRES.filter(function(x){ return x[0] === k; })[0], btn = $('cbSave');
+  btn.disabled = !c; btn.textContent = c ? c[2] : '결과를 고르면 저장할 수 있어요'; btn.classList.toggle('danger', k === 'black');
+  var wl = $('cb-whyl'), w = $('cb-why');
+  if (wl){ wl.textContent = k === 'black' ? '블랙 사유 (꼭 적어 주세요)' : '대기하지 않는 사유 (선택)'; w.placeholder = k === 'black' ? '예) 상담 중 폭언 · 수강료 미납 이력' : '예) 다른 학원 등록 · 시간이 맞지 않음'; }
+  setMsg('m-cb', '', '');
+}
 function saveCallSched(r){
-  var memo = $('cb-memo').value.trim().slice(0, 200), d = $('cb-date').value, tm = $('cb-time').value;
-  var loc = $('cb-loc') ? $('cb-loc').value : (r.test_loc || ''), bySel = $('cb-by'), by = bySel.value || null, byName = selName(bySel);
-  if ((d && !tm) || (!d && tm)){ setMsg('m-cb', '날짜와 시간을 함께 골라 주세요. 일정 없이 통화만 남기려면 둘 다 비워 두세요.', 'err'); return; }
-  var at = d && tm ? fromLocal(d + 'T' + tm) : null;
-  if (at && 'test_loc' in r && !loc){ setMsg('m-cb', '입학테스트 장소를 골라 주세요.', 'err'); return; }
-  var log = [logEntry('통화' + (memo ? ' · ' + memo : ''))], body = { updated_by_name: myName() };
-  if (at){
+  var k = S.cres, memo = $('cb-memo').value.trim().slice(0, 200);
+  if (!k){ setMsg('m-cb', '통화 결과를 골라 주세요.', 'err'); return; }
+  var log = [logEntry('통화' + (memo ? ' · ' + memo : ''))], body = { updated_by_name: myName() }, at = null, by = null, byName = '', loc = '';
+  if (k === 'sched'){
+    var d = $('cb-date').value, tm = $('cb-time').value, bySel = $('cb-by'); by = bySel.value || null; byName = selName(bySel); loc = $('cb-loc') ? $('cb-loc').value : (r.test_loc || '');
+    if (!d || !tm){ setMsg('m-cb', '입학테스트 날짜와 시간을 골라 주세요.', 'err'); return; }
+    if ('test_loc' in r && !loc){ setMsg('m-cb', '입학테스트 장소를 골라 주세요.', 'err'); return; }
+    at = fromLocal(d + 'T' + tm);
     body.test_at = at; body.test_by = by; body.test_by_name = byName; body.cs_stage = advance(r, '입테 예정');
-    if ('test_loc' in r) body.test_loc = loc;
+    if ('test_loc' in r){ body.test_loc = loc; try { localStorage.setItem('adm_loc', loc); } catch (e){} }
     log.push(logEntry('입학테스트 예약 ' + dtLabel(at) + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')));
+  } else if (k === 'stop' || k === 'black'){
+    var why = $('cb-why').value.trim().slice(0, 200);
+    if (k === 'black' && !why){ setMsg('m-cb', '블랙 사유를 적어 주세요.', 'err'); return; }
+    if (k === 'black' && !confirm(r.name + ' 학생을 블랙으로 처리할까요?\n대기 명단에서 빠지고 블랙 묶음에 남습니다.\n\n사유: ' + why)) return;
+    body.status = k === 'black' ? '블랙' : '의사없음'; body.done_note = why; body.done_by_name = myName();
+    log.push(logEntry(k === 'black' ? '블랙 처리' + (why ? ' · ' + why : '') : '대기 종료 · 입학 의사 없음' + (why ? ' · ' + why : '')));
   }
   body.cs_log = (r.cs_log || []).concat(log).slice(-50);
-  var btn = document.querySelector('[data-save="callsched"]'); if (btn) btn.disabled = true;
+  var btn = $('cbSave'); if (btn) btn.disabled = true;
   setMsg('m-cb', '저장하는 중…', '');
   var wantDm = at && by && $('cb-dm') && $('cb-dm').checked, wantAlim = at && $('cb-alim') && $('cb-alim').checked;
   patchRow(r, body, null).then(function(nr){
-    nr = nr || r; act('통화 기록', r.name, memo + (at ? ' · 입테 ' + dtLabel(at) : ''), false);
-    var notes = [at ? '통화와 입학테스트 일정(' + dtLabel(at) + (loc ? ' · ' + loc : '') + ')을 저장했습니다.' : '통화 기록을 남겼습니다.'];
+    nr = nr || r; S.cres = '';
+    act(k === 'black' ? '블랙 처리' : '통화 기록', r.name, memo + (at ? ' · 입테 ' + dtLabel(at) : k === 'stop' ? ' · 대기 종료' : ''), k === 'black');
+    var notes = [k === 'sched' ? '통화와 입학테스트 일정(' + dtLabel(at) + (loc ? ' · ' + loc : '') + ')을 저장했습니다.' : k === 'wait' ? '통화 기록을 남겼습니다. 계속 대기 묶음으로 옮겨 갑니다.' :
+      k === 'stop' ? '통화 기록을 남기고 대기를 마쳤습니다(입학 의사 없음).' : '블랙으로 처리했습니다.'];
     return (wantDm ? sendDm(nr, by, byName, '입학테스트', at) : Promise.resolve('')).then(function(t){ if (t) notes.push(t);
       return wantAlim ? admAlimSend(nr, true).then(function(m){ if (m) notes.push(m); }) : null;
     }).then(function(){ drawDet(); setMsg('m-test', notes.join(' '), 'ok'); var st = $('step2'); if (st) st.scrollIntoView({ block: 'start' }); });
@@ -868,7 +970,7 @@ function saveCallSched(r){
 function saveCall(r){
   var memo = ($('call-memo') && $('call-memo').value.trim()) || '';
   patchRow(r, { updated_by_name: myName() }, '통화' + (memo ? ' · ' + memo : '')).then(function(){
-    act('통화 기록', r.name, memo, false); drawDet(); setMsg('m-call', '통화 기록을 남겼습니다.', 'ok');
+    S.moreCall = false; act('통화 기록', r.name, memo, false); drawDet(); setMsg('m-call', '통화 기록을 남겼습니다.', 'ok');
   }, function(e){ setMsg('m-call', '저장하지 못했습니다 — ' + e.message, 'err'); });
 }
 function saveCs(r){
@@ -892,7 +994,10 @@ function saveTest(r){
   var changed = (by || '') !== (r.test_by || '') || (at ? new Date(at).getTime() : 0) !== (r.test_at ? new Date(r.test_at).getTime() : 0) || loc !== (r.test_loc || '');
   var body = { test_by: by, test_by_name: byName, test_at: at, cs_stage: at ? advance(r, '입테 예정') : r.cs_stage, updated_by_name: myName() };
   if ('test_loc' in r) body.test_loc = loc;
+  if (at && 'test_loc' in r && !loc){ setMsg('m-test', '입학테스트 장소를 골라 주세요.', 'err'); return; }
+  if (loc){ try { localStorage.setItem('adm_loc', loc); } catch (e){} }
   patchRow(r, body, '입학테스트 예약' + (at ? ' ' + dtLabel(at) : '') + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')).then(function(nr){
+    S.editSched = false;
     var dm = changed && by && at && $('t-dm') && $('t-dm').checked ? sendDm(nr || r, by, byName, '입학테스트', at) : Promise.resolve('');
     var wantAlim = changed && at && $('t-alim') && $('t-alim').checked;
     return dm.then(function(t){ return (wantAlim ? admAlimSend(nr || r, true) : Promise.resolve('')).then(function(m){ drawDet(); setMsg('m-test', '저장했습니다. ' + t + (m ? ' ' + m : ''), 'ok'); }); });
@@ -1491,6 +1596,10 @@ function saveNew(){
 
 /* ── 이벤트 ── */
 document.addEventListener('click', function(e){
+  var hs = !e.target.closest('button,a,input,select,label') && e.target.closest('h2[data-step],#flow span[data-jump]');
+  if (hs && cur()){ var rr = cur(), sn = +(hs.getAttribute('data-step') || hs.getAttribute('data-jump'));
+    if (hs.hasAttribute('data-jump')){ S.open = S.open || {}; if (sn > 1) S.open[sn] = true; drawDet(); var tgt = document.querySelectorAll('#det .step')[sn - 1]; if (tgt) tgt.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (sn !== curStep(rr)){ S.open = S.open || {}; S.open[sn] = !S.open[sn]; drawDet(); } return; }
   var t = e.target.closest('button,a'); if (!t) return;
   var r = cur(), d = t.dataset;
   if (d.fil){ S.fil = d.fil; drawFil(); drawList(); return; }
@@ -1506,6 +1615,11 @@ document.addEventListener('click', function(e){
   if (d.qf){ quickPick(d); return; }
   if (!r) return;
   if (d.save === 'callsched'){ saveCallSched(r); return; }
+  if (d.cres && t.classList.contains('pill')){ cresSet(d.cres); return; }
+  if (d.einfo != null){ S.editInfo = d.einfo === '1'; drawDet(); if (S.editInfo){ var ni = $('i-name'); if (ni) ni.focus(); } return; }
+  if (d.esched != null){ S.editSched = d.esched === '1'; drawDet(); var td = $('t-date'); if (S.editSched && td) td.focus(); return; }
+  if (d.morecall){ S.moreCall = !S.moreCall; drawDet(); var cm = $('call-memo'); if (cm) cm.focus(); return; }
+
   if (d.save === 'info') saveInfo(r);
   else if (d.save === 'cs') saveCs(r);
   else if (d.call) saveCall(r);
