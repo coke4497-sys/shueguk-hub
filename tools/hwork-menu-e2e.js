@@ -26,7 +26,9 @@ let ok = 0, bad = 0; const t = (c, m) => { if (c) { ok++; } else { bad++; consol
   t(pg.url().endsWith('?t=' + encodeURIComponent('김현지')), '주소 ?t=');
   t(await pg.isVisible('#menu'), '메뉴 보임');
   const hrefs = await pg.$$eval('a.hwgo', a => a.map(x => x.href));
-  t(hrefs.length === 5 && hrefs.every(h => h.includes('t=' + encodeURIComponent('김현지'))), '링크 t ' + hrefs[0]);
+  const work = hrefs.filter(h => !/_guide\.html/.test(h));
+  t(work.length === 5 && work.every(h => h.includes('t=' + encodeURIComponent('김현지'))), '링크 t ' + work.length);
+  t(hrefs.some(h => h.includes('hwork_check_guide.html')) && hrefs.some(h => h.includes('hwork_photo_guide.html')), '안내 카드 둘');
   t((await pg.textContent('#who')).includes('김현지 선생님의 H WORK') && (await pg.textContent('#who')).includes('다른 선생님'), '머리');
   await pg.goBack(); await pg.waitForTimeout(200);
   t(await pg.isVisible('#picker'), '뒤로 가기 = 카드');
