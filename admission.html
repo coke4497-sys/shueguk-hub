@@ -904,7 +904,7 @@ function schedFormHtml(r){
   var pp = String(r.phone_parent || '').replace(/\D/g, '');
   return '<div class="schedbox"><div class="cbh">' + (r.test_at ? '입학테스트 일정 바꾸기' : '입학테스트 일정 잡기') + '</div>' + schedFields(r, 't') +
     '<div class="acts"><button class="btn main" data-save="test">일정 저장</button>' + (r.test_at ? '<button class="btn ghost" data-esched="0">취소</button>' : '') +
-    sendLine([['t-dm', '담당자께 슈톡 DM', true], pp ? ['t-alim', '학부모님께 일정 알림톡', !r.test_at] : null]) + '</div></div>';
+    sendLine([['t-dm', '담당자께 슈톡 DM', true], pp ? ['t-alim', '학부모님께 ' + (r.test_at ? '바뀐 ' : '') + '일정 알림톡', true] : null]) + '</div></div>';
 }
 function schedCardHtml(r){
   return '<div class="schedcard"><div class="sc1"><span class="lb">입학테스트</span><b>' + esc(dtLabel(r.test_at)) + '</b><span>' + esc(r.test_loc || '장소 미정') + '</span><span>' + esc(r.test_by_name ? r.test_by_name + ' 선생님' : '담당자 미정') + '</span>' +
