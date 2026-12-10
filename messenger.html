@@ -963,7 +963,7 @@
   .wrow{display:flex;justify-content:flex-end;gap:6px;}
   #waitBtn,#noteBtn,#suusBtn,#reqBtn{border:0;border-radius:999px;background:var(--lav);color:var(--lavInk);font-size:12.5px;padding:6px 12px;display:inline-flex;align-items:center;gap:5px;font-family:inherit;}
   #waitBtn svg,#noteBtn svg,#suusBtn svg,#reqBtn svg{width:14px;height:14px;}
-  #suusBtn{text-decoration:none;}
+  #suusBtn,#reqBtn{text-decoration:none;}
   /* 버튼 넷이 휴대폰에서 두 줄로 꺾이지 않게(2026-12-10 원장님 캡처) — 글자는 한 줄, 좁으면 아이콘을 빼고 줄인다 */
   #waitBtn,#noteBtn,#suusBtn,#reqBtn{white-space:nowrap;flex:0 0 auto;}
   @media (max-width:520px){
@@ -972,22 +972,6 @@
     #waitBtn svg,#noteBtn svg,#suusBtn svg,#reqBtn svg{display:none;}
   }
   @media (max-width:360px){ .wrow{overflow-x:auto;justify-content:flex-start;} }
-  /* 슈콩이 요청 창 (2026-12-10 원장님 "슈톡에 수정요청 버튼을 하나 더 · 이름을 슈콩이 요청으로") — 슈국 스케쥴 [수정 요청]과 같은 수정 요청함 */
-  .rqpanel{max-width:480px;}
-  .rqpanel select{width:100%;height:40px;border:0;border-radius:12px;background:var(--soft);padding:0 10px;font:inherit;font-size:14px;}
-  .rqpanel textarea{width:100%;min-height:110px;border:0;border-radius:12px;background:var(--soft);padding:10px 12px;font:inherit;font-size:14.5px;resize:vertical;box-sizing:border-box;}
-  .rqpanel textarea:focus,.rqpanel select:focus{outline:2px solid var(--lavBar);}
-  .rqpanel.drop{outline:2px dashed var(--lavBar);outline-offset:-6px;}
-  .rqlb{font-size:12.5px;color:var(--cap);margin-bottom:-8px;}
-  .rqlist{display:flex;flex-direction:column;gap:8px;max-height:34vh;overflow:auto;}
-  .rqlist:empty{display:none;}
-  .rqi{background:var(--soft);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.55;}
-  .rqi .rh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--cap);}
-  .rqi .st{border-radius:999px;padding:1px 8px;font-size:11.5px;background:#fff;color:var(--ink2);}
-  .rqi .st.ok{background:#e2f0e7;color:#2f5b45;}
-  .rqi .st.hold{background:#fbeeea;color:#8a3f35;}
-  .rqi .tx{white-space:pre-wrap;word-break:break-word;margin-top:3px;}
-  .rqi .nt{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);color:var(--ink2);white-space:pre-wrap;word-break:break-word;}
   /* 대기생 창 — 2026-10-29 원장님 디자인 묶음 design_handoff_waitlist(1a 명단 팝업 · 1c 등록 폼) 수치 그대로 */
   .wtpanel{max-width:496px;border-radius:24px;padding:24px 24px 18px;gap:16px;box-shadow:0 8px 30px rgba(58,77,69,.16);color:#33443c;}
   .wthead{display:flex;align-items:center;justify-content:space-between;}
@@ -1112,7 +1096,7 @@
         <div id="pend"></div>
         <div class="tags" id="tags" role="group" aria-label="꼬리표"></div>
         <div class="ahint" id="ahint" hidden></div>
-        <div class="wrow"><button type="button" id="reqBtn" aria-haspopup="dialog" title="슈국 조교 슈콩이에게 티쳐스 페이지 수정·확인을 부탁합니다"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h6M12 7v6"/></svg>슈콩이 요청</button><a id="suusBtn" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#link" target="_blank" rel="noopener" title="슈퍼스타 관리 → 슈스 링크에서 학생을 찾습니다 (새 탭)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>슈스 검색</a><button type="button" id="noteBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>DM 보내기</button><button type="button" id="waitBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>대기생 등록</button></div>
+        <div class="wrow"><a id="reqBtn" href="https://coke4497-sys.github.io/shueguk-report/timetable.html?req=1" target="_blank" rel="noopener" title="슈국 스케쥴의 [슈콩이 요청] 창을 엽니다 (새 탭)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h6M12 7v6"/></svg>슈콩이 요청</a><a id="suusBtn" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#link" target="_blank" rel="noopener" title="슈퍼스타 관리 → 슈스 링크에서 학생을 찾습니다 (새 탭)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>슈스 검색</a><button type="button" id="noteBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>DM 보내기</button><button type="button" id="waitBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>대기생 등록</button></div>
         <div class="crow">
           <span class="ctag" id="ctag" hidden></span>
           <textarea id="inp" rows="1" aria-label="메시지 쓰기" placeholder="메시지 쓰기 · @이름을 넣으면 그 사람 할 일로 올라가요"></textarea>
@@ -1235,22 +1219,6 @@
     <div class="ntpend" id="ntPend"></div>
     <div class="prow"><button class="hbtn big" type="button" id="ntSend">DM 보내기</button><button class="hbtn big plain" type="button" id="ntAttach">파일 첨부</button><input type="file" id="ntFile" multiple hidden><button class="hbtn big plain" type="button" id="ntClose">닫기</button></div>
     <p class="pnote" id="ntStatus" aria-live="polite"></p>
-  </div>
-</div>
-<!-- 슈콩이 요청 (2026-12-10) — 리포트 수정 요청함(editReqAdd)에 남긴다. 첨부는 edit-req-files + edit_req_files, 글 끝 '[첨부 n] … · #rq_…' -->
-<div class="pback" id="rqback" hidden>
-  <div class="ppanel rqpanel" role="dialog" aria-modal="true" aria-labelledby="rqtitle">
-    <span class="btitle" id="rqtitle">슈콩이 요청</span>
-    <p class="pnote">티쳐스 페이지에서 고칠 것·확인할 것을 남기면 슈국 조교 슈콩이가 읽고 처리합니다. 처리 결과는 아래 '내가 남긴 요청'에 적어 둘게요. 캡처는 Ctrl+V로 붙여 넣어도 됩니다.</p>
-    <div class="rqlb">어느 화면인가요?</div>
-    <select id="rqScreen" aria-label="화면"></select>
-    <div class="rqlb">무엇을 부탁할까요?</div>
-    <textarea id="rqText" maxlength="2000" placeholder="예: 고1 화정A 금요일 명단에 김민준이 빠져 있어요" aria-label="요청 내용"></textarea>
-    <div class="ntpend" id="rqPend"></div>
-    <div class="prow"><button class="hbtn big" type="button" id="rqSend">요청 남기기</button><button class="hbtn big plain" type="button" id="rqAttach">파일 첨부</button><input type="file" id="rqFile" multiple hidden><button class="hbtn big plain" type="button" id="rqClose">닫기</button></div>
-    <p class="pnote" id="rqStatus" aria-live="polite"></p>
-    <div class="rqlb" id="rqMineLb">내가 남긴 요청</div>
-    <div class="rqlist" id="rqMine"></div>
   </div>
 </div>
 <!-- 내 업무 기록(2026-10-29 원장님 "본인의 이전 업무 진행 상황을 확인") — 내가 끝낸 일을 날짜별로 -->
@@ -2285,7 +2253,6 @@
     var t = e.target, other = t && t !== inp && /^(INPUT|TEXTAREA)$/.test(t.tagName || '') ;
     if (other || (t && t.closest && t.closest('[role="dialog"], .mback'))) return;   // 다른 칸(찾기·사유 등)에서는 건드리지 않는다
     var nt = $('ntback'); if (nt && !nt.hidden) return;   // DM 창이 열려 있으면 DM 첨부가 받는다 — 대화 입력 상자에 같이 붙지 않게(Codex 검토)
-    var rq = $('rqback'); if (rq && !rq.hidden) return;   // 슈콩이 요청 창도 같은 규칙
     var fs = clipFiles(e);
     if (!fs.length) return;   // 글만 붙여 넣으면 그대로
     e.preventDefault();
@@ -2521,7 +2488,6 @@
     }).then(function(){ WTM.busy = false; $('wtSave').disabled = false; });
   }
   $('waitBtn').onclick = wtmOpen;
-  $('reqBtn').onclick = rqOpen;
   $('noteBtn').onclick = function(){ ntOpen([]); };
 
 
@@ -2903,117 +2869,6 @@
       var raw = String(err && err.message) + JSON.stringify((err && err.data) || '');
       $('ntStatus').textContent = /upload/.test(String(err && err.message)) ? '파일을 올리지 못했습니다. 다시 보내 주세요.' : /PGRST202|msg_note_send/.test(raw) ? (up.length ? 'DM 파일 첨부는 데이터베이스 적용(202610290004) 뒤에 쓸 수 있습니다.' : 'DM 기능은 데이터베이스 적용(202610290003) 뒤에 쓸 수 있습니다.') : /no_recipient/.test(raw) ? '받을 수 있는 사람이 없습니다(본인·비활성 계정은 뺍니다).' : /too_long/.test(raw) ? '300자까지 적을 수 있어요.' : errText(err);
     }).then(function(){ NT.busy = false; ntRender(); });
-  }
-
-  // ── 슈콩이 요청 (2026-12-10 원장님 "슈톡에 수정요청 버튼을 하나 더 · 이름을 슈콩이 요청으로") ──
-  // 슈국 스케쥴 [수정 요청]과 같은 길: 리포트 백엔드 editReqAdd(수정요청 탭 + PR 알림) — 작성자 = 로그인 이름(ME.name).
-  // 첨부는 비공개 버킷 edit-req-files 'r/{rq_key}/…' + 표 edit_req_files, 글 끝 '[첨부 n] 이름 · … · #rq_key'(클로슈가 열쇠로 받음).
-  var RQ_EXEC = 'https://script.google.com/macros/s/AKfycbzhCncBwn-JlqXARC3wfrWUCuNHzlNK2df0bdhx-w78Xr8mzYUcIYZOJdRi9N4bHtsb/exec';
-  var RQ_SCREENS = ['슈톡','오늘의 시간표','주차별 시간표','전체 시간표','슈국 캘린더','지필고사 일정','출석 현황','내신 시험 범위','슈퍼스타 관리','H WORK','Shuefit','기타'];
-  var RQ_HIDE = /^(수업 리포트|별 사유|지필 초안|문법 테스트|H WORK 오류 신고|H WORK 답장 초안|슈핏 문항)$/;   // 자동으로 쌓이는 요청은 '내가 남긴 요청'에서 뺀다
-  var RQ = { inited: false, busy: false, files: [] };
-  function rqRnd(n){ var a = 'abcdefghijklmnopqrstuvwxyz0123456789', r = crypto.getRandomValues(new Uint8Array(n)), s = ''; for (var i = 0; i < n; i++) s += a[r[i] % a.length]; return s; }
-  function rqOpen(){
-    if (!ME) return;
-    if (!RQ.inited){
-      RQ.inited = true;
-      $('rqScreen').innerHTML = RQ_SCREENS.map(function(x){ return '<option>' + esc(x) + '</option>'; }).join('');
-      $('rqSend').onclick = rqSend; $('rqClose').onclick = rqClose;
-      $('rqback').addEventListener('click', function(e){ if (e.target === $('rqback')) rqClose(); });
-      $('rqAttach').onclick = function(){ $('rqFile').click(); };
-      $('rqFile').onchange = function(){ rqAddFiles(this.files); this.value = ''; };
-      $('rqPend').addEventListener('click', function(e){ var b = e.target.closest('[data-rqrm]'); if (b){ RQ.files.splice(Number(b.dataset.rqrm), 1); rqDrawPending(); } });
-      document.addEventListener('paste', function(e){
-        if ($('rqback').hidden || RQ.busy) return;
-        var fs = clipFiles(e); if (!fs.length) return;
-        e.preventDefault(); rqAddFiles(fs, true);
-      });
-      var pan = document.querySelector('#rqback .rqpanel');
-      ['dragenter', 'dragover'].forEach(function(k){ pan.addEventListener(k, function(e){ if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0){ e.preventDefault(); pan.classList.add('drop'); } }); });
-      pan.addEventListener('dragleave', function(e){ if (!pan.contains(e.relatedTarget)) pan.classList.remove('drop'); });
-      pan.addEventListener('drop', function(e){ pan.classList.remove('drop'); if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){ e.preventDefault(); rqAddFiles(e.dataTransfer.files); } });
-      document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('rqback').hidden) rqClose(); });
-    }
-    $('rqStatus').textContent = '';
-    $('rqback').hidden = false;
-    $('rqText').focus();
-    rqLoadMine();
-  }
-  function rqClose(){ $('rqback').hidden = true; }
-  function rqAddFiles(list, pasted){
-    var skipped = [], n = 0;
-    Array.prototype.forEach.call(list, function(f, i){
-      if (pasted && /^image\//.test(f.type || '') && (!f.name || /^image\.\w+$/i.test(f.name))){ try { f = new File([f], pasteName(f, i), { type: f.type }); } catch(e){} }
-      if (!f.size || f.size > MAX_FILE) skipped.push(f.name || '이름 없는 파일');
-      else if (RQ.files.length < 6){ RQ.files.push(f); n++; }
-      else skipped.push(f.name);
-    });
-    $('rqStatus').textContent = skipped.length ? '20MB가 넘거나 빈 파일, 6개를 넘는 파일은 뺐습니다: ' + skipped.join(', ') : (pasted && n ? '그림을 붙였습니다. [요청 남기기]를 누르면 함께 갑니다.' : '');
-    rqDrawPending(); return n;
-  }
-  var rqUrls = [];
-  function rqDrawPending(){
-    rqUrls.forEach(function(u){ URL.revokeObjectURL(u); }); rqUrls = [];
-    $('rqPend').innerHTML = RQ.files.map(function(f, i){
-      var img = '';
-      if (/^image\//.test(f.type || '')){ var u = URL.createObjectURL(f); rqUrls.push(u); img = '<img src="' + u + '" alt="">'; }
-      return '<span class="pf' + (img ? ' pimg' : '') + '">' + img + esc(f.name) + ' · ' + size(f.size) + '<button type="button" data-rqrm="' + i + '" aria-label="' + esc(f.name) + ' 빼기">×</button></span>';
-    }).join('');
-  }
-  // 첨부를 먼저 다 올리고 표에 적은 뒤에만 요청을 남긴다(하나라도 못 올리면 요청을 남기지 않음 — 슈국 스케쥴 reqUpload 와 같은 규칙)
-  function rqUpload(writer){
-    if (!RQ.files.length) return Promise.resolve('');
-    var key = 'rq_' + rqRnd(12), rows = [], files = RQ.files.slice(), job = Promise.resolve();
-    files.forEach(function(f){
-      job = job.then(function(){
-        var ext = (f.name.match(/\.([A-Za-z0-9]{1,6})$/) || [])[1];
-        var path = 'r/' + key + '/' + rqRnd(16) + (ext ? '.' + ext.toLowerCase() : '');
-        return fetch(STO + '/object/edit-req-files/' + path, { method: 'POST', headers: { 'Content-Type': f.type || 'application/octet-stream', 'x-upsert': 'false' }, body: f })
-          .then(function(r){ if (!r.ok) throw new Error('upload ' + r.status); rows.push({ req_key: key, writer: writer, path: path, name: f.name.slice(0, 200), size: f.size, mime: f.type || '' }); });
-      });
-    });
-    return job.then(function(){ return api('/edit_req_files', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(rows) }); })
-      .then(function(){ return '[첨부 ' + files.length + '] ' + files.map(function(f){ return f.name; }).join(' · ') + ' · #' + key; });
-  }
-  function rqSend(){
-    if (RQ.busy) return;
-    var text = $('rqText').value.trim(), screen = $('rqScreen').value || '기타', writer = (ME && ME.name || '').trim();
-    if (!text && !RQ.files.length){ $('rqStatus').textContent = '부탁할 내용을 적거나 파일을 붙여 주세요.'; $('rqText').focus(); return; }
-    if (!writer){ $('rqStatus').textContent = '로그인한 계정을 찾지 못했습니다. 다시 로그인해 주세요.'; return; }
-    if (!text) text = '(첨부 파일 참고)';
-    RQ.busy = true; $('rqSend').disabled = true;
-    $('rqStatus').textContent = RQ.files.length ? '파일 ' + RQ.files.length + '개를 올리는 중…' : '요청을 남기는 중…';
-    rqUpload(writer).then(function(mark){
-      if (mark) text += '\n' + mark;
-      $('rqStatus').textContent = '요청을 남기는 중…';
-      return fetch(RQ_EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'editReqAdd', pw: 'sh', writer: writer, screen: screen, text: text }) })
-        .then(function(r){ return r.json(); });
-    }).then(function(res){
-      if (!res || res.result !== 'success') throw new Error((res && res.message) || '저장하지 못했습니다');
-      $('rqText').value = ''; RQ.files = []; rqDrawPending();
-      $('rqStatus').textContent = '슈국 조교 슈콩이가 요청을 받았어요. 처리하면 아래 목록에 결과를 남겨 둘게요.';
-      setTimeout(rqLoadMine, 1200);
-    }).catch(function(e){
-      var m = String(e && e.message || '');
-      $('rqStatus').textContent = /upload/.test(m) ? '파일을 올리지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.' : '요청을 남기지 못했습니다. 다시 눌러 주세요. (' + m + ')';
-    }).then(function(){ RQ.busy = false; $('rqSend').disabled = false; });
-  }
-  function rqLoadMine(){
-    var box = $('rqMine'); if (!box) return;
-    if (!box.innerHTML) box.innerHTML = '<div class="rqi">불러오는 중…</div>';
-    fetch(RQ_EXEC + '?action=editReqList&pw=sh&_=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){
-      var me = (ME && ME.name || '').trim();
-      var rows = ((d && d.reqs) || []).filter(function(r){ return String(r.writer || '').trim() === me && !RQ_HIDE.test(String(r.screen || '')); });
-      rows.sort(function(a, b){ return String(b.ts || '') < String(a.ts || '') ? -1 : String(b.ts || '') > String(a.ts || '') ? 1 : 0; });
-      rows = rows.slice(0, 15);
-      $('rqMineLb').textContent = '내가 남긴 요청' + (rows.length ? ' · 최근 ' + rows.length + '개' : '');
-      box.innerHTML = rows.length ? rows.map(function(r){
-        var st = String(r.status || '접수됨'), cls = st === '처리 완료' ? 'ok' : st === '보류' ? 'hold' : '';
-        var body = String(r.text || '').replace(/\n\[첨부 \d+\][^\n]*#rq_[A-Za-z0-9]+\s*$/, function(x){ return '\n' + x.trim().replace(/ · #rq_[A-Za-z0-9]+$/, ''); });
-        return '<div class="rqi"><div class="rh"><span class="st ' + cls + '">' + esc(st) + '</span><span>' + esc(r.screen || '') + '</span><span>' + esc(String(r.ts || '').slice(0, 16)) + '</span></div>'
-          + '<div class="tx">' + esc(body) + '</div>' + (r.note ? '<div class="nt">슈국 조교 슈콩이 · ' + esc(r.note) + '</div>' : '') + '</div>';
-      }).join('') : '<div class="rqi">아직 남긴 요청이 없습니다.</div>';
-    }).catch(function(){ box.innerHTML = '<div class="rqi">목록을 불러오지 못했습니다. 창을 다시 열어 주세요.</div>'; });
   }
 
   // ── 내 업무 기록 (2026-10-29 원장님 "본인의 이전 업무 진행 상황을 확인할 수 있으면 — 내가 이런 일처리를 했구나 하면서 뿌듯") ──

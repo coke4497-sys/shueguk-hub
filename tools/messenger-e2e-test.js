@@ -45,9 +45,6 @@ const WAIT = []; let waitMissing = false;   // 대기생 등록(student_waitlist
 let noteMissing = false;   // 쪽지(202610290003)
 let slowPlog = false;      // 출퇴근 기록 추가 조회를 느리게(탭 전환 경주 검사)
 const BOT = { tick: { msgs: [], summary: false } };
-const REQS = [{ row: 5, ts: '2026-12-09 10:00', writer: '고희주', screen: '오늘의 시간표', text: '명단 확인 부탁', status: '처리 완료', note: '명단을 고쳐 두었어요.' },
-  { row: 6, ts: '2026-12-09 11:00', writer: '이은지', screen: '기타', text: '남의 요청', status: '접수됨', note: '' },
-  { row: 7, ts: '2026-12-09 12:00', writer: '고희주', screen: '수업 리포트', text: '[수업 리포트] …', status: '접수됨', note: '' }];
 const STUDENTS = [
   { name: '김민준', school: '서정중', grade: '2026 중등 3학년', teacher: '이은지', enrolled: 'Y' }, { name: '박하늘', teacher: '김지원', enrolled: 'Y' },
   { name: '이준A', school: '화정고', grade: '2026 고등 1학년', teacher: '이은지', enrolled: 'Y' }, { name: '이준B', school: '백양고', grade: '2026 고등 1학년', teacher: '김지원', enrolled: 'Y' },
@@ -187,10 +184,6 @@ async function showTask(pg, sel){
       const json = (obj, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: obj === null ? '' : JSON.stringify(obj) });
       if (req.method() === 'OPTIONS') return json(null, 204);
       if (url.includes('fonts.g')) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
-      if (url.startsWith('https://script.google.com/')){   // 슈콩이 요청 — 리포트 수정 요청함(editReqAdd / editReqList)
-        if (req.method() === 'POST'){ const b = JSON.parse(req.postData()); calls.push(['reqadd', b]); REQS.unshift({ row: 99, ts: '2026-12-10 15:00', writer: b.writer, screen: b.screen, text: b.text, status: '접수됨', note: '' }); return json({ result: 'success' }); }
-        calls.push(['reqlist', url]); return json({ reqs: REQS });
-      }
       if (!url.startsWith(SB)) return route.continue();
       const u = new URL(url), p = u.pathname, auth = req.headers()['authorization'] || '';
       if (/\/rpc\/msg_bot_/.test(p)) calls.push(['botrpc', p]);
@@ -360,8 +353,6 @@ async function showTask(pg, sel){
         calls.push(['get', key]);
         return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: OBJECTS[key] || Buffer.from('x') });
       }
-      if (p.startsWith('/storage/v1/object/edit-req-files/') && req.method() === 'POST'){ calls.push(['rqup', p.slice('/storage/v1/object/edit-req-files/'.length)]); return json({ Key: 'x' }); }
-      if (p === '/rest/v1/edit_req_files' && req.method() === 'POST'){ calls.push(['rqfiles', JSON.parse(req.postData())]); return json(null, 201); }
       if (p.startsWith('/storage/v1/object/msg-files/') && req.method() === 'POST'){
         const key = p.slice('/storage/v1/object/msg-files/'.length);
         OBJECTS[key] = req.postDataBuffer(); calls.push(['up', key, req.headers()['content-type']]);
@@ -1921,27 +1912,13 @@ async function showTask(pg, sel){
     await ctx.close();
   }
 
-  console.log('㉜ 슈콩이 요청 — 보내기 버튼 줄의 수정 요청함 입구 (2026-12-10 원장님)');
+  console.log('㉜ 슈콩이 요청 — 슈국 스케쥴의 같은 창을 연다 (2026-12-10 원장님)');
   {
-    ({ ctx, page } = await open({ width: 1280, height: 900 }));
+    ({ ctx, page } = await open({ width: 390, height: 844 }));
     await page.waitForSelector('#msgs .m');
-    ok(await page.evaluate(() => /슈콩이 요청/.test(document.getElementById('reqBtn').textContent) && document.getElementById('reqBtn').closest('.wrow') !== null), '보내기 버튼 위 줄에 [슈콩이 요청]');
-    await page.click('#reqBtn');
-    await page.waitForFunction(() => !document.getElementById('rqback').hidden && document.querySelectorAll('#rqMine .rqi .st').length === 1);
-    ok(await page.evaluate(() => { const t = document.getElementById('rqMine').textContent; return /명단 확인 부탁/.test(t) && /명단을 고쳐 두었어요/.test(t) && !/남의 요청/.test(t) && !/수업 리포트/.test(t); }), '내가 남긴 요청만(남의 것·자동 요청 빠짐), 처리메모 보임');
-    await page.click('#rqSend');
-    ok(/적거나/.test(await page.locator('#rqStatus').textContent()) && !calls.some(c => c[0] === 'reqadd'), '빈 요청은 막음');
-    await page.selectOption('#rqScreen', '전체 시간표');
-    await page.fill('#rqText', '고1 화정A 명단에 김민준이 빠져 있어요');
-    await page.setInputFiles('#rqFile', { name: 'cap.png', mimeType: 'image/png', buffer: Buffer.from('png') });
-    await page.click('#rqSend');
-    await page.waitForFunction(() => /요청을 받았어요/.test(document.getElementById('rqStatus').textContent));
-    const add = calls.filter(c => c[0] === 'reqadd').pop()[1], fl = calls.filter(c => c[0] === 'rqfiles').pop()[1];
-    ok(add.action === 'editReqAdd' && add.writer === '고희주' && add.screen === '전체 시간표' && /^고1 화정A 명단에 김민준이 빠져 있어요\n\[첨부 1\] cap\.png · #rq_[a-z0-9]{12}$/.test(add.text), 'editReqAdd 본문(작성자 로그인 이름·화면·첨부 줄) ' + JSON.stringify(add));
-    ok(fl.length === 1 && fl[0].name === 'cap.png' && fl[0].writer === '고희주' && add.text.endsWith('#' + fl[0].req_key) && calls.some(c => c[0] === 'rqup' && c[1].startsWith('r/' + fl[0].req_key + '/')), '첨부 = edit-req-files r/열쇠/… + edit_req_files 줄');
-    ok(await page.evaluate(() => document.getElementById('rqText').value === '' && document.getElementById('rqPend').innerHTML === ''), '보낸 뒤 글·첨부 비움');
-    await page.keyboard.press('Escape');
-    ok(await page.evaluate(() => document.getElementById('rqback').hidden), 'Esc 로 닫힘');
+    const r = await page.evaluate(() => { const a = document.getElementById('reqBtn'), w = document.querySelector('.wrow'); return { tag: a.tagName, href: a.href, tgt: a.target, txt: a.textContent.trim(), first: w.firstElementChild === a, rows: [...w.children].map(e => Math.round(e.getBoundingClientRect().height)) }; });
+    ok(r.tag === 'A' && r.href === 'https://coke4497-sys.github.io/shueguk-report/timetable.html?req=1' && r.tgt === '_blank' && r.txt === '슈콩이 요청' && r.first, '[슈콩이 요청] = 슈국 스케쥴 창(timetable.html?req=1) 새 탭, 줄 맨 앞 ' + JSON.stringify(r));
+    ok(r.rows.every(h => h === r.rows[0] && h < 40), '휴대폰 390px에서 버튼 넷이 같은 높이 한 줄 ' + JSON.stringify(r.rows));
     await ctx.close();
   }
 
