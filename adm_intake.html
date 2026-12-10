@@ -56,8 +56,10 @@
   .hwf{display:flex;flex-direction:column;gap:6px}
   .hwf .hh{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .hwf .hh .sw{border:0;background:none;color:#6B5B7B;font-size:14px;text-decoration:underline;cursor:pointer;font-family:inherit;padding:4px 0}
-  .hwbox{position:relative;border:1.5px solid #DFE5E1;border-radius:14px;background:#fff repeating-linear-gradient(#fff 0 43px,#E7EEEA 43px 44px);touch-action:none;height:176px}
-  .hwbox.s{height:132px}
+  .hwbox{position:relative;border:1.5px solid #DFE5E1;border-radius:14px;background:#fff repeating-linear-gradient(#fff 0 55px,#E7EEEA 55px 56px);touch-action:pan-y;height:336px}
+  .hwbox.s{height:280px}
+  .hwbox .warn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#4a4266;color:#fff;border-radius:999px;padding:9px 18px;font-size:15px;pointer-events:none;opacity:0;transition:opacity .2s}
+  .hwbox .warn.on{opacity:.92}
   .hwbox canvas{width:100%;height:100%;display:block;border-radius:13px}
   .hwbox .ph{position:absolute;left:16px;top:12px;color:#b3c2bb;font-size:16px;pointer-events:none}
   .hwbox .ph.hide{display:none}
@@ -212,7 +214,7 @@ function hwField(k, label, ph, small){
   if (F.kb[k]) return '<div class="f wide hwf"><div class="hh"><span>' + esc(label) + '</span><button type="button" class="sw" data-hwsw="' + k + '">손글씨로 쓰기</button></div>' +
     (small ? inp('t-' + k, F.study[k], ph) : '<textarea id="t-' + k + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(F.study[k] || '') + '</textarea>') + '</div>';
   return '<div class="f wide hwf"><div class="hh"><span>' + esc(label) + '</span><button type="button" class="sw" data-hwsw="' + k + '">자판으로 쓰기</button></div>' +
-    '<div class="hwbox' + (small ? ' s' : '') + '" data-hw="' + k + '"><canvas></canvas><div class="ph' + (F.hw[k] ? ' hide' : '') + '">' + esc(ph ? ph + ' — 손글씨로 적어 주세요' : '여기에 손글씨로 적어 주세요') + '</div>' +
+    '<div class="hwbox' + (small ? ' s' : '') + '" data-hw="' + k + '"><canvas></canvas><div class="ph' + (F.hw[k] ? ' hide' : '') + '">' + esc(ph ? ph + ' — 펜으로 적어 주세요' : '여기에 펜으로 적어 주세요') + '</div><div class="warn">펜으로 써 주세요</div>' +
     '<button type="button" class="clr" data-hwclr="' + k + '">다시 쓰기</button></div></div>';
 }
 function hwInit(k){
@@ -222,9 +224,24 @@ function hwInit(k){
   ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1f2a25';
   if (F.hw[k]){ var im = new Image(); im.onload = function(){ ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0, c.width, c.height); ctx.restore(); }; im.src = F.hw[k]; }
   var at = function(e){ var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  c.addEventListener('pointerdown', function(e){ c.setPointerCapture(e.pointerId); last = at(e); ctx.beginPath(); ctx.arc(last[0], last[1], 1.1, 0, 6.3); ctx.fillStyle = '#1f2a25'; ctx.fill(); box.querySelector('.ph').classList.add('hide'); });
-  c.addEventListener('pointermove', function(e){ if (!last) return; var p = at(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); last = p; });
-  var up = function(){ if (!last) return; last = null; F.hw[k] = hwData(c); save(); };
+  // 펜(또는 컴퓨터 마우스)으로만 쓴다 — 손가락·손바닥은 글씨가 아니라 화면 스크롤
+  var penOk = function(e){ return e.pointerType === 'pen' || e.pointerType === 'mouse'; };
+  var warn = function(){ var w = box.querySelector('.warn'); if (!w) return; w.classList.add('on'); clearTimeout(w._t); w._t = setTimeout(function(){ w.classList.remove('on'); }, 1400); };
+  // 아이패드 펜슬이 화면을 끌어 스크롤하지 않게(손가락 스크롤은 그대로)
+  var stylus = function(e){ for (var i = 0; i < e.touches.length; i++) if (e.touches[i].touchType === 'stylus'){ e.preventDefault(); return; } };
+  c.addEventListener('touchstart', stylus, { passive: false }); c.addEventListener('touchmove', stylus, { passive: false });
+  var width = function(e){ var pr = e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.5; return 1.6 + pr * 2.2; };
+  var mid = null;
+  c.addEventListener('pointerdown', function(e){
+    if (!penOk(e)){ warn(); return; }
+    e.preventDefault(); c.setPointerCapture(e.pointerId); last = at(e); mid = last;
+    ctx.beginPath(); ctx.arc(last[0], last[1], width(e) / 2, 0, 6.3); ctx.fillStyle = '#1f2a25'; ctx.fill(); box.querySelector('.ph').classList.add('hide'); });
+  c.addEventListener('pointermove', function(e){
+    if (!last || !penOk(e)) return; e.preventDefault();
+    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; if (!evs.length) evs = [e];
+    evs.forEach(function(ev){ var p = at(ev), m = [(last[0] + p[0]) / 2, (last[1] + p[1]) / 2];
+      ctx.lineWidth = width(ev); ctx.beginPath(); ctx.moveTo(mid[0], mid[1]); ctx.quadraticCurveTo(last[0], last[1], m[0], m[1]); ctx.stroke(); last = p; mid = m; }); });
+  var up = function(){ if (!last) return; ctx.beginPath(); ctx.moveTo(mid[0], mid[1]); ctx.lineTo(last[0], last[1]); ctx.stroke(); last = null; F.hw[k] = hwData(c); save(); };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
 }
 function hwData(c){

@@ -171,6 +171,9 @@ let nextRes = 100;
   { const tx = await ik.textContent('.wrap'); ok(/학습적인 장단점/.test(tx) && /내신 성적 · 모의고사/.test(tx) && !/희망하는 수업 요일/.test(tx) && !/희망 시간/.test(tx) && !(await ik.$('[data-pill=days]')), '학습 상황 = 다닌 학원 · 장단점 · 내신·모의고사 · 알려 주실 점 (요일·시간 칸 없음)'); }
   { const b = await ik.$eval('.hwbox[data-hw=prev] canvas', c => { c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return [r.left, r.top]; });
     await ik.mouse.move(b[0] + 30, b[1] + 40); await ik.mouse.down(); await ik.mouse.move(b[0] + 160, b[1] + 90, { steps: 6 }); await ik.mouse.up(); }
+  ok(await ik.evaluate(() => { const c = document.querySelector('.hwbox[data-hw=pros] canvas'), r = c.getBoundingClientRect();
+    ['pointerdown', 'pointermove', 'pointerup'].forEach((t, i) => c.dispatchEvent(new PointerEvent(t, { pointerType: 'touch', pointerId: 7, clientX: r.left + 40 + i * 30, clientY: r.top + 40, bubbles: true })));
+    return !F.hw.pros && document.querySelector('.hwbox[data-hw=pros] .warn').classList.contains('on') && getComputedStyle(document.querySelector('.hwbox[data-hw=pros]')).touchAction === 'pan-y' && document.querySelector('.hwbox[data-hw=prev]').offsetHeight >= 300; }), '손가락으로는 안 써짐 · 펜으로 써 주세요 안내 · 손가락은 스크롤 · 칸 높이 300px 넘음');
   ok(await ik.evaluate(() => /^data:image\/png/.test(F.hw.prev || '') && document.querySelector('.hwbox[data-hw=prev] .ph').classList.contains('hide')), '손글씨를 쓰면 그림으로 남음');
   if (SHOT){ await ik.setViewportSize({ width: 800, height: 1280 }); await ik.screenshot({ path: path.join(SHOT, 'adm-intake-study.png'), fullPage: true }); }
   await ik.click('[data-hwsw=score]'); await ik.waitForSelector('#t-score'); await ik.fill('#t-score', '1학기 기말 82점');
