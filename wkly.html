@@ -640,8 +640,8 @@ function dayUnits(s){
         S.a.push(String((x.item&&x.item.ans)||x.ans||'').split('/')[0].trim());
         var key=bl.secs.map(function(z){ return '['+z.t+']\n'+z.a.map(function(v,i){ return (i+1)+') '+v; }).join('  '); }).join('\n\n');
         var tot=bl.secs.reduce(function(n,z){ return n+z.a.length; },0);
-        bl.row.item={type:'essay', photo:true, mark:'count', of:tot, ans:key}; bl.row.essay=key;   // 검사 기록 = 맞힌 수 n/tot (2026-12-09)
-        bl.row.html='<div class="stem">교재의 <b>'+esc(bl.row.unitTitle)+'</b>을 교재에 직접 채운 뒤, 그 쪽을 사진으로 찍어 올려 주세요. 선생님이 사진을 보고 검사합니다.</div>'
+        bl.row.item={type:'essay', photo:true, mark:'count', of:tot, ans:key, bl:bl.secs.map(function(z){ return {t:z.t, n:z.a.length}; })}; bl.row.essay=key;   // 검사 기록 = 맞힌 수 n/tot (2026-12-09) · bl = 절마다 빈칸 수 — 학생이 직접 입력도 한다(2026-12-10, 리포트 104)
+        bl.row.html='<div class="stem">교재의 <b>'+esc(bl.row.unitTitle)+'</b>을 아래 칸에 직접 적거나, 교재에 채운 쪽을 사진으로 찍어 올려 주세요. 둘 다 해도 됩니다. 선생님이 검사합니다.</div>'
           +'<div class="bogi">'+bl.secs.map(function(z){ return esc(z.t)+' · 빈칸 1~'+z.a.length; }).join('<br>')+'</div>'; });
       r=out;
       var by={}; r.forEach(function(x){ var k=x.unit||'_'; if(!by[k]){ by[k]={title:x.unitTitle||p.title||'', rows:[]}; units.push(by[k]); } by[k].rows.push(x); });
