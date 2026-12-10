@@ -2276,8 +2276,8 @@
     if (!ready) return;
     var t = e.target, other = t && t !== inp && /^(INPUT|TEXTAREA)$/.test(t.tagName || '') ;
     if (other || (t && t.closest && t.closest('[role="dialog"], .mback'))) return;   // 다른 칸(찾기·사유 등)에서는 건드리지 않는다
-    var nt = $('ntback'); if (nt && !nt.hidden) return;
-    var rq = $('rqback'); if (rq && !rq.hidden) return;   // 슈콩이 요청 창이 열려 있으면 그 창 첨부가 받는다   // DM 창이 열려 있으면 DM 첨부가 받는다 — 대화 입력 상자에 같이 붙지 않게(Codex 검토)
+    var nt = $('ntback'); if (nt && !nt.hidden) return;   // DM 창이 열려 있으면 DM 첨부가 받는다 — 대화 입력 상자에 같이 붙지 않게(Codex 검토)
+    var rq = $('rqback'); if (rq && !rq.hidden) return;   // 슈콩이 요청 창도 같은 규칙
     var fs = clipFiles(e);
     if (!fs.length) return;   // 글만 붙여 넣으면 그대로
     e.preventDefault();
