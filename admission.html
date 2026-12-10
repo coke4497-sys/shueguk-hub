@@ -389,6 +389,7 @@
   .rp2 .nl .bd{position:absolute;top:0;bottom:0;border-right:.5mm solid #fff}
   .rp2 .nl .bd.s1{background:var(--s1);border-radius:1.2mm 0 0 1.2mm}.rp2 .nl .bd.s2{background:var(--s2)}.rp2 .nl .bd.s3{background:var(--s3);border-radius:0 1.2mm 1.2mm 0;border-right:0}
   .rp2 .nl .bd.on{box-shadow:inset 0 0 0 .4mm #111}
+  #rcshot .rp2 .nl .bd.on{box-shadow:none;border:.4mm solid #111;box-sizing:border-box} /* 슈톡 그림(html2canvas)은 안쪽 그림자를 검은 쐐기로 그려서 테두리로 */
   .rp2 .nl .ticks span{position:absolute;top:5.6mm;transform:translateX(-50%);font-family:'Do Hyeon';font-size:7.4pt}
   .rp2 .nl .blab span{position:absolute;top:10mm;transform:translateX(-50%);font-size:7.6pt;white-space:nowrap;opacity:.6}
   .rp2 .nl .blab span.on{opacity:1}
@@ -464,10 +465,12 @@
 
 <div class="modal" id="rcModal"><div class="pan" style="width:min(820px,100%)">
   <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><h3 style="margin:0" id="rcTitle">성적표 미리보기</h3>
-    <button class="btn main" id="rcPrint" style="margin-left:auto">인쇄 · PDF 저장</button><button class="btn ghost" id="rcClose">닫기</button></div>
+    <button class="btn" id="rcTalk" style="margin-left:auto">슈톡에 올리기</button><button class="btn main" id="rcPrint">인쇄 · PDF 저장</button><button class="btn ghost" id="rcClose">닫기</button></div>
+  <div class="msg" id="rcMsg" style="margin:-4px 0 10px"></div>
   <div id="rcPrev" style="overflow:auto"></div>
 </div></div>
 <div id="rcwrap"></div>
+<div id="rcshot" style="position:fixed;left:-12000px;top:0;width:210mm;background:#fff"></div>
 
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
 <script>
@@ -1099,8 +1102,50 @@ function openRc(r, rid){
     if ($('r-slot')) x.slot_note = $('r-slot').value.trim(); x.marks = curMarks(); }
   var t = testOf(x.test_key);
   (t && t.hw_code ? keyOf(t).catch(function(){ return null; }) : Promise.resolve(null)).then(function(key){
-    $('rcPrev').innerHTML = rcHtml(r, x, key); $('rcTitle').textContent = '성적표 미리보기'; $('rcModal').classList.add('on'); fitRc($('rcPrev')); S.rcFor = [r, x, key]; S.ikFor = null;
+    $('rcPrev').innerHTML = rcHtml(r, x, key); $('rcTitle').textContent = '성적표 미리보기'; $('rcTalk').style.display = ''; setMsg('rcMsg', '', ''); $('rcModal').classList.add('on'); fitRc($('rcPrev')); S.rcFor = [r, x, key]; S.ikFor = null;
   });
+}
+// 성적표를 슈톡 대화방에 그림 두 장으로 올린다 (2026-12-10 원장님 "성적표를 빠르게 옮겨 저장" → 슈톡, "모두에게 보여도 됩니다")
+// 쪽마다 html2canvas(assets/vendor — 저장소에 둠)로 JPEG 를 만들어 슈톡 버킷 msg-files 에 올리고 msg_send + msg-push.
+function loadH2c(){
+  if (window.html2canvas) return Promise.resolve(window.html2canvas);
+  return new Promise(function(ok, no){ var sc = document.createElement('script'); sc.src = 'assets/vendor/html2canvas.min.js';
+    sc.onload = function(){ ok(window.html2canvas); }; sc.onerror = function(){ no(new Error('그림 도구를 불러오지 못했어요')); }; document.head.appendChild(sc); });
+}
+function randKey24(){ var a = 'abcdefghijklmnopqrstuvwxyz0123456789', o = ''; var b = new Uint8Array(24); crypto.getRandomValues(b); for (var i = 0; i < 24; i++) o += a[b[i] % 36]; return o; }
+function talkRc(){
+  var p = S.rcFor; if (!p) return; var r = p[0], x = p[1], btn = $('rcTalk');
+  var t = testOf(x.test_key) || {};
+  var who = [r.year, r.grade, r.school].filter(Boolean).join(' ');
+  var body = '[입학상담] ' + r.name + ' 입학테스트 성적표' + (who ? ' · ' + who : '') + ' · ' + x.score + '점 (' + x.correct + '/' + x.total + '문항)' + (t.title ? '\n' + t.title : '');
+  if (!confirm(r.name + ' 학생 성적표(2쪽)를 슈톡 대화방에 올릴까요?\n선생님·조교 모두가 볼 수 있어요.')) return;
+  btn.disabled = true; setMsg('rcMsg', '성적표 그림을 만드는 중…', '');
+  var box = $('rcshot'); box.innerHTML = rcHtml(r, x, p[2]); fitRc(box);
+  var ym = todayKst().slice(0, 7).replace('-', ''), up = [];
+  var fonts = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(ok){ setTimeout(ok, 3000); })]) : Promise.resolve();
+  fonts.then(loadH2c).then(function(h2c){
+    var pages = [].slice.call(box.querySelectorAll('.rp'));
+    return pages.reduce(function(pr, el, i){ return pr.then(function(){
+      return h2c(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }).then(function(cv){
+        return new Promise(function(ok){ cv.toBlob(ok, 'image/jpeg', 0.9); });
+      }).then(function(bl){
+        if (!bl) throw new Error('그림을 만들지 못했어요');
+        setMsg('rcMsg', '슈톡에 올리는 중… (' + (i + 1) + '/' + pages.length + ')', '');
+        var path = 'm/' + ym + '/' + randKey24() + '.jpg', name = r.name + ' 입학 성적표 ' + (i + 1) + '쪽.jpg';
+        return fetch(SB + '/storage/v1/object/msg-files/' + path, { method: 'POST', headers: { apikey: SBK, 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: bl })
+          .then(function(res){ if (!res.ok) throw new Error('파일 올리기 ' + res.status); up.push({ path: path, name: name, size: bl.size, mime: 'image/jpeg' }); });
+      }); }); }, Promise.resolve());
+  }).then(function(){
+    return rpc('msg_send', { p_body: body, p_files: up, p_mentions: [] });
+  }).then(function(res){
+    var m = res && (res.message || (res[0] && res[0].message) || res), id = m && m.id;
+    if (id) fetch(SB + '/functions/v1/msg-push', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: SBK }, body: JSON.stringify({ action: 'send', message_id: id }) }).catch(function(){});
+    act('성적표 슈톡', r.name, x.score + '점', false);
+    setMsg('rcMsg', '슈톡 대화방에 올렸습니다.', 'ok');
+  }).catch(function(e){
+    if (up.length) up.forEach(function(f){ fetch(SB + '/storage/v1/object/msg-files/' + f.path, { method: 'DELETE', headers: { apikey: SBK } }).catch(function(){}); });
+    setMsg('rcMsg', '올리지 못했습니다 — ' + (e && e.message || e), 'err');
+  }).then(function(){ box.innerHTML = ''; btn.disabled = false; });
 }
 function printRc(){
   var p = S.rcFor, k = S.ikFor; if (!p && !k) return;
@@ -1150,7 +1195,7 @@ function intakeDoc(r, x){
 function intakeView(r, id){
   var x = ((S.ik || {})[r.id] || []).filter(function(y){ return y.id === id; })[0]; if (!x) return;
   $('rcPrev').innerHTML = intakeDoc(r, x); $('rcTitle').textContent = '입학 카드 · 동의서'; $('rcModal').classList.add('on');
-  S.rcFor = null; S.ikFor = [r, x];
+  $('rcTalk').style.display = 'none'; setMsg('rcMsg', '', ''); S.rcFor = null; S.ikFor = [r, x];
 }
 
 /* ── 등록 ── */
@@ -1378,6 +1423,7 @@ document.addEventListener('click', function(e){
   if (t.id === 'n-save'){ saveNew(); return; }
   if (t.id === 'rcClose'){ $('rcModal').classList.remove('on'); return; }
   if (t.id === 'rcPrint'){ printRc(); return; }
+  if (t.id === 'rcTalk'){ talkRc(); return; }
   if (!r) return;
   if (d.save === 'info') saveInfo(r);
   else if (d.save === 'cs') saveCs(r);

@@ -51,10 +51,12 @@ let nextRes = 100;
     if (url.startsWith('https://script.google.com')){ const g = JSON.parse(req.postData() || '{}'); calls.gas.push(g); return route.fulfill({ status: 200, headers: H, body: g.action === 'alimSend' ? JSON.stringify({ result: 'success', sent: [{ ok: true }] }) : '{}' }); }
     if (/activity\.js/.test(url)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.shuegukActivity=function(){(window.__act=window.__act||[]).push([].slice.call(arguments))}' });
     if (!url.startsWith(SB)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
-    const p = decodeURIComponent(url.slice(SB.length)), body = req.postData() ? JSON.parse(req.postData()) : null;
+    const p = decodeURIComponent(url.slice(SB.length)), body = req.postData() && !p.startsWith('/storage/') ? JSON.parse(req.postData()) : null;
     const id = (/[?&]id=eq\.(\d+)/.exec(p) || [])[1];
     if (p.startsWith('/rest/v1/teacher_accounts')) return json([{ user_id: ME, login_id: 'tester', display_name: '고희주', role: 'teacher', active: true }]);
     if (p.startsWith('/rest/v1/rpc/msg_members')) return json([{ user_id: ME, name: '고희주', role: 'teacher' }, { user_id: PARK, name: '박언호대표님', role: 'teacher' }, { user_id: '3', name: '조교', role: 'assistant' }]);
+    if (p.startsWith('/storage/v1/object/msg-files/')){ (calls.sto = calls.sto || []).push({ p, m, len: (req.postDataBuffer() || []).length, ct: req.headers()['content-type'] }); if (SHOT && m === 'POST') require('fs').writeFileSync(path.join(SHOT, 'talk-' + calls.sto.length + '.jpg'), req.postDataBuffer()); return json({ Key: p }); }
+    if (p.startsWith('/rest/v1/rpc/msg_send')){ (calls.msg = calls.msg || []).push(body); return json({ message: { id: 901 }, tasks: [] }); }
     if (p.startsWith('/rest/v1/rpc/msg_note_send')){ calls.dm.push(body); return json([{ id: 77 }]); }
     if (p.startsWith('/functions/v1/msg-push')){ calls.push++; return json({}); }
     if (p.startsWith('/rest/v1/adm_intakes')){ if (m === 'POST'){ const x = Object.assign({ id: 700 + DB.intakes.length, created_at: '2026-12-06T04:00:00Z' }, body); DB.intakes.push(x); return route.fulfill({ status: 201, headers: H }); }
@@ -177,6 +179,7 @@ let nextRes = 100;
   await pg.click('.row[data-w="1"]'); await pg.waitForSelector('[data-intakeview]');
   ok(/받음 .* 서명 박엄마\(어머니\)/.test(await pg.textContent('.intk')), '입학 메뉴에 받음 표시');
   await pg.click('[data-intakeview]'); await pg.waitForSelector('#rcModal.on .ik');
+  ok(!(await pg.isVisible('#rcTalk')), '입학 카드 보기에는 [슈톡에 올리기] 없음');
   const ikt = (await pg.textContent('#rcPrev')).replace(/\s+/g, ' ');
   ok(/입학 카드 · 동의서/.test(ikt) && /010-7777-6666/.test(ikt) && /✓ 동의함/.test(ikt) && !!(await pg.$('#rcPrev .ik .sig img')), '신청서 보기(연락처·동의·서명)');
   if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'adm-intake-view.png') });
@@ -240,6 +243,15 @@ let nextRes = 100;
   ok(/사고 보통/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .p2diag .dg .dd')) && (process.env.ADM_SEED || (/특히 약한 곳 조건에 맞는 표현\(2번\)/.test(p2) && /특히 약한 곳 고쳐 쓰기\(4번\)/.test(p2))) && /문항/.test(await pg.textContent('#rcPrev .rp:nth-child(2) .p2chart .cn small')) && !/붉은/.test(p2) && !!(await pg.$('#rcPrev .rp:nth-child(2) .radar svg polygon')), '2쪽: 영역 진단·특히 약한 곳(능력 기준·번호)·문항 수·그래프');
   ok(/독서 기초부터/.test(p2) && /배정 예정 시간\s*정규 가 토 11:00 \(12\/16부터\)/.test(p2) && !/추천 학습/.test(p2), '2쪽: 종합 의견·배정 예정 시간');
   if (fail) console.log(p1, '\n', p2);
+  { const push0 = calls.push;
+    ok(await pg.isVisible('#rcTalk'), '성적표 미리보기에 [슈톡에 올리기]');
+    await pg.click('#rcTalk');
+    await pg.waitForFunction(() => /슈톡 대화방에 올렸습니다|올리지 못했습니다/.test((document.getElementById('rcMsg') || {}).textContent || ''), null, { timeout: 30000 });
+    const ms = (calls.msg || []).pop(), st = (calls.sto || []).filter(x => x.m === 'POST');
+    ok(/슈톡 대화방에 올렸습니다/.test(await pg.textContent('#rcMsg')) && st.length === 2 && st.every(x => /^\/storage\/v1\/object\/msg-files\/m\/\d{6}\/[a-z0-9]{24}\.jpg$/.test(x.p) && x.ct === 'image/jpeg' && x.len > 20000), '쪽마다 JPEG 를 msg-files 에 올림');
+    ok(ms && /^\[입학상담\] 박보검 입학테스트 성적표/.test(ms.p_body) && ms.p_files.length === 2 && /1쪽\.jpg$/.test(ms.p_files[0].name) && ms.p_mentions.length === 0, 'msg_send 본문·파일 두 장');
+    await pg.waitForTimeout(300); ok(calls.push > push0, '슈톡 알림(msg-push send)');
+    ok(await pg.evaluate(() => document.getElementById('rcshot').innerHTML === ''), '그림용 임시 칸 비움'); }
   if (SHOT){ await pg.evaluate(() => { document.getElementById('rcwrap').innerHTML = document.getElementById('rcPrev').innerHTML; document.body.classList.add('rc-print'); fitRc(document.getElementById('rcwrap')); });
     await pg.emulateMedia({ media: 'print' }); await pg.pdf({ path: path.join(SHOT, 'adm-report.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true });
     await pg.emulateMedia({ media: 'screen' }); await pg.evaluate(() => document.body.classList.remove('rc-print')); }
