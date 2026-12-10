@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>입학 안내 · 슈국 티쳐스</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 입학 과정 안내 (2026-12-10 원장님 "입학 프로세스를 정리" → "네" 안내 페이지) — 교사 인증 조각 없음, 링크로 공유해도 됨.
+     학생 개인 정보·문항은 싣지 않는다. 입학 화면·대기 슈스 버튼 이름이 바뀌면 이 안내도 함께 고칠 것 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#E6EDEA; --surface:#FFFFFF; --soft:#F3F6F4; --ink:#2A332F; --ink-soft:#65726B; --ink-mute:#8C978F;
+    --accent:#4C6E66; --line:#D7E3DD;
+    --yel:#F9EFD0; --yel-ink:#9B8046; --pnk:#F7E2DE; --pnk-ink:#B0736A; --lav:#EDE4F4; --lav-ink:#8D83A8; --sky:#E9EDF8; --sky-ink:#64749E;
+    --cream:#FBF4EA;
+    --sans:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    --serif:"Gowun Batang","Apple SD Gothic Neo",serif;
+    --disp:"Do Hyeon","Gowun Dodum",sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#1E2624; --surface:#27312E; --soft:#2F3A36; --ink:#E8EEEB; --ink-soft:#B3BFB9; --ink-mute:#8C978F;
+      --accent:#9FC1B7; --line:#3A4744;
+      --yel:#4A4230; --yel-ink:#E4D2A0; --pnk:#4A3532; --pnk-ink:#EBB9B0; --lav:#3A3446; --lav-ink:#CFC2E4; --sky:#30364A; --sky-ink:#B7C2E6;
+      --cream:#3A3630;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#1E2624; --surface:#27312E; --soft:#2F3A36; --ink:#E8EEEB; --ink-soft:#B3BFB9; --ink-mute:#8C978F;
+    --accent:#9FC1B7; --line:#3A4744;
+    --yel:#4A4230; --yel-ink:#E4D2A0; --pnk:#4A3532; --pnk-ink:#EBB9B0; --lav:#3A3446; --lav-ink:#CFC2E4; --sky:#30364A; --sky-ink:#B7C2E6;
+    --cream:#3A3630;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.75;padding:0 20px;padding-block:32px 72px;}
+  .page{max-width:760px;margin:0 auto;}
+  a{color:var(--accent);}
+  /* 머리 */
+  .head{margin-bottom:28px;}
+  .head .eyebrow{font-family:var(--serif);font-size:14px;letter-spacing:.08em;color:var(--ink-soft);margin:0 0 6px;}
+  .head h1{font-family:var(--disp);font-weight:400;font-size:44px;line-height:1.1;margin:0 0 10px;color:var(--ink);letter-spacing:.01em;text-wrap:balance;}
+  .head p{margin:0;color:var(--ink-soft);max-width:62ch;}
+  /* 3단계 요약 */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 36px;}
+  .steps div{background:var(--surface);border-radius:16px;padding:16px 18px;box-shadow:0 2px 12px rgba(42,51,47,.05);}
+  .steps .n{font-family:var(--disp);font-size:26px;line-height:1;color:var(--lav-ink);margin-bottom:8px;}
+  .steps b{display:block;font-family:var(--serif);font-size:16px;margin-bottom:4px;}
+  .steps span{font-size:14px;color:var(--ink-soft);}
+  /* 절 */
+  section{background:var(--surface);border-radius:20px;padding:26px 28px;margin:0 0 18px;box-shadow:0 2px 12px rgba(42,51,47,.05);}
+  section h2{font-family:var(--serif);font-weight:700;font-size:21px;margin:0 0 6px;color:var(--accent);text-wrap:balance;}
+  section .lead{margin:0 0 16px;color:var(--ink-soft);font-size:15px;}
+  section p{margin:0 0 12px;max-width:66ch;}
+  section p:last-child{margin-bottom:0;}
+  ol,ul{margin:0 0 12px;padding-left:22px;max-width:66ch;}
+  li{margin:0 0 8px;}
+  li:last-child{margin-bottom:0;}
+  /* 버튼 이름 표기 */
+  kbd{font-family:var(--sans);font-size:.92em;background:var(--lav);color:var(--lav-ink);border-radius:8px;padding:1px 8px;white-space:nowrap;font-weight:700;}
+  kbd.y{background:var(--yel);color:var(--yel-ink);}
+  kbd.p{background:var(--pnk);color:var(--pnk-ink);}
+  kbd.s{background:var(--sky);color:var(--sky-ink);}
+  /* 링크 카드 */
+  .links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 0;}
+  .links a{display:block;background:var(--soft);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink);}
+  .links a b{display:block;font-family:var(--serif);color:var(--accent);margin-bottom:2px;}
+  .links a span{font-size:13px;color:var(--ink-soft);display:block;}
+  /* 전자칠판 미니 그림 */
+  .board{background:var(--cream);border-radius:16px;padding:18px 20px;margin:14px 0 6px;display:grid;grid-template-columns:2fr 1fr;gap:12px;}
+  .board .call{text-align:center;padding:8px 0;}
+  .board .call small{display:block;font-size:12px;color:var(--ink-soft);}
+  .board .call .nm{font-family:var(--disp);font-size:52px;line-height:1.05;color:var(--ink);}
+  .board .next{display:flex;gap:6px;margin-top:10px;}
+  .board .next span{flex:1;background:var(--soft);border-radius:8px;padding:6px 8px;font-family:var(--disp);font-size:18px;text-align:center;color:var(--ink);}
+  .board .next span:first-child{background:var(--yel);}
+  .board .side{background:var(--surface);border-radius:12px;padding:10px 12px;font-size:13px;}
+  .board .side b{display:block;font-family:var(--serif);margin-bottom:6px;}
+  .board .side div{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:8px;padding:5px 8px;margin-bottom:5px;font-family:var(--disp);font-size:15px;}
+  .board .side div kbd{font-size:11px;font-weight:400;}
+  .cap{font-size:13px;color:var(--ink-mute);margin:0 0 14px;}
+  /* 세 가지 길 */
+  .ways{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 14px;}
+  .ways div{background:var(--soft);border-radius:14px;padding:14px 16px;font-size:14.5px;}
+  .ways b{display:block;font-family:var(--serif);font-size:15.5px;margin-bottom:6px;color:var(--ink);}
+  .ways .tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;margin-bottom:8px;}
+  .ways .t1{background:var(--sky);color:var(--sky-ink);} .ways .t2{background:var(--pnk);color:var(--pnk-ink);} .ways .t3{background:var(--yel);color:var(--yel-ink);}
+  /* 버튼 표 */
+  table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 4px;}
+  th,td{text-align:left;vertical-align:top;padding:9px 6px;border-bottom:1px solid var(--line);}
+  th{font-family:var(--serif);font-weight:700;color:var(--ink-soft);font-size:13.5px;letter-spacing:.04em;}
+  td:first-child{white-space:nowrap;width:38%;}
+  tr:last-child td{border-bottom:0;}
+  .tbl{overflow-x:auto;}
+  /* 주의 */
+  .note{background:var(--soft);border-radius:14px;padding:14px 18px;font-size:15px;}
+  .note b{font-family:var(--serif);}
+  .foot{margin-top:26px;font-size:13.5px;color:var(--ink-mute);text-align:center;font-family:var(--serif);}
+  @media (max-width:640px){
+    body{font-size:15.5px;}
+    .head h1{font-size:36px;}
+    .steps,.links,.ways,.board{grid-template-columns:1fr;}
+    section{padding:20px 18px;border-radius:16px;}
+    td:first-child{width:auto;white-space:normal;}
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;animation:none !important;} }
+  @font-face{font-family:'Sacramento';src:url('assets/fonts/Sacramento-Regular.woff2') format('woff2');font-display:swap}
+  .steps .n{background:none;box-shadow:none;padding:0;border-radius:0}
+  .ways strong{font-weight:700} .ways strong.h{display:block;margin-top:6px;font-family:var(--serif)}
+  .wm{font-family:'Sacramento',cursive;font-size:40px;line-height:1;color:var(--accent);margin:0 0 4px}
+  .steps.four{grid-template-columns:repeat(4,1fr)}
+  .mini{display:grid;grid-template-columns:3fr 2fr;gap:10px;background:var(--soft);border-radius:16px;padding:14px;margin:12px 0 6px;font-size:13px}
+  .mini > div{background:var(--surface);border-radius:12px;padding:10px 12px}
+  .mini b{display:block;font-family:var(--serif);font-size:14px;margin-bottom:6px;color:var(--accent)}
+  .mini .chips span{display:inline-block;background:var(--soft);border-radius:999px;padding:1px 9px;margin:0 4px 5px 0}
+  .mini .chips span.on{background:#4a3f63;color:#fff}
+  .mini .row{display:flex;justify-content:space-between;background:var(--soft);border-radius:8px;padding:5px 8px;margin-bottom:5px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 12px}
+  .two div{background:var(--soft);border-radius:14px;padding:14px 16px;font-size:14.5px}
+  .two b{display:block;font-family:var(--serif);font-size:15.5px;margin-bottom:6px}
+  @media (max-width:640px){ .steps.four,.mini,.two{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <p class="wm" style="margin-bottom:12px">Shueguk</p>
+    <p class="eyebrow">슈국 티쳐스 · 선생님·조교님 안내</p>
+    <h1>신입 슈스, 이렇게 맞이합니다</h1>
+    <p>문의 접수부터 시간표 배치까지의 순서입니다. 학생 한 명의 기록은 처음부터 끝까지 <b>대기 명단의 한 줄</b>에 쌓여요.</p>
+  </div>
+
+  <div class="steps four">
+    <div><div class="n">1</div><b>문의 · 대기 등록</b><span>대기 슈스에 적어요</span></div>
+    <div><div class="n">2</div><b>전화 · 일정</b><span>상담·입테 날짜를 잡아요</span></div>
+    <div><div class="n">3</div><b>입테 당일</b><span>입학 카드 · 시험 · 성적표</span></div>
+    <div><div class="n">4</div><b>등록 · 반 배치</b><span>통과하면 슈스가 돼요</span></div>
+  </div>
+
+  <section>
+    <h2>쓰는 화면은 두 곳입니다</h2>
+    <div class="links" style="grid-template-columns:1fr 1fr">
+      <a href="https://coke4497-sys.github.io/shueguk-report/superstar.html#wait" target="_blank"><b>대기 슈스</b><span>슈퍼스타 관리 → [대기 슈스]. 대기 명단을 보고 등록하는 곳</span></a>
+      <a href="admission.html" target="_blank"><b>신입 슈스 (입학 화면)</b><span>슈퍼스타 관리 → [신입 슈스]. 학생 한 명을 골라 1~7단계를 진행하는 곳</span></a>
+    </div>
+    <p class="cap" style="margin-top:10px">대기 명단에서 학생 이름을 눌러도 그 학생의 입학 화면이 열려요.</p>
+  </section>
+
+  <section>
+    <h2>1. 문의 접수</h2>
+    <ul>
+      <li>전화·카카오톡·방문 문의는 대기 슈스 <kbd>대기 등록</kbd> 또는 슈톡 <kbd>대기생 등록</kbd>에 적습니다.</li>
+      <li>홈페이지 <b>상담 신청서</b>로 들어온 문의는 저절로 등록됩니다. 슈톡에 글이 올라오고 원장님·대표님 업무 카드에 할 일이 생겨요.</li>
+      <li>막 들어온 문의는 대기 명단의 <kbd class="p">NEW 입학 문의</kbd>(통화 전) 묶음에 들어갑니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. 안내 전화</h2>
+    <p>대표님이 전화한 뒤 입학 화면 2단계에서 <kbd>통화했어요</kbd>를 누르고 메모를 남깁니다. 그러면 <kbd class="s">계속 대기</kbd> 묶음으로 옮겨 가요.</p>
+  </section>
+
+  <section>
+    <h2>3. 상담 · 입학테스트 일정 <span style="font-size:15px;color:var(--ink-soft)">(입학 화면 2단계)</span></h2>
+    <ul>
+      <li><b>상담</b> — 맡은 분(박언호 대표님·이은지 팀장님·남주혜 센터장님 등)과 대면/전화를 정하고 내용을 적습니다.</li>
+      <li><b>입학테스트</b> — 장소·날짜·시간·담당자를 정합니다.</li>
+      <li>맡은 분이나 일정이 바뀌면 그분께 <b>슈톡 DM</b>이 갑니다.</li>
+      <li><kbd class="y">알림톡 보내기</kbd>로 학부모님께 '입학테스트 일정 안내'를 보냅니다. 같은 일정은 한 번만 가고, 일정을 바꾸면 다시 보낼 수 있어요.</li>
+      <li>일정을 잡으면 그 학생은 <kbd>입학 진행중</kbd> 묶음으로 옮겨 갑니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>4. 입학테스트 당일 <span style="font-size:15px;color:var(--ink-soft)">(입학 화면 3단계)</span></h2>
+    <ol>
+      <li><b>입학 카드</b> — 학원 패드로 학부모님과 학생이 정보를 적고, 동의 세 가지에 체크한 뒤 손가락으로 서명합니다.</li>
+      <li><b>시험지 인쇄</b> — 학생 학년의 시험이 기본으로 골라집니다. 중1~중3은 20문항·40분, 고1~고3은 18문항·35분이에요.</li>
+      <li><b>응시</b> — 태블릿으로 H WORK에서 풉니다. 헷갈리는 문항에는 2순위 답을 고를 수 있고, 학생 화면에는 '제출 완료'만 보여요. 종이로 풀었으면 <kbd>답 직접 입력</kbd>으로 넣습니다.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>5. 성적표 <span style="font-size:15px;color:var(--ink-soft)">(4단계)</span></h2>
+    <p>A4 2쪽입니다. 1쪽은 문항 분석표·정오표와 '다시 공부할 것', 2쪽은 상세 리포트예요.</p>
+    <p>선생님이 적는 칸은 <b>풀이 관찰 세 가지</b>(집중도·체감 난도·응시 시간), <b>종합 의견</b>, <b>배정 예정 시간</b>입니다.</p>
+  </section>
+
+  <section>
+    <h2>6. 결과 안내 · 7. 등록 · 8. 시간표 배치</h2>
+    <ul>
+      <li><b>결과 안내</b>(5단계) — 합격·보류·탈락 중 하나를 적습니다. 탈락이면 상태를 불합격으로 바꿀지 물어요.</li>
+      <li><b>등록</b>(6단계) — <kbd>등록하기</kbd>를 누르면 학생 정보와 입학 카드 연락처로 슈스 등록이 끝나고 학생 페이지 접근코드도 만들어집니다. 대기 명단의 그 줄은 <kbd class="s">등록</kbd>으로 바뀌어요.</li>
+      <li><b>시간표 배치</b>(7단계) — 정규 가·나, 내신 진도·확인 반을 고르면 전체 시간표와 학생 정보에 함께 들어갑니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>도중에 멈추는 경우</h2>
+    <div class="tbl"><table>
+      <tr><th>상태</th><th>언제</th></tr>
+      <tr><td><kbd class="s">계속 대기</kbd></td><td>자리가 나기를 기다릴 때</td></tr>
+      <tr><td><kbd class="p">불합격</kbd></td><td>입학테스트 결과가 탈락일 때</td></tr>
+      <tr><td><kbd class="y">입학 의사 없음</kbd></td><td>연락이 끊기거나 본인이 원하지 않을 때</td></tr>
+      <tr><td><kbd>블랙</kbd></td><td>받지 않을 학생</td></tr>
+    </table></div>
+    <p class="cap" style="margin-top:8px">상태는 대기 명단 줄의 [상태 바꾸기]에서 바꿔요.</p>
+  </section>
+
+  <p class="foot"><a href="admission.html">입학 화면으로</a> · 이수경국어 · 2026년 12월</p>
+</div>
+</body>
+</html>
