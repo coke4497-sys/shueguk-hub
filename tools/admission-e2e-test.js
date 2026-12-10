@@ -80,7 +80,7 @@ let nextRes = 100;
       if (m === 'DELETE'){ DB.res = DB.res.filter(x => x.id !== +id); return route.fulfill({ status: 204, headers: H }); }
     }
     if (p.startsWith('/rest/v1/students')){
-      if (m === 'GET') return json(/offset=0/.test(p) ? DB.students : []);
+      if (m === 'GET'){ const sid = (/[?&]id=eq\.(\d+)/.exec(p) || [])[1]; if (sid) return json(DB.students.filter(s => s.id === +sid)); return json(/offset=0/.test(p) ? DB.students : []); }
       if (m === 'POST'){ const s = Object.assign({ id: 50 }, body); DB.students.push(s); return json([s]); }
       if (m === 'PATCH'){ calls.stuPatch = { q: p, body }; return route.fulfill({ status: 204, headers: H }); }
     }
@@ -284,6 +284,20 @@ let nextRes = 100;
   ok(calls.gas.some(g => g.action === 'timetableAdd' && g.toId === 'r200'), '시트 사본 timetableAdd');
   ok(calls.stuPatch && calls.stuPatch.body.class_a === '토11:00' && /id=eq\.50/.test(calls.stuPatch.q), '학생정보 정규 가 시간');
   ok(DB.planStu[0] && DB.planStu[0].ga === 'jj-1' && DB.planStu[0].student === '박보검', '2027 계획에도');
+  console.log('⑦-2 신입생 안내 알림톡');
+  await pg.waitForSelector('[data-nssend]');
+  const ns = await pg.evaluate(() => ({ first: document.getElementById('ns-first').value, place: document.getElementById('ns-place').value,
+    whos: [].map.call(document.querySelectorAll('.ns-w'), x => x.value + ':' + x.checked + ':' + x.disabled).join(','), pv: document.getElementById('ns-pv').textContent }));
+  ok(/^\d{1,2}\/\d{1,2}\(토\) 11:00 중1 가$/.test(ns.first), '첫 수업 = 넣은 반 다음 수업 — ' + ns.first);
+  ok(/^정리정독 중등센터/.test(ns.place), '장소 = 그 반 센터 주소');
+  ok(ns.whos === '학생:true:false,학부모1:true:false,학부모2:true:false', '받는 분 — 번호 있는 분만 체크 · ' + ns.whos);
+  ok(/박보검 학생의 등록이 완료되었습니다/.test(ns.pv) && /첫 수업: /.test(ns.pv), '미리보기');
+  const n0 = calls.gas.filter(x => x.action === 'alimSend').length;
+  await pg.click('[data-nssend]'); await pg.waitForFunction(() => /보냈습니다/.test((document.getElementById('m-ns') || {}).textContent || ''));
+  const nsb = calls.gas.filter(x => x.action === 'alimSend').slice(n0)[0];
+  ok(nsb && nsb.kind === 'newstu' && nsb.items.length === 3 && nsb.items[0].vars['접근코드'] === st.code && nsb.items[0].cls === '신입' && /^N:\d{4}-\d{2}-\d{2}\|신입$/.test(nsb.items[0].date), 'alimSend newstu 본문 (접근코드·중복 키)');
+  ok((DB.wait[0].cs_log || []).some(l => /^알림톡 · 신입생 안내/.test(l.what)), '기록 · 신입생 안내');
+  ok(/보냄 ·/.test(await pg.textContent('#ns-box')), '보냄 표시');
   console.log('⑧ 새 학생');
   if (await pg.isVisible('#backBtn')) await pg.click('#backBtn');
   await pg.click('#newBtn'); await pg.fill('#n-name', '새학생'); await pg.selectOption('#n-via', '카카오톡'); await pg.click('#n-save');
