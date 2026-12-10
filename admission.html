@@ -728,7 +728,7 @@ function drawDet(){
   html += regHtml(r) + placeHtml(r);
   $('det').innerHTML = html;
   foldSteps(r);
-  if (r.student_id || (r.status === '입학' && r.done_note)) fillPlace(r);
+  if (r.student_id || (r.status === '입학' && r.done_note)){ fillPlace(r); fillNs(r); }
 }
 /* 지금 할 단계만 펼치기(2026-12-10 원장님) — 나머지 단계는 머리만, 눌러서 펼친다. 검사용 localStorage adm_unfold='1'이면 모두 펼침 */
 function curStep(r){
@@ -1448,7 +1448,120 @@ function placeHtml(r){
   var done = r.status === '입학' || r.status === '완료';
   var h = '<div class="step"><h2><span class="no">7</span>시간표 배치</h2>';
   if (!done) return h + '<div class="note">등록하면 반을 고를 수 있습니다.</div></div>';
-  return h + '<div id="pl-box"><div class="msg">반 목록을 불러오는 중…</div></div></div>';
+  return h + '<div id="pl-box"><div class="msg">반 목록을 불러오는 중…</div></div><div id="ns-box"></div></div>';
+}
+/* ── 신입생 등록 안내 알림톡(2026-12-10 원장님 "슈퍼스타 페이지를 등록 신입생 학부모님께 보내는 알림톡이 사라졌어요?") ──
+ * 슈퍼스타 관리 신입 등록 완료 카드(#nwBox)와 같은 템플릿 newstu · 같은 중복 키 'N:오늘|신입'. 자동 발송 없음(버튼 + 확인 창).
+ * 첫 수업 = 이 학생이 든 반 중 오늘(아직 시작 전, 입학 예정이면 등원일)부터 4주 안 가장 이른 수업 — 그 주 시간표(정규/내신 + 학년 예외)에 맞는 반만. 장소 = 그 반 센터. 둘 다 고칠 수 있다.
+ * 문구는 백엔드 ALIM_TPL_.newstu 와 같아야 한다(미리보기용 사본 — superstar.html NW_TEXT 와 두 벌). */
+var NS_PLACE = { '본원': ADM_PLACE['본원'], '정리정독': ADM_PLACE['정리정독'], '화정센터': ADM_PLACE['화정센터'], '민트초코': ADM_PLACE['민초센터'], '민초센터': ADM_PLACE['민초센터'],
+  '도래울': ADM_PLACE['도래울센터'], '도래울센터': ADM_PLACE['도래울센터'] };
+var NS_TEXT = '[이수경국어학원] 신입생 등록 안내\n#{학생명} 학생의 등록이 완료되었습니다.\n\n▶ 첫 수업: #{첫수업}\n▶ 수업 장소: #{장소}\n\n학생 페이지에서 공지, 수업 리포트, 테스트를 확인할 수 있습니다.';
+var NS_DAYS = '일월화수목금토', NS = null;
+function nsMins(t){
+  var s = String(t || '').trim(), am = s.indexOf('오전') === 0, night = s.indexOf('밤') === 0;
+  var p = s.replace(/^(오전|밤)\s*/, '').split(':'), h = parseInt(p[0], 10) || 0, m = parseInt(p[1], 10) || 0;
+  if (am) return (h === 12 ? 0 : h) * 60 + m;
+  if (night) return (h === 12 ? 24 : h + 12) * 60 + m;
+  if (h < 10) h += 12;
+  return h * 60 + m;
+}
+function nsYmd(d){ return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
+function nsWed(d){ return new Date(d.getTime() + (2 - (d.getUTCDay() + 6) % 7) * 864e5); }
+function nsTokPlain(t){ return String(t).replace(/^\s*\([^)]*\)\s*/, '').replace(/\(.*\)$/, ''); }
+function nsStartOf(tt, nm){
+  var st = '';
+  tt.forEach(function(c){ String(c.roster || '').split(/\s+/).forEach(function(t){
+    if (nsTokPlain(t) !== nm) return; var m = /\((\d{1,2})\/(\d{1,2})부터\)$/.exec(t); if (!m) return;
+    var y = todayKst().slice(0, 4), v = y + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
+    if (v < todayKst() && (Date.parse(todayKst()) - Date.parse(v)) > 180 * 864e5) v = (+y + 1) + v.slice(4);
+    if (!st || v < st) st = v;
+  }); });
+  return st;
+}
+function nsFirst(picks, P, grade, startYmd){
+  var t = todayKst(), fromToday = !(startYmd && startYmd > t), base = new Date((fromToday ? t : startYmd) + 'T00:00:00Z');
+  var kst = new Date(Date.now() + 9 * 3600e3), nowM = kst.getUTCHours() * 60 + kst.getUTCMinutes();
+  for (var i = 0; i < 28; i++){
+    var d = new Date(base.getTime() + i * 864e5), dayCh = NS_DAYS.charAt(d.getUTCDay());
+    var per = (P || {})[nsYmd(nsWed(d))] || {}, ov = per.overrides || {}, bk = (grade && ov[grade]) || per.book || '정규', best = null;
+    picks.forEach(function(c){
+      if (String(c.day || '').charAt(0) !== dayCh) return;
+      if (P && c.book && c.book !== bk) return;
+      var m = nsMins(c.start_time);
+      if (fromToday && i === 0 && m <= nowM) return;
+      if (!best || m < best.m) best = { m: m, c: c };
+    });
+    if (best){ var c = best.c, loc = String(c.location || '').trim();
+      return { text: (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '(' + dayCh + ') ' + String(c.start_time || '') + ' ' + String(c.name || ''), place: NS_PLACE[loc] || loc }; }
+  }
+  return null;
+}
+function nsSent(r){ return (r.cs_log || []).filter(function(l){ return /^알림톡 · 신입생 안내/.test(String(l && l.what || '')); }).pop() || null; }
+function nsLoadStu(r){
+  var nm = (S.reg && S.reg.wid === r.id && S.reg.name) || r.name, school = (S.reg && S.reg.wid === r.id && S.reg.school) || r.school;
+  var id = (S.reg && S.reg.wid === r.id && S.reg.stuId) || r.student_id;
+  var q = id ? 'id=eq.' + id : 'name=eq.' + encodeURIComponent(nm) + '&school=eq.' + encodeURIComponent(school);
+  return sb('GET', '/students?' + q + '&select=id,name,school,grade,code,phone_student,phone_parent1,phone_parent2,enrolled').then(function(rows){
+    rows = (rows || []).filter(function(x){ return !LEFT_RE.test(String(x.enrolled || '')); });
+    return rows.length === 1 ? rows[0] : null;
+  });
+}
+function fillNs(r){
+  var box = $('ns-box'); if (!box) return;
+  var nm = (S.reg && S.reg.wid === r.id && S.reg.name) || r.name, nowG = shiftGrade(r.grade, nowYear() - (r.year || nowYear()));
+  Promise.all([nsLoadStu(r), loadTT(), sb('GET', '/tt_period?select=week_wednesday,book,overrides&week_wednesday=gte.' + nsYmd(nsWed(new Date(todayKst() + 'T00:00:00Z'))) + '&limit=20').catch(function(){ return null; })])
+  .then(function(a){
+    if (!$('ns-box') || !cur() || cur().id !== r.id) return;
+    var stu = a[0], tt = a[1] || [], P = null;
+    if (a[2]){ P = {}; a[2].forEach(function(x){ P[String(x.week_wednesday).slice(0, 10)] = x; }); }
+    if (!stu){ $('ns-box').innerHTML = '<div class="admalim"><div class="ah">신입생 안내 알림톡</div><div class="note warn">학생정보에서 이 학생을 하나로 찾지 못했습니다 — 슈퍼스타 관리 슈스 링크에서 확인해 주세요.</div></div>'; return; }
+    var picks = tt.filter(function(c){ return String(c.roster || '').split(/\s+/).some(function(t){ return nsTokPlain(t) === nm; }); });
+    var f = picks.length ? nsFirst(picks, P, nowG, nsStartOf(picks, nm)) : null;
+    NS = { r: r, name: nm, token: stu.code || '' };
+    var sent = nsSent(r);
+    var whos = [['학생', '학생', stu.phone_student], ['학부모1', '학부모님1', stu.phone_parent1], ['학부모2', '학부모님2', stu.phone_parent2]];
+    var h = '<div class="admalim"><div class="ah">신입생 안내 알림톡' + (sent ? ' <span class="tag">보냄 · ' + esc(String(sent.at).slice(5, 16)) + ' · ' + esc(sent.by || '') + '</span>' : '') + '</div>' +
+      '<div class="seats">등록을 마치고 반을 넣은 뒤 보내 주세요. 학생 페이지 링크가 함께 갑니다. 같은 분에게는 하루 한 번만 가요.</div>' +
+      '<div class="acts">' + whos.map(function(w){ var p = String(w[2] || '').replace(/\D/g, '');
+        return '<label class="chk"><input type="checkbox" class="ns-w" value="' + w[0] + '" data-to="' + esc(p) + '"' + (p ? ' checked' : ' disabled') + '>' + w[1] + (p ? ' ' + esc(phone(p)) : ' (번호 없음)') + '</label>'; }).join('') + '</div>' +
+      '<div class="grid"><label class="f">첫 수업<input id="ns-first" maxlength="60" value="' + esc(f ? f.text : '') + '" placeholder="예) 12/16(수) 5:30 고1 가"></label>' +
+      '<label class="f">수업 장소<input id="ns-place" maxlength="60" value="' + esc(f ? f.place : '') + '" placeholder="예) 슈국 본원 (…)"></label></div>' +
+      (picks.length ? '' : '<div class="note">아직 시간표에 넣은 반이 없어 첫 수업을 찾지 못했습니다. 반을 넣거나 직접 적어 주세요.</div>') +
+      '<details><summary>보낼 글 미리보기</summary><pre class="apv" id="ns-pv"></pre></details>' +
+      '<div class="acts"><button class="btn" data-nssend="1"' + (stu.code ? '' : ' disabled') + '>' + (sent ? '신입생 안내 알림톡 다시 보내기' : '신입생 안내 알림톡 보내기') + '</button>' +
+      '<span class="msg' + (stu.code ? '' : ' err') + '" id="m-ns">' + (stu.code ? '' : '접근코드가 없어 학생 페이지 버튼을 만들 수 없습니다.') + '</span></div></div>';
+    $('ns-box').innerHTML = h; nsPreview();
+  }, function(e){ if ($('ns-box')) $('ns-box').innerHTML = '<div class="note warn">신입생 안내 알림톡 정보를 불러오지 못했습니다 — ' + esc(e.message) + '</div>'; });
+}
+function nsPreview(){
+  if (!NS || !$('ns-pv')) return;
+  $('ns-pv').textContent = NS_TEXT.replace('#{학생명}', String(NS.name).replace(/[A-Z]$/, '')).replace('#{첫수업}', ($('ns-first').value.trim() || '(첫 수업)'))
+    .replace('#{장소}', ($('ns-place').value.trim() || '(수업 장소)')) + '\n\n[학생 페이지 링크]';
+}
+function nsSend(){
+  if (!NS) return;
+  var r = NS.r, first = $('ns-first').value.trim(), place = $('ns-place').value.trim(), again = !!nsSent(r);
+  var ws = Array.prototype.filter.call(document.querySelectorAll('.ns-w'), function(x){ return x.checked && x.getAttribute('data-to'); });
+  if (!first || !place){ setMsg('m-ns', '첫 수업과 수업 장소를 적어 주세요.', 'err'); return; }
+  if (!ws.length){ setMsg('m-ns', '받는 분을 한 분 이상 골라 주세요.', 'err'); return; }
+  var nm = String(NS.name).replace(/[A-Z]$/, '');
+  if (!confirm((again ? '이미 보낸 적이 있습니다. 한 번 더 보낼까요?\n\n' : '') + nm + ' 학생 신입생 안내 알림톡을 ' + ws.length + '분께 보낼까요?\n\n첫 수업: ' + first + '\n수업 장소: ' + place)) return;
+  var seen = {}, items = [];
+  ws.forEach(function(x){ var to = x.getAttribute('data-to'); if (seen[to]) return; seen[to] = 1;
+    items.push({ student: NS.name, to: to, who: x.value, cls: '신입', date: 'N:' + todayKst() + '|신입', vars: { '학생명': nm, '첫수업': first, '장소': place, '접근코드': NS.token } }); });
+  setMsg('m-ns', '보내는 중…');
+  fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'alimSend', pw: SERVER_PW, kind: 'newstu', by: myName(), items: items }) })
+  .then(function(x){ return x.json(); }).then(function(res){
+    if (!res || res.result !== 'success') throw new Error((res && res.message) || '알 수 없는 답');
+    var sent = res.sent || [], bad = sent.filter(function(x){ return !x.ok && !x.dup; }), dup = sent.filter(function(x){ return x.dup; }), okN = sent.filter(function(x){ return x.ok; }).length;
+    var msg = (okN ? '✓ ' + okN + '분께 보냈습니다.' : '') + (dup.length ? ' 오늘 이미 받은 ' + dup.length + '분은 건너뛰었어요.' : '') +
+      (bad.length ? ' 못 보낸 분: ' + bad.map(function(x){ return x.who + ' (' + x.message + ')'; }).join(', ') : '');
+    if (!okN && !dup.length) throw new Error(msg || '보내지 못했습니다');
+    act('신입생 안내 알림톡', nm, okN + '분 · ' + first, true);
+    return patchRow(r, { updated_by_name: myName() }, '알림톡 · 신입생 안내 · ' + first).then(function(){ fillNs(cur() || r); setTimeout(function(){ setMsg('m-ns', msg, bad.length ? 'err' : 'ok'); }, 400); });
+  }).catch(function(e){ setMsg('m-ns', '보내지 못했습니다 — ' + e.message, 'err'); });
 }
 /* 반 종류 — 드롭다운마다 그 종류 반만(2026-12-07 원장님 "해당 반만 선택하도록"). 정규: 끝 괄호를 떼고 끝 글자 가/나(그 밖 단일 수업은 가), 내신: 이름에 '확인'이면 확인, 아니면 진도 */
 function ttKind(c){
@@ -1546,6 +1659,7 @@ function doPlace(r){
     S.tt = null; S.plan = null;
     act('시간표 배치', nm, ok.join(', '), true);
     patchRow(r, { done_note: (r.done_note || '') + ' · 시간표 ' + ok.length + '곳' }, '시간표 배치 · ' + ok.join(', ')).catch(function(){});
+    fillNs(r);
     setMsg('m-pl', (ok.length ? '✓ 넣었습니다: ' + ok.join(', ') : '') + (fail.length ? ' — 못 넣은 반: ' + fail.join(', ') : ''), fail.length ? 'err' : 'ok');
   });
 }
@@ -1624,6 +1738,7 @@ document.addEventListener('click', function(e){
   else if (d.save === 'cs') saveCs(r);
   else if (d.call) saveCall(r);
   else if (d.admalim) admAlimSend(r);
+  else if (d.nssend) nsSend();
   else if (d.save === 'test') saveTest(r);
   else if (d.save === 'out') saveOut(r);
   else if (d.save === 'cm') saveComment(r, +d.rid);
@@ -1653,6 +1768,7 @@ document.addEventListener('change', function(e){
   if (e.target.id === 't-key' && cur()){ (S.tkeys = S.tkeys || {})[cur().id] = e.target.value; drawDet(); return; }
   if (e.target.id === 'p-pend'){ $('p-start').disabled = !e.target.checked; if (!e.target.checked) $('p-start').value = ''; }
 });
+document.addEventListener('input', function(e){ if (e.target && (e.target.id === 'ns-first' || e.target.id === 'ns-place')) nsPreview(); });
 $('q').addEventListener('input', function(){ S.q = this.value.trim(); drawList(); });
 $('sortSel').addEventListener('change', function(){ S.sort = this.value; try { localStorage.setItem('adm_sort', S.sort); } catch (e){} drawList(); });
 $('rcModal').addEventListener('click', function(e){ if (e.target === this) this.classList.remove('on'); });
