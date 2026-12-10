@@ -904,7 +904,7 @@ function schedFormHtml(r){
   var pp = String(r.phone_parent || '').replace(/\D/g, '');
   return '<div class="schedbox"><div class="cbh">' + (r.test_at ? '입학테스트 일정 바꾸기' : '입학테스트 일정 잡기') + '</div>' + schedFields(r, 't') +
     '<div class="acts"><button class="btn main" data-save="test">일정 저장</button>' + (r.test_at ? '<button class="btn ghost" data-esched="0">취소</button>' : '') +
-    sendLine([['t-dm', '담당자께 슈톡 DM', true], pp ? ['t-alim', '학부모님께 ' + (r.test_at ? '바뀐 ' : '') + '일정 알림톡', true] : null]) + '</div></div>';
+    sendLine([['t-dm', '담당자께 슈톡 DM', true]]) + '</div></div>';
 }
 function schedCardHtml(r){
   return '<div class="schedcard"><div class="sc1"><span class="lb">입학테스트</span><b>' + esc(dtLabel(r.test_at)) + '</b><span>' + esc(r.test_loc || '장소 미정') + '</span><span>' + esc(r.test_by_name ? r.test_by_name + ' 선생님' : '담당자 미정') + '</span>' +
@@ -921,7 +921,7 @@ function callBoxHtml(r){
     '<div class="cb-sched">' + schedFields(r, 'cb') + '</div>' +
     '<div class="cb-why"><label class="f wide"><span id="cb-whyl">사유</span><input id="cb-why" maxlength="200"></label></div>' +
     '<div class="acts"><button class="btn main" data-save="callsched" id="cbSave"' + (k ? '' : ' disabled') + '>' + esc(k ? CRES.filter(function(c){ return c[0] === k; })[0][2] : '결과를 고르면 저장할 수 있어요') + '</button>' +
-    '<span class="cb-send">' + sendLine([['cb-dm', '담당자께 슈톡 DM', true], pp ? ['cb-alim', '학부모님께 일정 알림톡 (' + phone(pp) + ')', true] : null]) + '</span>' +
+    '<span class="cb-send">' + sendLine([['cb-dm', '담당자께 슈톡 DM', true]]) + '</span>' +
     '<span class="msg" id="m-cb"></span></div></div>';
 }
 function cresSet(k){
@@ -956,15 +956,15 @@ function saveCallSched(r){
   body.cs_log = (r.cs_log || []).concat(log).slice(-50);
   var btn = $('cbSave'); if (btn) btn.disabled = true;
   setMsg('m-cb', '저장하는 중…', '');
-  var wantDm = at && by && $('cb-dm') && $('cb-dm').checked, wantAlim = at && $('cb-alim') && $('cb-alim').checked;
+  var wantDm = at && by && $('cb-dm') && $('cb-dm').checked;
   patchRow(r, body, null).then(function(nr){
     nr = nr || r; S.cres = '';
     act(k === 'black' ? '입학 제한 처리' : '통화 기록', r.name, memo + (at ? ' · 입테 ' + dtLabel(at) : k === 'stop' ? ' · 대기 종료' : ''), k === 'black');
     var notes = [k === 'sched' ? '통화와 입학테스트 일정(' + dtLabel(at) + (loc ? ' · ' + loc : '') + ')을 저장했습니다.' : k === 'wait' ? '통화 기록을 남겼습니다. 계속 대기 묶음으로 옮겨 갑니다.' :
       k === 'stop' ? '통화 기록을 남기고 대기를 마쳤습니다(입학 의사 없음).' : '입학 제한으로 처리했습니다.'];
-    return (wantDm ? sendDm(nr, by, byName, '입학테스트', at) : Promise.resolve('')).then(function(t){ if (t) notes.push(t);
-      return wantAlim ? admAlimSend(nr, true).then(function(m){ if (m) notes.push(m); }) : null;
-    }).then(function(){ drawDet(); setMsg('m-test', notes.join(' '), 'ok'); var st = $('step2'); if (st) st.scrollIntoView({ block: 'start' }); });
+    // 학부모님 알림톡은 저절로 보내지 않는다(2026-12-10 원장님 "알림톡 바로 발송 금지 보내기 버튼") — 일정 카드의 [학부모님께 알림톡 보내기]로
+    if (at) notes.push(ALIM_HINT);
+    return (wantDm ? sendDm(nr, by, byName, '입학테스트', at) : Promise.resolve('')).then(function(t){ if (t) notes.push(t); }).then(function(){ drawDet(); setMsg('m-test', notes.join(' '), 'ok'); var st = $('step2'); if (st) st.scrollIntoView({ block: 'start' }); });
   }, function(e){ if (btn) btn.disabled = false; setMsg('m-cb', '저장하지 못했습니다 — ' + e.message, 'err'); });
 }
 function saveCall(r){
@@ -999,8 +999,7 @@ function saveTest(r){
   patchRow(r, body, '입학테스트 예약' + (at ? ' ' + dtLabel(at) : '') + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')).then(function(nr){
     S.editSched = false;
     var dm = changed && by && at && $('t-dm') && $('t-dm').checked ? sendDm(nr || r, by, byName, '입학테스트', at) : Promise.resolve('');
-    var wantAlim = changed && at && $('t-alim') && $('t-alim').checked;
-    return dm.then(function(t){ return (wantAlim ? admAlimSend(nr || r, true) : Promise.resolve('')).then(function(m){ drawDet(); setMsg('m-test', '저장했습니다. ' + t + (m ? ' ' + m : ''), 'ok'); }); });
+    return dm.then(function(t){ drawDet(); setMsg('m-test', '저장했습니다. ' + t + (changed && at ? ' ' + ALIM_HINT : ''), 'ok'); });
   }, function(e){ setMsg('m-test', '저장하지 못했습니다 — ' + e.message, 'err'); });
 }
 /* 입학테스트 일정 알림톡(2026-12-10 원장님 — 솔라피 '입학테스트 일정 안내' 승인). 학부모님께 한 통, 자동 발송 없음(버튼 + 확인 창).
@@ -1010,6 +1009,7 @@ var ADM_PLACE = { '본원': '슈국 본원 (고양시 덕양구 화중로76 대�
   '도래울센터': '도래울센터 (고양시 덕양구 도래울로52 센터프라자 2층)' };
 var ADM_TEL = { '본원': '031-973-4497', '정리정독': '031-994-0624', '화정센터': '031-979-4497', '민초센터': '031-970-4497', '도래울센터': '031-969-4497' };
 var ADM_ALIM_TEXT = '[이수경국어학원] 입학테스트 일정 안내\n입학 상담을 신청하신 #{학생명} 학생의 입학테스트 일정을 안내드립니다.\n\n▶ 일시: #{일시}\n▶ 장소: #{장소}\n▶ 소요 시간: 1시간\n\n테스트 당일에는 학부모님 상담도 함께 진행합니다.\n변경이 필요하신 경우 학원(#{학원번호})으로 연락 부탁드립니다.\n\n※ 이 메시지는 이수경국어학원에 입학 상담을 신청하신 분께 발송됩니다.';
+var ALIM_HINT = '학부모님 일정 알림톡은 아래 [학부모님께 알림톡 보내기]를 눌러 보내 주세요.';
 function admAlimVars(r){
   return { '학생명': String(r.name || '').replace(/[A-Z]$/, ''), '일시': r.test_at ? dtLabel(r.test_at) : '', '장소': ADM_PLACE[r.test_loc] || r.test_loc || '', '학원번호': ADM_TEL[r.test_loc] || ADM_TEL['본원'] };
 }
@@ -1025,7 +1025,7 @@ function admAlimHtml(r){
   var txt = ADM_ALIM_TEXT.replace(/#\{([^}]+)\}/g, function(m, k){ return v[k] || m; });
   return '<div class="admalim"><div class="ah">학부모님께 일정 알림톡' + (sent ? ' <span class="tag">보냄 · ' + esc(String(sent.at).slice(5, 16)) + ' · ' + esc(sent.by || '') + '</span>' : '') + '</div>' +
     '<details><summary>보낼 글 미리보기</summary><pre class="apv">' + esc(txt) + '</pre></details>' +
-    '<div class="acts"><button class="btn" data-admalim="1"' + (why ? ' disabled' : '') + '>' + (sent ? '알림톡 다시 보내기' : '학부모님께 알림톡 보내기') + '</button>' +
+    '<div class="acts"><button class="btn' + (sent ? '' : ' main') + '" data-admalim="1"' + (why ? ' disabled' : '') + '>' + (sent ? '알림톡 다시 보내기' : '학부모님께 알림톡 보내기') + '</button>' +
     '<span class="msg' + (why ? ' err' : '') + '" id="m-alim">' + esc(why || (pp ? '받는 분 ' + phone(pp) : '')) + '</span></div></div>';
 }
 function admAlimSend(r, quiet){
