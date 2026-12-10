@@ -18,7 +18,7 @@ if (process.env.ADM_SEED){   // 실제 시험 모양으로 성적표 쪽 수 확
 }
 const DB = {
   wait: [
-    { id: 1, kind: '예비', name: '박보검', year: 2027, grade: '중1', school: '화정초', phone_parent: '01012345678', memo: '첫 문의', status: '대기', started_on: '2026-12-01', author_name: '이수경', cs_stage: '문의', cs_via: '전화', cs_by: PARK, cs_by_name: '박언호대표님', cs_at: '2027-02-08T06:00:00Z', cs_mode: '전화', test_loc: '화정센터', cs_note: '독서가 약함', test_by: PARK, test_by_name: '박언호대표님', test_at: '2027-02-10T07:30:00Z', test_score: '', test_result: '', test_note: '', result_note: '', cs_log: [], done_note: '', student_id: null },
+    { id: 1, kind: '예비', name: '박보검', year: 2027, grade: '중1', school: '화정초', phone_parent: '01012345678', memo: '첫 문의', status: '대기', started_on: '2026-12-01', author_name: '이수경', cs_stage: '문의', cs_via: '전화', cs_by: PARK, cs_by_name: '박언호대표님', cs_at: '2027-02-08T06:00:00Z', cs_mode: '전화', test_loc: '화정센터', cs_note: '1학기 기말 82점', test_by: PARK, test_by_name: '박언호대표님', test_at: '2027-02-10T07:30:00Z', test_score: '', test_result: '', test_note: '', result_note: '', cs_log: [], done_note: '', student_id: null },
     { id: 2, kind: '예비', name: '이지난', year: 2027, grade: '중1', school: '화정초', phone_parent: '', memo: '', status: '입테탈락', started_on: '2026-11-01', author_name: '', cs_stage: '결과 안내', cs_log: [] }
   ],
   res: [], students: [{ id: 9, seq: 40, name: '김재원', school: '화정중', grade: '2026 중등 1학년', student_id: '11112222', enrolled: '재원', code: 'aaaaaaaaaa' }],
@@ -128,7 +128,7 @@ let nextRes = 100;
   r = await pg.evaluate(() => { const st = document.querySelectorAll('.step')[1]; return { h: st.querySelector('h2').textContent, wt: !!st.querySelector('#wtLink'), card: (st.querySelector('.schedcard') || {}).textContent || '', form: !!st.querySelector('#t-date'), cs: st.querySelector('#csFold').open, cby: st.querySelector('#c-by').value, note: st.querySelector('#c-note').value, mode: (st.querySelector('#c-mode .pill.on') || {}).textContent }; });
   ok(/상담 · 입학테스트 일정/.test(r.h) && !r.wt, '2단계 (대기 슈스 링크 없음)');
   ok(/2\/10 \(수\) 오후 4:30/.test(r.card) && /화정센터/.test(r.card) && !r.form, '잡아 둔 일정은 요약 카드로 (입력 칸은 숨김)', r.card);
-  ok(r.cs && r.cby === PARK && r.note === '독서가 약함' && r.mode === '전화', '상담 기록이 있으면 상담 칸이 펼쳐져 값이 채워짐');
+  ok(r.cs && r.cby === PARK && r.note === '1학기 기말 82점' && r.mode === '전화', '상담 기록이 있으면 상담 칸이 펼쳐져 값이 채워짐');
   ok(/2\/10 \(수\) 오후 4:30 · 화정센터/.test(await pg.textContent('.step:nth-of-type(3)')), '3단계에 일정 요약');
   ok(!(await pg.$('#callBox')) && /안내 전화 기록 없음/.test(await pg.textContent('.callline')), '일정이 있는 학생은 통화 상자 대신 통화 줄');
   await pg.click('[data-morecall]'); await pg.fill('#call-memo', '토요일 가능'); await pg.click('[data-call="1"]');
@@ -166,7 +166,18 @@ let nextRes = 100;
   await ik.waitForSelector('#p1-phone'); ok(!(await ik.$('#p1-name')) && !(await ik.$('#p2-name')), '학부모님 성함 칸 없음'); await ik.fill('#p1-phone', ''); await ik.click('#next');
   ok(/학부모님 휴대전화/.test(await ik.textContent('#msg')), '필수 칸 비면 다음으로 못 감');
   await ik.fill('#p1-phone', '010-1234-5678'); await ik.selectOption('#p2-rel', '아버지'); await ik.fill('#p2-phone', '01077776666'); await ik.click('#next');
-  await ik.waitForSelector('[data-pill=via]'); ok(!!(await ik.$('[data-pill=via][data-v="광고"]')) && !(await ik.$('[data-pill=via][data-v="전단·현수막"]')), '알게 된 경로 — 전단·현수막 → 광고'); await ik.click('[data-pill=via][data-v="지인 소개"]'); await ik.click('[data-pill=days][data-v="토"]'); await ik.fill('#t-level', '독서가 약함'); await ik.click('#next');
+  await ik.waitForSelector('[data-pill=via]'); ok(!!(await ik.$('[data-pill=via][data-v="광고"]')) && !(await ik.$('[data-pill=via][data-v="전단·현수막"]')), '알게 된 경로 — 전단·현수막 → 광고'); await ik.click('[data-pill=via][data-v="지인 소개"]');
+  ok((await ik.$$('.hwbox canvas')).length === 4 && !(await ik.$('#t-prev')), '학습 상황 네 칸 = 손글씨 칸');
+  { const tx = await ik.textContent('.wrap'); ok(/학습적인 장단점/.test(tx) && /내신 성적 · 모의고사/.test(tx) && !/희망하는 수업 요일/.test(tx) && !/희망 시간/.test(tx) && !(await ik.$('[data-pill=days]')), '학습 상황 = 다닌 학원 · 장단점 · 내신·모의고사 · 알려 주실 점 (요일·시간 칸 없음)'); }
+  { const b = await ik.$eval('.hwbox[data-hw=prev] canvas', c => { c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return [r.left, r.top]; });
+    await ik.mouse.move(b[0] + 30, b[1] + 40); await ik.mouse.down(); await ik.mouse.move(b[0] + 160, b[1] + 90, { steps: 6 }); await ik.mouse.up(); }
+  ok(await ik.evaluate(() => /^data:image\/png/.test(F.hw.prev || '') && document.querySelector('.hwbox[data-hw=prev] .ph').classList.contains('hide')), '손글씨를 쓰면 그림으로 남음');
+  if (SHOT){ await ik.setViewportSize({ width: 800, height: 1280 }); await ik.screenshot({ path: path.join(SHOT, 'adm-intake-study.png'), fullPage: true }); }
+  await ik.click('[data-hwsw=score]'); await ik.waitForSelector('#t-score'); await ik.fill('#t-score', '1학기 기말 82점');
+  ok(await ik.evaluate(() => !!F.hw.prev && !!document.querySelector('.hwbox[data-hw=prev] canvas')), '[자판으로 쓰기] — 그 칸만 글자, 다른 칸 손글씨 그대로');
+  await ik.click('#next'); await ik.waitForSelector('.term'); await ik.click('#prev'); await ik.waitForSelector('.hwbox[data-hw=prev]');
+  ok(await ik.inputValue('#t-score') === '1학기 기말 82점' && await ik.evaluate(() => !!F.hw.prev && document.querySelector('.hwbox[data-hw=prev] .ph').classList.contains('hide')), '이전으로 돌아와도 손글씨·글자 그대로');
+  await ik.click('#next');
   await ik.waitForSelector('.term'); ok((await ik.$$('.term')).length === 3 && /무단 결석\)한 횟수가 3회가 되면 권고 퇴원/.test(await ik.textContent('.wrap')) && /① 담당 선생님 상담 → ② 학부모님께 경고 안내 → ③ 개선되지 않으면 권고 퇴원/.test(await ik.textContent('.wrap')), '동의 3항목(개인정보·환불·출결·태도)');
   await ik.click('[data-agree=privacy]'); await ik.click('#next');
   ok(/수강료 및 환불 규정/.test(await ik.textContent('#msg')), '모두 동의해야 넘어감');
@@ -179,7 +190,7 @@ let nextRes = 100;
   await ik.click('#next'); await ik.waitForSelector('.center h2');
   const IK = DB.intakes[0];
   ok(/제출했습니다/.test(await ik.textContent('.center')) && IK && IK.wait_id === 1 && IK.signer_name === '박엄마' && /^data:image\/png;base64,/.test(IK.signature) && IK.terms.length === 3 && IK.terms_ver, '신청서 저장 · 서명 그림 · 문구 사본');
-  ok(IK.data.student.grade === '중1' && IK.data.parent2.rel === '아버지' && !IK.data.parent1.name && !IK.data.student.birth && IK.data.via[0] === '지인 소개' && IK.data.study.days[0] === '토' && IK.agree.conduct.ok, '입력 내용·동의 기록');
+  ok(IK.data.student.grade === '중1' && IK.data.parent2.rel === '아버지' && !IK.data.parent1.name && !IK.data.student.birth && IK.data.via[0] === '지인 소개' && !IK.data.study.days && IK.agree.conduct.ok && IK.data.study.score === '1학기 기말 82점' && /^data:image\/png/.test(IK.data.study.hw.prev) && !IK.data.study.hw.score, '입력 내용·동의 기록 · 손글씨 그림');
   const wp = calls.waitPatch[calls.waitPatch.length - 1];
   ok(wp && wp.phone_parent === '01012345678' && wp.grade === '중1' && /패드 입학 카드/.test(wp.cs_log[wp.cs_log.length - 1].what), '대기 줄 학년·학부모님 연락처·기록');
   await ik.close();
@@ -190,6 +201,7 @@ let nextRes = 100;
   ok(!(await pg.isVisible('#rcTalk')), '입학 카드 보기에는 [슈톡에 올리기] 없음');
   const ikt = (await pg.textContent('#rcPrev')).replace(/\s+/g, ' ');
   ok(/입학 카드 · 동의서/.test(ikt) && /010-7777-6666/.test(ikt) && /✓ 동의함/.test(ikt) && !!(await pg.$('#rcPrev .ik .sig img')), '신청서 보기(연락처·동의·서명)');
+  ok(!!(await pg.$('#rcPrev .ik img.ikhw')), '신청서 보기에 손글씨 그림');
   if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'adm-intake-view.png') });
   await pg.click('#rcClose');
   console.log('③ 입학테스트');

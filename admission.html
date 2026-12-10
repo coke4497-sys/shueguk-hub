@@ -194,6 +194,7 @@
   .ik .tm p,.ik .tm ul{margin:0 0 1mm}
   .ik .sig{display:flex;justify-content:flex-end;align-items:center;gap:5mm;margin-top:4mm}
   .ik .sig img{height:22mm;border-bottom:.3mm solid #9aa9a2}
+  .ik td img.ikhw{display:block;max-width:100%;max-height:34mm;margin-top:1mm}
   /* 성적표 (A4 2쪽 — 2026-12-06 원장님: 1쪽 문항 분석표·정오표·풀이 관찰 진단 / 2쪽 국어 진단 결과지) */
   #rcwrap{display:none}
   .rp{width:210mm;height:296.5mm;box-sizing:border-box;padding:9mm 12mm 7mm;margin:0 auto 8mm;background:#fff;box-shadow:0 2px 14px rgba(42,51,47,.12);
@@ -1362,16 +1363,16 @@ function intakeOpen(r){
   setMsg('m-info', '새 창(패드)에서 학부모님이 작성하고 서명하면 여기에 표시됩니다.', 'ok');
   var n = 0, iv = setInterval(function(){ n++; loadIntakes(r.id).then(function(){ if (intakeOf(r) && S.sel === r.id){ clearInterval(iv); Promise.all([loadRows()]).then(function(){ drawList(); drawDet(); }); } }); if (n > 80) clearInterval(iv); }, 15000);
 }
-function ikRow(k, v){ return '<tr><th>' + esc(k) + '</th><td>' + (v ? esc(v) : '') + '</td></tr>'; }
+function ikRow(k, v, img){ return '<tr><th>' + esc(k) + '</th><td>' + (v ? esc(v) : '') + (img && /^data:image\/png;base64,/.test(img) ? '<img class="ikhw" src="' + img + '" alt="손글씨">' : '') + '</td></tr>'; }
 function intakeDoc(r, x){
-  var d = x.data || {}, s = d.student || {}, p1 = d.parent1 || {}, p2 = d.parent2 || {}, st = d.study || {};
+  var d = x.data || {}, s = d.student || {}, p1 = d.parent1 || {}, p2 = d.parent2 || {}, st = d.study || {}, hw = st.hw || {};
   var dt = function(ts){ return ts ? new Date(ts).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' }) : ''; };
   return '<div class="ik"><div class="k">이수경국어학원 · 입학 카드</div><h1>입학 카드 · 동의서</h1>' +
     '<h2>학생</h2><table>' + ikRow('이름', s.name) + ikRow('학교 · 학년', [s.school, s.grade].filter(Boolean).join(' ')) + (s.birth ? ikRow('생년월일', s.birth) : '') + ikRow('휴대전화', phone(s.phone)) + '</table>' +
     '<h2>학부모님</h2><table>' + ikRow('학부모님 1', [p1.name, p1.rel ? '(' + p1.rel + ')' : '', phone(p1.phone)].filter(Boolean).join(' ')) +
       ikRow('학부모님 2', [p2.name, p2.rel ? '(' + p2.rel + ')' : '', phone(p2.phone)].filter(Boolean).join(' ')) + '</table>' +
     '<h2>알게 된 경로 · 학습 상황</h2><table>' + ikRow('알게 된 경로', (d.via || []).join(', ') + (d.ref ? ' · 소개: ' + d.ref : '')) + ikRow('형제자매 재원', d.sibling) +
-      ikRow('다닌 학원·공부 방법', st.prev) + ikRow('국어 성적·어려운 점', st.level) + ikRow('희망 요일·시간', [(st.days || []).join(' '), st.time].filter(Boolean).join(' · ')) + ikRow('알려 주실 점', st.note) + '</table>' +
+      ikRow('다닌 학원·공부 방법', st.prev, hw.prev) + ikRow('학습적인 장단점', st.pros, hw.pros) + ikRow('내신 성적 · 모의고사', st.score, hw.score) + ((st.level || hw.level) ? ikRow('국어 성적·어려운 점', st.level, hw.level) : '') + ((st.time || hw.time || (st.days || []).length) ? ikRow('희망 요일·시간', [(st.days || []).join(' '), st.time].filter(Boolean).join(' · '), hw.time) : '') + ikRow('알려 주실 점', st.note, hw.note) + '</table>' +
     '<h2>동의 사항 <small style="font-family:Gowun Dodum;font-weight:400;font-size:8pt;color:#7c8c85">(문구 ' + esc(x.terms_ver) + ')</small></h2>' +
     (x.terms || []).map(function(t){ var a = (x.agree || {})[t.key] || {}; return '<div class="tm"><h3>' + esc(t.title) + '<span>' + (a.ok ? '✓ 동의함 · ' + esc(dt(a.at)) : '동의 안 함') + '</span></h3>' + t.body + '</div>'; }).join('') +
     '<div class="sig"><span>' + esc(dt(x.signed_at)) + '</span><span>서명 ' + esc(x.signer_name) + (x.signer_rel ? ' (' + esc(x.signer_rel) + ')' : '') + '</span>' + (x.signature ? '<img src="' + esc(x.signature) + '" alt="서명">' : '') + '</div></div>';

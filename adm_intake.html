@@ -52,6 +52,16 @@
   .padwrap{position:relative;border:2px dashed #b9cfc6;border-radius:18px;background:#fff;height:240px;touch-action:none}
   #pad{width:100%;height:100%;display:block;border-radius:16px}
   .padwrap .ph.hide{display:none}
+  /* 학습 상황 손글씨 칸(2026-12-10 원장님 "학습 상황을 패드에서 손글씨로") */
+  .hwf{display:flex;flex-direction:column;gap:6px}
+  .hwf .hh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .hwf .hh .sw{border:0;background:none;color:#6B5B7B;font-size:14px;text-decoration:underline;cursor:pointer;font-family:inherit;padding:4px 0}
+  .hwbox{position:relative;border:1.5px solid #DFE5E1;border-radius:14px;background:#fff repeating-linear-gradient(#fff 0 43px,#E7EEEA 43px 44px);touch-action:none;height:176px}
+  .hwbox.s{height:132px}
+  .hwbox canvas{width:100%;height:100%;display:block;border-radius:13px}
+  .hwbox .ph{position:absolute;left:16px;top:12px;color:#b3c2bb;font-size:16px;pointer-events:none}
+  .hwbox .ph.hide{display:none}
+  .hwbox .clr{position:absolute;right:8px;bottom:8px;border:0;border-radius:999px;background:#f1f4f1;color:#4F5C56;font-size:14px;padding:6px 14px;cursor:pointer;font-family:inherit}
   .padwrap .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b3c2bb;font-size:20px;pointer-events:none}
   .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -4px 18px rgba(42,51,47,.08);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:space-between}
   .btn{border:0;border-radius:16px;padding:15px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit}
@@ -100,7 +110,7 @@ var TERMS = [
     '① 담당 선생님 상담 → ② 학부모님께 경고 안내 → ③ 개선되지 않으면 <b>권고 퇴원</b></li>' +
     '<li>권고 퇴원 때의 수강료는 위 환불 규정에 따라 정산합니다.</li></ul>' }
 ];
-var F = { stu: {}, p1: { rel: '어머니' }, p2: {}, via: [], days: [], study: {}, agree: {}, signer: '', srel: '어머니' };
+var F = { stu: {}, p1: { rel: '어머니' }, p2: {}, via: [], days: [], study: {}, hw: {}, kb: {}, agree: {}, signer: '', srel: '어머니' };
 var STEP = 1, ROW = null, INK = false;
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
@@ -109,7 +119,7 @@ function sb(method, path, body, prefer){
   return fetch(SB + '/rest/v1' + path, { method: method, headers: h, body: body == null ? undefined : JSON.stringify(body) })
     .then(function(r){ return r.text().then(function(t){ if (!r.ok){ var m = t; try { m = JSON.parse(t).message || t; } catch (e) {} throw new Error(m); } return t ? JSON.parse(t) : null; }); });
 }
-function save(){ try { var c = Object.assign({}, F); delete c.agree; sessionStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
+function save(){ try { var c = Object.assign({}, F); delete c.agree; sessionStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { try { var d = Object.assign({}, F); delete d.agree; delete d.hw; sessionStorage.setItem(KEY, JSON.stringify(d)); } catch (e2) {} } }
 function digits(v){ return String(v || '').replace(/\D/g, ''); }
 function phone(v){ var p = digits(v); return p.length === 11 ? p.slice(0, 3) + '-' + p.slice(3, 7) + '-' + p.slice(7) : p; }
 // 입학 메뉴로 (2026-12-06 원장님 "뒤로 가기 버튼이 없어요") — 쓰던 내용은 이 기기에 남아 다시 열면 이어 씀(동의는 다시)
@@ -139,11 +149,10 @@ function body(){
     '<div class="grid" style="margin-top:14px"><label class="f">소개해 주신 분' + inp('v-ref', F.study.ref, '예) 김○○ 어머니') + '</label>' +
     '<label class="f">함께 다니는 형제자매' + inp('v-sib', F.study.sib, '예) 김○○ 고1') + '</label></div></div>' +
     '<div class="card"><h2>학습 상황</h2><p class="sub">아는 만큼만 적어 주셔도 괜찮아요.</p><div class="grid">' +
-    '<label class="f wide">지금까지 다닌 국어 학원·공부 방법' + '<textarea id="t-prev">' + esc(F.study.prev || '') + '</textarea></label>' +
-    '<label class="f wide">최근 국어 성적이나 어려워하는 부분' + '<textarea id="t-level">' + esc(F.study.level || '') + '</textarea></label>' +
-    '<div class="f wide">희망하는 수업 요일' + pills('days', DAYS, F.days) + '</div>' +
-    '<label class="f wide">희망 시간·다른 학원 일정' + inp('t-time', F.study.time, '예) 평일 6시 이후, 수요일 수학') + '</label>' +
-    '<label class="f wide">선생님께 알려 주실 점 (건강·성격 등)' + '<textarea id="t-note">' + esc(F.study.note || '') + '</textarea></label></div></div>';
+    hwField('prev', '지금까지 다닌 국어 학원·공부 방법') +
+    hwField('pros', '학습적인 장단점', '예) 독해는 꼼꼼하지만 문법 개념이 약해요') +
+    hwField('score', '내신 성적 · 모의고사', '예) 1학기 기말 82점, 9월 모의고사 3등급') +
+    hwField('note', '선생님께 알려 주실 점 (건강·성격 등)') + '</div></div>';
   if (STEP === 4){
     var all = TERMS.every(function(t){ return F.agree[t.key]; });
     return '<div class="card"><h2>동의 사항</h2><p class="sub">내용을 읽고 항목마다 [동의합니다]를 눌러 주세요. 세 항목 모두 동의해야 등록할 수 있습니다.</p>' +
@@ -165,12 +174,14 @@ function draw(){
     '<button class="btn main" id="next">' + (STEP === 5 ? '제출하기' : '다음') + '</button></div>';
   window.scrollTo(0, 0);
   if (STEP === 5) padInit();
+  if (STEP === 3) HWK.forEach(function(k){ if (!F.kb[k]) hwInit(k); });
 }
 function grab(){
   var v = function(id){ var e = $(id); return e ? e.value.trim() : undefined; };
   if (STEP === 1) F.stu = { name: v('s-name'), school: v('s-school'), grade: v('s-grade'), phone: v('s-phone') };
   if (STEP === 2){ F.p1 = { rel: v('p1-rel'), phone: v('p1-phone') }; F.p2 = { rel: v('p2-rel'), phone: v('p2-phone') }; }
-  if (STEP === 3) F.study = { ref: v('v-ref'), sib: v('v-sib'), prev: v('t-prev'), level: v('t-level'), time: v('t-time'), note: v('t-note') };
+  if (STEP === 3){ var o = F.study || {}; F.study = { ref: v('v-ref'), sib: v('v-sib') };
+    HWK.forEach(function(k){ var t = v('t-' + k); F.study[k] = t !== undefined ? t : (o[k] || ''); }); }
   if (STEP === 5){ F.signer = v('g-name'); F.srel = v('g-rel'); }
   save();
 }
@@ -194,17 +205,45 @@ function padInit(){
     if (!INK){ INK = true; $('padph').classList.add('hide'); } });
   var up = function(){ last = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
 }
+/* ── 학습 상황 손글씨 칸 ── 칸마다 그린 그림을 F.hw[k](바탕 없는 PNG)에 바로 남긴다(다음·이전으로 오가도, 새로 고쳐도 남게).
+ * [자판으로 쓰기]를 누르면 그 칸만 글자 칸(F.kb[k]) — 손글씨와 글자를 둘 다 적으면 둘 다 보낸다. */
+var HWK = ['prev', 'pros', 'score', 'note'];
+function hwField(k, label, ph, small){
+  if (F.kb[k]) return '<div class="f wide hwf"><div class="hh"><span>' + esc(label) + '</span><button type="button" class="sw" data-hwsw="' + k + '">손글씨로 쓰기</button></div>' +
+    (small ? inp('t-' + k, F.study[k], ph) : '<textarea id="t-' + k + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(F.study[k] || '') + '</textarea>') + '</div>';
+  return '<div class="f wide hwf"><div class="hh"><span>' + esc(label) + '</span><button type="button" class="sw" data-hwsw="' + k + '">자판으로 쓰기</button></div>' +
+    '<div class="hwbox' + (small ? ' s' : '') + '" data-hw="' + k + '"><canvas></canvas><div class="ph' + (F.hw[k] ? ' hide' : '') + '">' + esc(ph ? ph + ' — 손글씨로 적어 주세요' : '여기에 손글씨로 적어 주세요') + '</div>' +
+    '<button type="button" class="clr" data-hwclr="' + k + '">다시 쓰기</button></div></div>';
+}
+function hwInit(k){
+  var box = document.querySelector('.hwbox[data-hw="' + k + '"]'); if (!box) return;
+  var c = box.querySelector('canvas'), ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1, last = null;
+  c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr; ctx.scale(dpr, dpr);
+  ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1f2a25';
+  if (F.hw[k]){ var im = new Image(); im.onload = function(){ ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0, c.width, c.height); ctx.restore(); }; im.src = F.hw[k]; }
+  var at = function(e){ var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', function(e){ c.setPointerCapture(e.pointerId); last = at(e); ctx.beginPath(); ctx.arc(last[0], last[1], 1.1, 0, 6.3); ctx.fillStyle = '#1f2a25'; ctx.fill(); box.querySelector('.ph').classList.add('hide'); });
+  c.addEventListener('pointermove', function(e){ if (!last) return; var p = at(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); last = p; });
+  var up = function(){ if (!last) return; last = null; F.hw[k] = hwData(c); save(); };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+}
+function hwData(c){
+  var w = Math.min(900, c.width), h = Math.round(w * c.height / c.width), o = document.createElement('canvas');
+  o.width = w; o.height = h; o.getContext('2d').drawImage(c, 0, 0, w, h);   // 바탕 없이(줄 무늬는 화면 CSS) — 인쇄는 흰 종이 위
+  return o.toDataURL('image/png');
+}
 function padData(){
   var c = $('pad'), o = document.createElement('canvas'), w = 600, h = Math.round(600 * c.height / c.width);
   o.width = w; o.height = h; var x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(c, 0, 0, w, h);
   return o.toDataURL('image/png');
 }
+function hwOut(){ var o = {}; HWK.forEach(function(k){ if (F.hw[k]) o[k] = F.hw[k]; }); return o; }
 function submit(btn){
   btn.disabled = true; btn.textContent = '제출하는 중…';
   var now = new Date().toISOString(), agree = {};
   TERMS.forEach(function(t){ agree[t.key] = { ok: true, at: F.agree[t.key] }; });
   var data = { student: F.stu, parent1: F.p1, parent2: F.p2, via: F.via, ref: F.study.ref, sibling: F.study.sib,
-    study: { prev: F.study.prev, level: F.study.level, days: F.days, time: F.study.time, note: F.study.note } };
+    study: { prev: F.study.prev, pros: F.study.pros, score: F.study.score, note: F.study.note, hw: hwOut() } };
   var row = { wait_id: WID, data: data, terms_ver: TERMS_VER, terms: TERMS.map(function(t){ return { key: t.key, title: t.title, body: t.body }; }), agree: agree,
     signer_name: F.signer, signer_rel: F.srel || '', signature: padData(), signed_at: now, by_name: (window.__me && window.__me.display_name) || '' };
   sb('POST', '/adm_intakes', row, 'return=minimal').then(function(){
@@ -224,6 +263,8 @@ document.addEventListener('click', function(e){
   if (d.pill){ grab(); var arr = d.pill === 'via' ? F.via : F.days, i = arr.indexOf(d.v); if (i >= 0) arr.splice(i, 1); else arr.push(d.v); t.classList.toggle('on'); save(); return; }
   if (d.agree){ F.agree[d.agree] = F.agree[d.agree] ? 0 : new Date().toISOString(); draw(); return; }
   if (d.all){ var all = TERMS.every(function(x){ return F.agree[x.key]; }); TERMS.forEach(function(x){ F.agree[x.key] = all ? 0 : (F.agree[x.key] || new Date().toISOString()); }); draw(); return; }
+  if (d.hwsw){ grab(); F.kb[d.hwsw] = !F.kb[d.hwsw]; save(); var y = window.scrollY; draw(); window.scrollTo(0, y); return; }
+  if (d.hwclr){ var b = document.querySelector('.hwbox[data-hw="' + d.hwclr + '"]'), cv = b.querySelector('canvas'); cv.getContext('2d').save(); cv.getContext('2d').setTransform(1, 0, 0, 1, 0, 0); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.getContext('2d').restore(); delete F.hw[d.hwclr]; b.querySelector('.ph').classList.remove('hide'); save(); return; }
   if (d.clear){ var c = $('pad'); c.getContext('2d').clearRect(0, 0, c.width, c.height); INK = false; $('padph').classList.remove('hide'); return; }
   if (t.id === 'toMenu' || (t.id === 'prev' && STEP === 1)){ toMenu(); return; }
   if (t.id === 'prev'){ grab(); STEP--; draw(); return; }
@@ -231,7 +272,7 @@ document.addEventListener('click', function(e){
 });
 if (!WID) center('학생을 먼저 고르세요', '입학 메뉴에서 학생을 고른 뒤 [패드로 입학 카드 작성]을 눌러 열어 주세요.');
 else {
-  try { var sv = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (sv) { F = Object.assign(F, sv); F.agree = {}; } } catch (e) {}
+  try { var sv = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (sv) { F = Object.assign(F, sv); F.agree = {}; F.hw = F.hw || {}; F.kb = F.kb || {}; } } catch (e) {}
   (window.TeacherAuth && TeacherAuth.ready ? TeacherAuth.ready.then(function(c){ window.__me = c && c.profile; }).catch(function(){}) : Promise.resolve()).then(function(){
     return sb('GET', '/student_waitlist?id=eq.' + WID + '&select=id,name,school,grade,phone_parent,cs_log');
   }).then(function(rows){
