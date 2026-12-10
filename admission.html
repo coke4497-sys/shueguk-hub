@@ -879,7 +879,7 @@ function step2Html(r){
   if (r.cs_log && r.cs_log.length) h += '<details class="logfold"><summary>지난 기록 ' + r.cs_log.length + '개</summary><ul class="log">' + r.cs_log.slice().reverse().slice(0, 12).map(function(l){ return '<li>' + esc(l.at) + ' · ' + esc(l.by) + ' · ' + esc(l.what) + '</li>'; }).join('') + '</ul></details>';
   return h + '<span class="msg" id="m-test"></span></div>';
 }
-var STATUS_NAME = { '의사없음': '입학 의사 없음', '회신없음': '입학 의사 없음', '블랙': '블랙', '입테탈락': '불합격', '취소': '입학 의사 없음', '완료': '등록' };
+var STATUS_NAME = { '의사없음': '입학 의사 없음', '회신없음': '입학 의사 없음', '블랙': '입학 제한', '입테탈락': '불합격', '취소': '입학 의사 없음', '완료': '등록' };
 function step2Sum(r, lastCall){
   if (r.status !== '대기' && r.status !== '입학') return STATUS_NAME[r.status] || r.status;
   if (r.test_at) return '입테 ' + dtLabel(r.test_at) + (r.test_loc ? ' · ' + r.test_loc : '');
@@ -912,7 +912,7 @@ function schedCardHtml(r){
     admAlimHtml(r) + '</div>';
 }
 /* 통화 결과 기록 — 통화하면서 메모를 적고 결과를 고른다(2026-12-10 원장님 "통화를 하면서 입테 일정을 잡을 수도, 대기하지 않고 통화를 종료할 수도, 계속 대기를 선택할 수도, 블랙처리할 수도") */
-var CRES = [['sched', '입테 일정 잡기', '통화 기록 · 일정 저장'], ['wait', '계속 대기', '통화 기록 · 계속 대기'], ['stop', '대기하지 않음', '통화 기록 · 대기 종료'], ['black', '블랙', '블랙 처리']];
+var CRES = [['sched', '입테 일정 잡기', '통화 기록 · 일정 저장'], ['wait', '계속 대기', '통화 기록 · 계속 대기'], ['stop', '대기하지 않음', '통화 기록 · 대기 종료'], ['black', '입학 제한', '입학 제한 처리']];
 function callBoxHtml(r){
   var pp = String(r.phone_parent || '').replace(/\D/g, ''), k = S.cres || '';
   return '<div class="callbox" id="callBox" data-cres="' + k + '"><div class="cbh">통화 결과 기록<span class="hn">통화하면서 메모를 적고, 끝나면 결과를 골라 저장하세요</span></div>' +
@@ -931,7 +931,7 @@ function cresSet(k){
   var c = CRES.filter(function(x){ return x[0] === k; })[0], btn = $('cbSave');
   btn.disabled = !c; btn.textContent = c ? c[2] : '결과를 고르면 저장할 수 있어요'; btn.classList.toggle('danger', k === 'black');
   var wl = $('cb-whyl'), w = $('cb-why');
-  if (wl){ wl.textContent = k === 'black' ? '블랙 사유 (꼭 적어 주세요)' : '대기하지 않는 사유 (선택)'; w.placeholder = k === 'black' ? '예) 상담 중 폭언 · 수강료 미납 이력' : '예) 다른 학원 등록 · 시간이 맞지 않음'; }
+  if (wl){ wl.textContent = k === 'black' ? '입학 제한 사유 (꼭 적어 주세요)' : '대기하지 않는 사유 (선택)'; w.placeholder = k === 'black' ? '예) 상담 중 폭언 · 수강료 미납 이력' : '예) 다른 학원 등록 · 시간이 맞지 않음'; }
   setMsg('m-cb', '', '');
 }
 function saveCallSched(r){
@@ -948,10 +948,10 @@ function saveCallSched(r){
     log.push(logEntry('입학테스트 예약 ' + dtLabel(at) + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')));
   } else if (k === 'stop' || k === 'black'){
     var why = $('cb-why').value.trim().slice(0, 200);
-    if (k === 'black' && !why){ setMsg('m-cb', '블랙 사유를 적어 주세요.', 'err'); return; }
-    if (k === 'black' && !confirm(r.name + ' 학생을 블랙으로 처리할까요?\n대기 명단에서 빠지고 블랙 묶음에 남습니다.\n\n사유: ' + why)) return;
+    if (k === 'black' && !why){ setMsg('m-cb', '입학 제한 사유를 적어 주세요.', 'err'); return; }
+    if (k === 'black' && !confirm(r.name + ' 학생을 입학 제한으로 처리할까요?\n대기 명단에서 빠지고 등록 안 함 · 입학 제한으로 남습니다.\n\n사유: ' + why)) return;
     body.status = k === 'black' ? '블랙' : '의사없음'; body.done_note = why; body.done_by_name = myName();
-    log.push(logEntry(k === 'black' ? '블랙 처리' + (why ? ' · ' + why : '') : '대기 종료 · 입학 의사 없음' + (why ? ' · ' + why : '')));
+    log.push(logEntry(k === 'black' ? '입학 제한 처리' + (why ? ' · ' + why : '') : '대기 종료 · 입학 의사 없음' + (why ? ' · ' + why : '')));
   }
   body.cs_log = (r.cs_log || []).concat(log).slice(-50);
   var btn = $('cbSave'); if (btn) btn.disabled = true;
@@ -959,9 +959,9 @@ function saveCallSched(r){
   var wantDm = at && by && $('cb-dm') && $('cb-dm').checked, wantAlim = at && $('cb-alim') && $('cb-alim').checked;
   patchRow(r, body, null).then(function(nr){
     nr = nr || r; S.cres = '';
-    act(k === 'black' ? '블랙 처리' : '통화 기록', r.name, memo + (at ? ' · 입테 ' + dtLabel(at) : k === 'stop' ? ' · 대기 종료' : ''), k === 'black');
+    act(k === 'black' ? '입학 제한 처리' : '통화 기록', r.name, memo + (at ? ' · 입테 ' + dtLabel(at) : k === 'stop' ? ' · 대기 종료' : ''), k === 'black');
     var notes = [k === 'sched' ? '통화와 입학테스트 일정(' + dtLabel(at) + (loc ? ' · ' + loc : '') + ')을 저장했습니다.' : k === 'wait' ? '통화 기록을 남겼습니다. 계속 대기 묶음으로 옮겨 갑니다.' :
-      k === 'stop' ? '통화 기록을 남기고 대기를 마쳤습니다(입학 의사 없음).' : '블랙으로 처리했습니다.'];
+      k === 'stop' ? '통화 기록을 남기고 대기를 마쳤습니다(입학 의사 없음).' : '입학 제한으로 처리했습니다.'];
     return (wantDm ? sendDm(nr, by, byName, '입학테스트', at) : Promise.resolve('')).then(function(t){ if (t) notes.push(t);
       return wantAlim ? admAlimSend(nr, true).then(function(m){ if (m) notes.push(m); }) : null;
     }).then(function(){ drawDet(); setMsg('m-test', notes.join(' '), 'ok'); var st = $('step2'); if (st) st.scrollIntoView({ block: 'start' }); });
