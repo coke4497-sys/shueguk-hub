@@ -48,7 +48,7 @@ let nextRes = 100;
     const json = (obj, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: H, body: JSON.stringify(obj) });
     if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
     if (url.startsWith(BASE)) return route.continue();
-    if (url.startsWith('https://script.google.com')){ calls.gas.push(JSON.parse(req.postData() || '{}')); return route.fulfill({ status: 200, headers: H, body: '{}' }); }
+    if (url.startsWith('https://script.google.com')){ const g = JSON.parse(req.postData() || '{}'); calls.gas.push(g); return route.fulfill({ status: 200, headers: H, body: g.action === 'alimSend' ? JSON.stringify({ result: 'success', sent: [{ ok: true }] }) : '{}' }); }
     if (/activity\.js/.test(url)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.shuegukActivity=function(){(window.__act=window.__act||[]).push([].slice.call(arguments))}' });
     if (!url.startsWith(SB)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
     const p = decodeURIComponent(url.slice(SB.length)), body = req.postData() ? JSON.parse(req.postData()) : null;
@@ -137,6 +137,13 @@ let nextRes = 100;
   wp2 = calls.waitPatch[calls.waitPatch.length - 1];
   ok(wp2.test_at === '2027-02-12T15:00:00+09:00' && wp2.test_loc === '화정센터' && wp2.test_by === PARK && wp2.cs_stage === '입테 예정', '일정 저장 — 시각·장소·담당·단계');
   ok(calls.dm.length === dm0 + 1 && /\[입학상담\] 박보검 입학테스트 2\/12 \(금\) 오후 3:00 · 화정센터/.test(calls.dm[calls.dm.length - 1].p_text), '바뀐 일정 → 담당자께 슈톡 DM');
+  ok(await pg.$('[data-admalim]') && /입학테스트 일정 안내/.test(await pg.textContent('.step:nth-of-type(2)')), '입테 일정 알림톡 버튼·미리보기');
+  await pg.click('[data-admalim]');
+  await pg.waitForFunction(() => /보냈습니다/.test((document.getElementById('m-alim') || {}).textContent || ''));
+  const al = calls.gas.filter(x => x.action === 'alimSend').pop();
+  ok(al && al.kind === 'admtest' && al.items[0].to === '01012345678' && al.items[0].vars['학생명'] === '박보검' && /2\/12/.test(al.items[0].vars['일시']) && /화정/.test(al.items[0].vars['장소']) && al.items[0].vars['학원번호'] === '031-979-4497' && /^A:1\|2027-02-12T15:00/.test(al.items[0].date), '알림톡 본문 — kind·받는 분·변수·중복 키');
+  wp2 = calls.waitPatch[calls.waitPatch.length - 1];
+  ok(/^알림톡 · 입테 일정 2027-02-12T15:00/.test(wp2.cs_log[wp2.cs_log.length - 1].what), '보낸 뒤 cs_log 기록');
   console.log('②-2 패드 입학 신청서');
   ok(/아직 받지 않음/.test(await pg.textContent('.intk')), '신청서 아직 없음 표시');
   ok(await pg.evaluate(() => { const st = document.querySelectorAll('.step')[2]; return /입학상담 및 입학테스트/.test(st.querySelector('h2').textContent) && !!st.querySelector('.intk') && /입학 카드 작성[\s\S]*입학 시험지 인쇄[\s\S]*입학테스트 응시/.test(st.textContent) && !document.querySelectorAll('.step')[0].querySelector('.intk'); }), '3단계 = 입학상담 및 입학테스트(입학 카드 작성 · 입학 시험지 인쇄 · 응시)');
