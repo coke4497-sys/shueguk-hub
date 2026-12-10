@@ -99,6 +99,7 @@ let nextRes = 100;
   await pg.goto(BASE + '/admission.html');
   await pg.waitForSelector('#startBtn');
   console.log('⓪ 과정 안내');
+  ok(await pg.evaluate(() => { const q = document.getElementById('quickReg'), q2 = document.getElementById('quickReg2'); return !!q && /superstar\.html#new$/.test(q.href) && q.offsetParent !== null && !!q2 && /superstar\.html#new$/.test(q2.href); }), '안내 화면·목록에 [바로 등록] → 슈퍼스타 관리 신입 등록 폼');
   ok(await pg.evaluate(() => document.body.classList.contains('intro') && getComputedStyle(document.querySelector('.cols')).display === 'none'), '처음엔 안내만 · 목록 숨김');
   ok((await pg.$$('.isteps li')).length === 5 && (await pg.$$('.isteps li.here')).length === 3 && /대기 슈스/.test(await pg.textContent('#intro')) && /슈퍼스타 관리/.test(await pg.textContent('a.back')), '전체 흐름 다섯 단계 · 이 화면은 2~4단계 · 슈퍼스타 관리로 돌아가기');
   await pg.click('#startBtn');

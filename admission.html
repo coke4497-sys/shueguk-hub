@@ -451,6 +451,10 @@
     body.rc-print #rcwrap{display:block !important}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
+  .qreg{margin-top:16px;padding:14px 16px;border-radius:14px;background:#f3f1f6;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .qreg strong{display:block;font-size:15px;margin-bottom:3px}
+  .qreg span{font-size:14px;color:#4F5C56}
+  .qreg .btn{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -472,12 +476,14 @@
     </ol>
     <p class="ip">이 화면은 <b>2~4단계</b>를 맡습니다. 학생은 대기 슈스와 같은 명단이라, 대기 슈스에 적은 학생이 다음 화면 목록에 그대로 보여요. 대기 슈스 명단에서 학생 이름을 눌러도 이 화면이 열립니다.</p>
     <div class="ibtn"><button class="btn main" id="startBtn">시작하기</button><span class="muted">다음 화면에서 학생을 찾거나 [+ 새 학생]으로 문의를 적어요.</span> <a class="muted" href="admission_guide.html" target="_blank">전체 과정 안내 ↗</a></div>
+    <div class="qreg"><div><strong>입학 과정 없이 바로 등록</strong><span>대표님이 메모로 맞이한 신입생처럼 상담·입학테스트를 이미 마친 학생은 이름·학교·연락처·반만 적어 바로 등록할 수 있어요.</span></div><a class="btn" id="quickReg" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#new">바로 등록하기</a></div>
   </div>
   <div class="cols">
     <div class="box side">
       <div class="tools">
         <input id="q" placeholder="이름 · 학교 찾기">
         <button class="btn" id="newBtn">+ 새 학생</button>
+        <a class="btn" id="quickReg2" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#new" title="상담·입학테스트 없이 바로 등록">바로 등록</a>
       </div>
       <div class="tools" id="fil"></div>
       <div class="sortbar"><span>정렬</span><select id="sortSel"><option value="sched">가까운 일정 순</option><option value="new">최근 등록 순</option><option value="old">오래된 순</option><option value="name">가나다 순</option></select></div>
