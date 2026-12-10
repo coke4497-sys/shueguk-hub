@@ -964,6 +964,14 @@
   #waitBtn,#noteBtn,#suusBtn,#reqBtn{border:0;border-radius:999px;background:var(--lav);color:var(--lavInk);font-size:12.5px;padding:6px 12px;display:inline-flex;align-items:center;gap:5px;font-family:inherit;}
   #waitBtn svg,#noteBtn svg,#suusBtn svg,#reqBtn svg{width:14px;height:14px;}
   #suusBtn{text-decoration:none;}
+  /* 버튼 넷이 휴대폰에서 두 줄로 꺾이지 않게(2026-12-10 원장님 캡처) — 글자는 한 줄, 좁으면 아이콘을 빼고 줄인다 */
+  #waitBtn,#noteBtn,#suusBtn,#reqBtn{white-space:nowrap;flex:0 0 auto;}
+  @media (max-width:520px){
+    .wrow{gap:4px;}
+    #waitBtn,#noteBtn,#suusBtn,#reqBtn{font-size:12px;padding:6px 9px;}
+    #waitBtn svg,#noteBtn svg,#suusBtn svg,#reqBtn svg{display:none;}
+  }
+  @media (max-width:360px){ .wrow{overflow-x:auto;justify-content:flex-start;} }
   /* 슈콩이 요청 창 (2026-12-10 원장님 "슈톡에 수정요청 버튼을 하나 더 · 이름을 슈콩이 요청으로") — 슈국 스케쥴 [수정 요청]과 같은 수정 요청함 */
   .rqpanel{max-width:480px;}
   .rqpanel select{width:100%;height:40px;border:0;border-radius:12px;background:var(--soft);padding:0 10px;font:inherit;font-size:14px;}
