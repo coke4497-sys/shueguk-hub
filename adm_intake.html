@@ -149,9 +149,9 @@ function body(){
     '<div class="grid" style="margin-top:14px"><label class="f">소개해 주신 분' + inp('v-ref', F.study.ref, '예) 김○○ 어머니') + '</label>' +
     '<label class="f">함께 다니는 형제자매' + inp('v-sib', F.study.sib, '예) 김○○ 고1') + '</label></div></div>' +
     '<div class="card"><h2>학습 상황</h2><p class="sub">아는 만큼만 적어 주셔도 괜찮아요.</p><div class="grid">' +
-    hwField('prev', '지금까지 다닌 국어 학원·공부 방법') + hwField('level', '최근 국어 성적이나 어려워하는 부분') +
-    '<div class="f wide">희망하는 수업 요일' + pills('days', DAYS, F.days) + '</div>' +
-    hwField('time', '희망 시간·다른 학원 일정', '예) 평일 6시 이후, 수요일 수학', true) +
+    hwField('prev', '지금까지 다닌 국어 학원·공부 방법') +
+    hwField('pros', '학습적인 장단점', '예) 독해는 꼼꼼하지만 문법 개념이 약해요') +
+    hwField('score', '내신 성적 · 모의고사', '예) 1학기 기말 82점, 9월 모의고사 3등급') +
     hwField('note', '선생님께 알려 주실 점 (건강·성격 등)') + '</div></div>';
   if (STEP === 4){
     var all = TERMS.every(function(t){ return F.agree[t.key]; });
@@ -207,7 +207,7 @@ function padInit(){
 }
 /* ── 학습 상황 손글씨 칸 ── 칸마다 그린 그림을 F.hw[k](바탕 없는 PNG)에 바로 남긴다(다음·이전으로 오가도, 새로 고쳐도 남게).
  * [자판으로 쓰기]를 누르면 그 칸만 글자 칸(F.kb[k]) — 손글씨와 글자를 둘 다 적으면 둘 다 보낸다. */
-var HWK = ['prev', 'level', 'time', 'note'];
+var HWK = ['prev', 'pros', 'score', 'note'];
 function hwField(k, label, ph, small){
   if (F.kb[k]) return '<div class="f wide hwf"><div class="hh"><span>' + esc(label) + '</span><button type="button" class="sw" data-hwsw="' + k + '">손글씨로 쓰기</button></div>' +
     (small ? inp('t-' + k, F.study[k], ph) : '<textarea id="t-' + k + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(F.study[k] || '') + '</textarea>') + '</div>';
@@ -243,7 +243,7 @@ function submit(btn){
   var now = new Date().toISOString(), agree = {};
   TERMS.forEach(function(t){ agree[t.key] = { ok: true, at: F.agree[t.key] }; });
   var data = { student: F.stu, parent1: F.p1, parent2: F.p2, via: F.via, ref: F.study.ref, sibling: F.study.sib,
-    study: { prev: F.study.prev, level: F.study.level, days: F.days, time: F.study.time, note: F.study.note, hw: hwOut() } };
+    study: { prev: F.study.prev, pros: F.study.pros, score: F.study.score, note: F.study.note, hw: hwOut() } };
   var row = { wait_id: WID, data: data, terms_ver: TERMS_VER, terms: TERMS.map(function(t){ return { key: t.key, title: t.title, body: t.body }; }), agree: agree,
     signer_name: F.signer, signer_rel: F.srel || '', signature: padData(), signed_at: now, by_name: (window.__me && window.__me.display_name) || '' };
   sb('POST', '/adm_intakes', row, 'return=minimal').then(function(){

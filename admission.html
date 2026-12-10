@@ -1372,7 +1372,7 @@ function intakeDoc(r, x){
     '<h2>학부모님</h2><table>' + ikRow('학부모님 1', [p1.name, p1.rel ? '(' + p1.rel + ')' : '', phone(p1.phone)].filter(Boolean).join(' ')) +
       ikRow('학부모님 2', [p2.name, p2.rel ? '(' + p2.rel + ')' : '', phone(p2.phone)].filter(Boolean).join(' ')) + '</table>' +
     '<h2>알게 된 경로 · 학습 상황</h2><table>' + ikRow('알게 된 경로', (d.via || []).join(', ') + (d.ref ? ' · 소개: ' + d.ref : '')) + ikRow('형제자매 재원', d.sibling) +
-      ikRow('다닌 학원·공부 방법', st.prev, hw.prev) + ikRow('국어 성적·어려운 점', st.level, hw.level) + ikRow('희망 요일·시간', [(st.days || []).join(' '), st.time].filter(Boolean).join(' · '), hw.time) + ikRow('알려 주실 점', st.note, hw.note) + '</table>' +
+      ikRow('다닌 학원·공부 방법', st.prev, hw.prev) + ikRow('학습적인 장단점', st.pros, hw.pros) + ikRow('내신 성적 · 모의고사', st.score, hw.score) + ((st.level || hw.level) ? ikRow('국어 성적·어려운 점', st.level, hw.level) : '') + ((st.time || hw.time || (st.days || []).length) ? ikRow('희망 요일·시간', [(st.days || []).join(' '), st.time].filter(Boolean).join(' · '), hw.time) : '') + ikRow('알려 주실 점', st.note, hw.note) + '</table>' +
     '<h2>동의 사항 <small style="font-family:Gowun Dodum;font-weight:400;font-size:8pt;color:#7c8c85">(문구 ' + esc(x.terms_ver) + ')</small></h2>' +
     (x.terms || []).map(function(t){ var a = (x.agree || {})[t.key] || {}; return '<div class="tm"><h3>' + esc(t.title) + '<span>' + (a.ok ? '✓ 동의함 · ' + esc(dt(a.at)) : '동의 안 함') + '</span></h3>' + t.body + '</div>'; }).join('') +
     '<div class="sig"><span>' + esc(dt(x.signed_at)) + '</span><span>서명 ' + esc(x.signer_name) + (x.signer_rel ? ' (' + esc(x.signer_rel) + ')' : '') + '</span>' + (x.signature ? '<img src="' + esc(x.signature) + '" alt="서명">' : '') + '</div></div>';
