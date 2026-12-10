@@ -92,7 +92,7 @@
   .step{background:var(--card);border-radius:20px;padding:18px 20px;margin-bottom:14px}
   .step h3.sub{font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:17px;color:#3d675d;margin:14px 0 8px}
   .step h3.sub:first-of-type{margin-top:2px}
-  .step h3.sub .sn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#4a4266;color:#fff;font-size:13px;margin-right:7px;vertical-align:1px}
+  .step h3.sub .sn,.callbox .cbh .sn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#4a4266;color:#fff;font-size:13px;margin-right:7px;vertical-align:1px}
   .step h3.sub.ok .sn{background:#7fae96}
   .step h3.sub .hn{font-family:'Gowun Dodum',sans-serif;font-size:13px;color:var(--muted);margin-left:8px}
   .btn.main.big{padding:11px 20px;font-size:15px}
@@ -130,6 +130,8 @@
   .note.warn{background:#FBEEEA;color:#8a3f35}
   .linkbox{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--muted)}
   .linkbox code{background:#F2F5F3;border-radius:8px;padding:3px 8px}
+  .callbox{background:#f3eff8;border-radius:14px;padding:14px 16px;margin:6px 0 14px}.callbox .cbh{font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.callbox .cbh .hn{font-weight:400}.callbox .f.wide{display:block;margin-bottom:8px}.callbox .f.wide input{width:100%}
+  .quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;font-size:12.5px}.quick span{color:var(--muted);margin-left:4px}.quick .qp{border:0;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer}.quick .qp.on{background:#4a4266;color:#fff}
   .admalim{margin-top:12px;background:#f3f7f4;border-radius:12px;padding:10px 12px}.admalim .ah{font-weight:700;font-size:14px}.admalim summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin:4px 0}.admalim .apv{white-space:pre-wrap;font:13px/1.55 'Gowun Dodum',sans-serif;background:#fff;border-radius:10px;padding:10px;margin:6px 0}
   .log{font-size:12.5px;color:var(--muted);margin:8px 0 0;padding:0;list-style:none;max-height:140px;overflow:auto}
   .log li{padding:2px 0}
@@ -546,6 +548,8 @@ function boot(){
     var m = /[?&]w=(\d+)/.exec(location.search); if (m) S.sel = +m[1];
     // 2026-12-07 원장님 "상담 예약 친구들만 띄우고 전체 리스트는 눌러야 보이도록" — 처음엔 오늘 일정, 없으면 다가오는 일정
     S.fil = S.rows.some(function(r){ return todayEvs(r).length; }) ? '오늘' : '예정'; S.more = false;
+    // 대기 슈스 [통화 · 입테 일정 잡기 ↗](?call=1) — 통화 상자(없으면 입학테스트 일정)로 바로 (2026-12-10). 학생 자료를 다 받고 다시 그린 뒤에(openRow — 주소를 ?w= 로 바꾸므로 먼저 읽음)
+    if (S.sel && /[?&]call=1/.test(location.search)) S.callKick = true;
     drawFil(); drawList(); if (S.sel) openRow(S.sel);
   }, function(e){ $('list').innerHTML = '<div class="empty">불러오지 못했습니다 — ' + esc(e.message) + '</div>'; });
 }
@@ -626,7 +630,10 @@ function openRow(id){
   var r = cur(); if (!r){ $('det').innerHTML = '<div class="box empty">학생을 찾지 못했습니다.</div>'; return; }
   history.replaceState(null, '', '?w=' + id);
   drawDet();
-  Promise.all([loadResults(id), loadIntakes(id).catch(function(){})]).then(drawDet, function(){});
+  Promise.all([loadResults(id), loadIntakes(id).catch(function(){})]).then(drawDet, function(){}).then(function(){
+    if (!S.callKick) return; S.callKick = false;
+    var b = $('callBox') || $('t-date'); if (b){ b.scrollIntoView({ block: 'center' }); var f = $('cb-memo') || $('t-date'); if (f) f.focus(); }
+  });
 }
 function memberOpts(selId, lead){
   var ms = S.members || [], used = {}, out = '<option value="">— 고르세요 —</option>';
@@ -658,9 +665,10 @@ function drawDet(){
   var tv = kstLocal(r.test_at), modeOk = 'cs_mode' in r, locOk = 'test_loc' in r;
   var calls = (r.cs_log || []).filter(function(l){ return /^통화/.test(String(l && l.what || '')); });
   var lastCall = calls[calls.length - 1];
-  html += '<div class="step"><h2><span class="no">2</span>상담 · 입학테스트 일정<span class="st">' + (r.cs_stage ? '지금 단계 · ' + esc(r.cs_stage) : '상담 기록 없음') + '</span></h2>' +
-    '<h3 class="sub' + (lastCall ? ' ok' : '') + '"><span class="sn">' + (lastCall ? '✓' : '1') + '</span>안내 전화<span class="hn">' + (lastCall ? esc(String(lastCall.at).slice(0, 16)) + ' · ' + esc(lastCall.by || '') + ' · ' + esc(lastCall.what) : '아직 통화 기록이 없습니다') + '</span></h3>' +
-    '<div class="acts"><input id="call-memo" placeholder="통화 메모 (선택)" style="flex:1;min-width:180px"><button class="btn" data-call="1">통화했어요</button><span class="msg" id="m-call"></span></div>' +
+  html += '<div class="step" id="step2"><h2><span class="no">2</span>상담 · 입학테스트 일정<span class="st">' + (r.cs_stage ? '지금 단계 · ' + esc(r.cs_stage) : '상담 기록 없음') + '</span></h2>' +
+    (lastCall ? '<h3 class="sub ok"><span class="sn">✓</span>안내 전화<span class="hn">' + esc(String(lastCall.at).slice(0, 16)) + ' · ' + esc(lastCall.by || '') + ' · ' + esc(lastCall.what) + '</span></h3>' +
+      '<div class="acts"><input id="call-memo" placeholder="통화 메모 (선택)" style="flex:1;min-width:180px"><button class="btn" data-call="1">통화 한 번 더 기록</button><span class="msg" id="m-call"></span></div>'
+      : callBoxHtml(r)) +
     '<h3 class="sub"><span class="sn">2</span>상담</h3>' +
     '<div class="grid"><label class="f">상담 맡은 분<select id="c-by">' + memberOpts(r.cs_by, true) + '</select></label>' +
     (modeOk ? '<div class="f"><span>상담 방식</span><div class="seg2" id="c-mode">' + ['대면', '전화'].map(function(k){ return '<button class="pill' + (r.cs_mode === k ? ' on' : '') + '" data-mode="' + k + '">' + k + '</button>'; }).join('') + '</div></div>' : '') +
@@ -670,8 +678,9 @@ function drawDet(){
     '<div class="grid">' + (locOk ? '<label class="f">장소<select id="t-loc">' + opts(TEST_LOCS.indexOf(r.test_loc) < 0 && r.test_loc ? TEST_LOCS.concat([r.test_loc]) : TEST_LOCS, r.test_loc, '— 고르세요 —') + '</select></label>' : '') +
     '<label class="f">날짜<input id="t-date" type="date" value="' + esc(tv.slice(0, 10)) + '"></label>' +
     '<label class="f">시간<select id="t-time">' + timeOpts(tv.slice(11, 16)) + '</select></label>' +
-    '<label class="f">담당자<select id="t-by">' + memberOpts(r.test_by, false) + '</select></label></div>' +
-    '<div class="acts"><button class="btn main" data-save="test">일정 저장</button><label class="chk"><input type="checkbox" id="t-dm" checked>담당자께 슈톡 DM</label><span class="msg" id="m-test"></span></div>' +
+    '<label class="f">담당자<select id="t-by">' + memberOpts(r.test_by, false) + '</select></label></div>' + quickHtml('t') +
+    '<div class="acts"><button class="btn main" data-save="test">일정 저장</button><label class="chk"><input type="checkbox" id="t-dm" checked>담당자께 슈톡 DM</label>' +
+    (String(r.phone_parent || '').replace(/\D/g, '') ? '<label class="chk"><input type="checkbox" id="t-alim"' + (r.test_at ? '' : ' checked') + '>학부모님께 일정 알림톡</label>' : '') + '<span class="msg" id="m-test"></span></div>' +
     admAlimHtml(r) +
     (r.cs_log && r.cs_log.length ? '<ul class="log">' + r.cs_log.slice().reverse().slice(0, 8).map(function(l){ return '<li>' + esc(l.at) + ' · ' + esc(l.by) + ' · ' + esc(l.what) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   // 3 입학상담 및 입학테스트 (입학 카드 작성 · 입학 시험지 인쇄 · 응시)
@@ -789,6 +798,73 @@ function pushHand(taskId){
     body: JSON.stringify({ action: 'hand', task_id: taskId }) }).then(function(x){ if (!x.ok) throw new Error('push'); }); };
   go().catch(function(){ setTimeout(function(){ go().catch(function(){}); }, 5000); });
 }
+/* 통화하며 바로 입학테스트 일정 잡기 (2026-12-10 원장님 "학부모님과 통화를 하면서 입학 테스트 일정을 잡는 경우가 많은데 … 번거로움을 개선")
+ * 통화 기록이 없는 학생은 2단계 맨 위에 한 상자: 통화 메모 + 장소·날짜·시간·담당 + 빠른 고르기 + DM·알림톡 체크 → [저장] 한 번에
+ * 통화 기록 · 입테 예약(입테 예정 → 대기 슈스 '입학 진행중') · 담당자 DM · 학부모님 알림톡. 일정을 비우면 통화만(계속 대기). */
+function quickDays(){
+  var out = [], t = new Date(todayKst() + 'T00:00:00Z');
+  for (var i = 0; i < 14 && out.length < 4; i++){
+    var d = new Date(t.getTime() + i * 864e5), w = d.getUTCDay();
+    if (w === 0 || w === 6) out.push({ ymd: d.toISOString().slice(0, 10), lb: (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' (' + '일월화수목금토'[w] + ')' + (i === 0 ? ' 오늘' : '') });
+  }
+  return out;
+}
+function quickTimes(){
+  var c = {};
+  S.rows.forEach(function(r){ if (r.test_at){ var hm = kstLocal(r.test_at).slice(11, 16); if (hm) c[hm] = (c[hm] || 0) + 1; } });
+  var top = Object.keys(c).sort(function(a, b){ return c[b] - c[a] || (a < b ? -1 : 1); }).slice(0, 4);
+  ['11:00', '14:00', '16:00', '18:00'].forEach(function(x){ if (top.length < 4 && top.indexOf(x) < 0) top.push(x); });
+  return top.sort();
+}
+function qhm(hm){ var h = +hm.slice(0, 2); return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + hm.slice(3); }
+function quickHtml(pre){
+  return '<div class="quick"><span>빠른 날짜</span>' + quickDays().map(function(x){ return '<button type="button" class="qp" data-qd="' + x.ymd + '" data-qf="' + pre + '">' + esc(x.lb) + '</button>'; }).join('') +
+    '<span>시간</span>' + quickTimes().map(function(hm){ return '<button type="button" class="qp" data-qt="' + hm + '" data-qf="' + pre + '">' + qhm(hm) + '</button>'; }).join('') + '</div>';
+}
+function quickPick(d){
+  var f = d.qf, el = d.qd ? $(f + '-date') : $(f + '-time'); if (!el) return;
+  if (d.qt && ![].some.call(el.options, function(o){ return o.value === d.qt; })){ var o = document.createElement('option'); o.value = d.qt; o.textContent = qhm(d.qt); el.appendChild(o); }
+  el.value = d.qd || d.qt;
+  document.querySelectorAll('.qp[data-qf="' + f + '"][' + (d.qd ? 'data-qd' : 'data-qt') + ']').forEach(function(b){ b.classList.toggle('on', b.getAttribute(d.qd ? 'data-qd' : 'data-qt') === el.value); });
+}
+function callBoxHtml(r){
+  var pp = String(r.phone_parent || '').replace(/\D/g, ''), locOk = 'test_loc' in r;
+  var meIn = S.me && (S.members || []).some(function(m){ return m.user_id === S.me.user_id; });
+  return '<div class="callbox" id="callBox"><div class="cbh"><span class="sn">1</span>통화하며 입학테스트 일정 잡기<span class="hn">통화 메모만 적어도 되고, 일정까지 정했으면 함께 적어 한 번에 저장하세요</span></div>' +
+    '<label class="f wide">통화 메모<input id="cb-memo" placeholder="학부모님 요청 · 가능한 시간 · 학생 상황"></label>' +
+    '<div class="grid">' + (locOk ? '<label class="f">장소<select id="cb-loc">' + opts(TEST_LOCS, r.test_loc, '— 고르세요 —') + '</select></label>' : '') +
+    '<label class="f">날짜<input id="cb-date" type="date"></label>' +
+    '<label class="f">시간<select id="cb-time">' + timeOpts('') + '</select></label>' +
+    '<label class="f">담당자<select id="cb-by">' + memberOpts(r.test_by || (meIn ? S.me.user_id : null), false) + '</select></label></div>' + quickHtml('cb') +
+    '<div class="acts"><button class="btn main" data-save="callsched">통화 기록 · 일정 저장</button>' +
+    '<label class="chk"><input type="checkbox" id="cb-dm" checked>담당자께 슈톡 DM</label>' +
+    (pp ? '<label class="chk"><input type="checkbox" id="cb-alim" checked>학부모님께 일정 알림톡 (' + esc(phone(pp)) + ')</label>' : '<span class="msg">학부모님 연락처가 없어 알림톡은 못 보내요</span>') +
+    '<span class="msg" id="m-cb"></span></div></div>';
+}
+function saveCallSched(r){
+  var memo = $('cb-memo').value.trim().slice(0, 200), d = $('cb-date').value, tm = $('cb-time').value;
+  var loc = $('cb-loc') ? $('cb-loc').value : (r.test_loc || ''), bySel = $('cb-by'), by = bySel.value || null, byName = selName(bySel);
+  if ((d && !tm) || (!d && tm)){ setMsg('m-cb', '날짜와 시간을 함께 골라 주세요. 일정 없이 통화만 남기려면 둘 다 비워 두세요.', 'err'); return; }
+  var at = d && tm ? fromLocal(d + 'T' + tm) : null;
+  if (at && 'test_loc' in r && !loc){ setMsg('m-cb', '입학테스트 장소를 골라 주세요.', 'err'); return; }
+  var log = [logEntry('통화' + (memo ? ' · ' + memo : ''))], body = { updated_by_name: myName() };
+  if (at){
+    body.test_at = at; body.test_by = by; body.test_by_name = byName; body.cs_stage = advance(r, '입테 예정');
+    if ('test_loc' in r) body.test_loc = loc;
+    log.push(logEntry('입학테스트 예약 ' + dtLabel(at) + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')));
+  }
+  body.cs_log = (r.cs_log || []).concat(log).slice(-50);
+  var btn = document.querySelector('[data-save="callsched"]'); if (btn) btn.disabled = true;
+  setMsg('m-cb', '저장하는 중…', '');
+  var wantDm = at && by && $('cb-dm') && $('cb-dm').checked, wantAlim = at && $('cb-alim') && $('cb-alim').checked;
+  patchRow(r, body, null).then(function(nr){
+    nr = nr || r; act('통화 기록', r.name, memo + (at ? ' · 입테 ' + dtLabel(at) : ''), false);
+    var notes = [at ? '통화와 입학테스트 일정(' + dtLabel(at) + (loc ? ' · ' + loc : '') + ')을 저장했습니다.' : '통화 기록을 남겼습니다.'];
+    return (wantDm ? sendDm(nr, by, byName, '입학테스트', at) : Promise.resolve('')).then(function(t){ if (t) notes.push(t);
+      return wantAlim ? admAlimSend(nr, true).then(function(m){ if (m) notes.push(m); }) : null;
+    }).then(function(){ drawDet(); setMsg('m-test', notes.join(' '), 'ok'); var st = $('step2'); if (st) st.scrollIntoView({ block: 'start' }); });
+  }, function(e){ if (btn) btn.disabled = false; setMsg('m-cb', '저장하지 못했습니다 — ' + e.message, 'err'); });
+}
 function saveCall(r){
   var memo = ($('call-memo') && $('call-memo').value.trim()) || '';
   patchRow(r, { updated_by_name: myName() }, '통화' + (memo ? ' · ' + memo : '')).then(function(){
@@ -818,7 +894,8 @@ function saveTest(r){
   if ('test_loc' in r) body.test_loc = loc;
   patchRow(r, body, '입학테스트 예약' + (at ? ' ' + dtLabel(at) : '') + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')).then(function(nr){
     var dm = changed && by && at && $('t-dm') && $('t-dm').checked ? sendDm(nr || r, by, byName, '입학테스트', at) : Promise.resolve('');
-    return dm.then(function(t){ drawDet(); setMsg('m-test', '저장했습니다. ' + t, 'ok'); });
+    var wantAlim = changed && at && $('t-alim') && $('t-alim').checked;
+    return dm.then(function(t){ return (wantAlim ? admAlimSend(nr || r, true) : Promise.resolve('')).then(function(m){ drawDet(); setMsg('m-test', '저장했습니다. ' + t + (m ? ' ' + m : ''), 'ok'); }); });
   }, function(e){ setMsg('m-test', '저장하지 못했습니다 — ' + e.message, 'err'); });
 }
 /* 입학테스트 일정 알림톡(2026-12-10 원장님 — 솔라피 '입학테스트 일정 안내' 승인). 학부모님께 한 통, 자동 발송 없음(버튼 + 확인 창).
@@ -846,20 +923,22 @@ function admAlimHtml(r){
     '<div class="acts"><button class="btn" data-admalim="1"' + (why ? ' disabled' : '') + '>' + (sent ? '알림톡 다시 보내기' : '학부모님께 알림톡 보내기') + '</button>' +
     '<span class="msg' + (why ? ' err' : '') + '" id="m-alim">' + esc(why || (pp ? '받는 분 ' + phone(pp) : '')) + '</span></div></div>';
 }
-function admAlimSend(r){
+function admAlimSend(r, quiet){
   var pp = String(r.phone_parent || '').replace(/\D/g, ''), v = admAlimVars(r), again = !!admAlimSent(r);
-  if (!pp || !r.test_at || !r.test_loc) return;
-  if (!confirm((again ? '이미 보낸 일정입니다. 한 번 더 보낼까요?\n\n' : '') + r.name + ' 학생 학부모님(' + phone(pp) + ')께 입학테스트 일정 알림톡을 보낼까요?\n\n일시: ' + v['일시'] + '\n장소: ' + v['장소'])) return;
-  setMsg('m-alim', '보내는 중…', '');
+  if (!pp || !r.test_at || !r.test_loc) return Promise.resolve(quiet ? '장소·연락처가 없어 알림톡은 보내지 않았어요.' : '');
+  if (quiet && again) return Promise.resolve('');
+  if (!quiet && !confirm((again ? '이미 보낸 일정입니다. 한 번 더 보낼까요?\n\n' : '') + r.name + ' 학생 학부모님(' + phone(pp) + ')께 입학테스트 일정 알림톡을 보낼까요?\n\n일시: ' + v['일시'] + '\n장소: ' + v['장소'])) return Promise.resolve('');
+  if (!quiet) setMsg('m-alim', '보내는 중…', '');
   var body = { action: 'alimSend', pw: SERVER_PW, kind: 'admtest', by: myName(), force: again ? '1' : '',
     items: [{ student: r.name, to: pp, who: '학부모1', cls: '입학테스트', date: admAlimKey(r), vars: v }] };
-  fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+  return fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
     .then(function(x){ return x.json(); }).then(function(d){
       var ok = d && d.result === 'success' && (d.sent || []).some(function(s){ return s.ok || s.dup; });
       if (!ok) throw new Error((d && (d.message || (d.sent && d.sent[0] && d.sent[0].message))) || '보내지 못했습니다');
       act('입테 일정 알림톡', r.name, v['일시'] + ' · ' + (r.test_loc || ''), true);
-      return patchRow(r, { updated_by_name: myName() }, '알림톡 · 입테 일정 ' + kstLocal(r.test_at).slice(0, 16)).then(function(){ drawDet(); setMsg('m-alim', '학부모님께 알림톡을 보냈습니다.', 'ok'); });
-    }).catch(function(e){ setMsg('m-alim', '보내지 못했습니다 — ' + e.message, 'err'); });
+      return patchRow(r, { updated_by_name: myName() }, '알림톡 · 입테 일정 ' + kstLocal(r.test_at).slice(0, 16)).then(function(){
+        if (quiet) return '학부모님께 일정 알림톡을 보냈습니다.'; drawDet(); setMsg('m-alim', '학부모님께 알림톡을 보냈습니다.', 'ok'); return ''; });
+    }).catch(function(e){ if (quiet) return '알림톡은 보내지 못했습니다(' + e.message + ') — 아래 [알림톡 다시 보내기]로 보내 주세요.'; setMsg('m-alim', '보내지 못했습니다 — ' + e.message, 'err'); return ''; });
 }
 function saveOut(r, pick){
   var res = pick != null ? pick : r.test_result, note = $('o-note').value.trim();
@@ -1424,7 +1503,9 @@ document.addEventListener('click', function(e){
   if (t.id === 'rcClose'){ $('rcModal').classList.remove('on'); return; }
   if (t.id === 'rcPrint'){ printRc(); return; }
   if (t.id === 'rcTalk'){ talkRc(); return; }
+  if (d.qf){ quickPick(d); return; }
   if (!r) return;
+  if (d.save === 'callsched'){ saveCallSched(r); return; }
   if (d.save === 'info') saveInfo(r);
   else if (d.save === 'cs') saveCs(r);
   else if (d.call) saveCall(r);
