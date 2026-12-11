@@ -1424,7 +1424,8 @@ function doRegister(r, force){
       if (!s.name || LEFT_RE.test(String(s.enrolled || ''))) return;
       var who = s.name + ' (' + s.school + ' ' + s.grade + ')';
       if (s.name === name) warns.push('같은 이름의 재원생이 있습니다: ' + who + ' — 동명이인이면 이름 뒤에 A·B를 붙여 등록하세요.');
-      else if (s.name.replace(/[A-Za-z]$/, '') === base) warns.push('접미사 동명이인이 있습니다: ' + who);
+      // 새 이름에 이미 A·B를 붙였으면(이윤서B) 기존 이윤서·이윤서A 와 구분된 것이라 묻지 않는다(2026-12-11 원장님 — 붙였는데도 막혔다)
+      else if (base === name && s.name.replace(/[A-Za-z]$/, '') === base) warns.push('이름이 비슷한 재원생이 있습니다: ' + who + ' — 다른 학생이면 이름 뒤에 다른 알파벳(B·C)을 붙여 등록하세요.');
       if (String(s.student_id || '').replace(/^'/, '') === sid) warns.push('같은 번호(8자리)의 재원생이 있습니다: ' + who + ' — 형제라면 그대로 등록하세요.');
     });
     if (warns.length && !force){
