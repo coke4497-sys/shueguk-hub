@@ -464,14 +464,14 @@
     <div><small>SHUEGUK · 신입 슈스</small><h1>신입 슈스 입학</h1></div>
     <p>학생 한 명의 입학 과정 — 안내 전화·입테 일정부터 시험, 입학 카드, 성적표, 등록·시간표 배치까지 이 화면에서 합니다.</p>
   </div>
-  <div class="flow" id="flow"><span data-jump="1"><b>1</b>학생 정보</span><span data-jump="2"><b>2</b>상담 · 입테 일정</span><span data-jump="3"><b>3</b>입학상담 · 입학테스트</span><span data-jump="4"><b>4</b>성적표</span><span data-jump="5"><b>5</b>결과 안내</span><span data-jump="6"><b>6</b>등록</span><span data-jump="7"><b>7</b>시간표 배치</span></div>
+  <div class="flow" id="flow"><span data-jump="1"><b>1</b>학생 정보</span><span data-jump="2"><b>2</b>상담 · 입테 일정</span><span data-jump="3"><b>3</b>입학상담 · 입학테스트</span><span data-jump="4"><b>4</b>성적표</span><span data-jump="5"><b>5</b>결과 안내</span><span data-jump="6"><b>6</b>등록</span><span data-jump="7"><b>7</b>반 배치 · 학생 페이지 안내</span></div>
   <div class="box" id="intro">
     <h2 class="ih">신입 슈스는 이렇게 맞이합니다</h2>
     <ol class="isteps">
       <li><b>1</b><div><strong>전화 문의 → 대기생 등록</strong><span>학원에 다니고 싶다는 전화가 오면 <em>대기 슈스</em>(또는 슈톡 [대기생 등록])에 적습니다.</span></div></li>
       <li class="here"><b>2</b><div><strong>대표님 전화 · 입학테스트 일정</strong><span>대표님이 대기 명단을 보고 전화해 가능한 수업 시간을 안내하고, 입학테스트 날짜·장소를 잡습니다. 이 화면 2단계에 적으면 맡은 분께 슈톡 DM이 갑니다.</span></div></li>
       <li class="here"><b>3</b><div><strong>입학테스트 당일 · 이 화면</strong><span>학생은 시험(태블릿 또는 인쇄한 시험지)을 보고, 그동안 학부모님은 패드에 입학 카드를 씁니다. 시험이 끝나면 대표님이 학생과 상담하고 성적표를 봅니다.</span></div></li>
-      <li class="here"><b>4</b><div><strong>통과하면 반 배치 · 등록</strong><span>결과를 안내하고, [등록하기]와 시간표 배치로 학생정보·개인 페이지·반 명단을 만듭니다.</span></div></li>
+      <li class="here"><b>4</b><div><strong>통과하면 반 배치 · 등록</strong><span>결과를 안내하고, [등록하기]와 반 배치로 학생정보·개인 페이지·반 명단을 만듭니다. 마지막에 학생 페이지 링크를 알림톡으로 보냅니다.</span></div></li>
       <li><b>5</b><div><strong>등원</strong><span>배치한 반으로 첫 수업에 옵니다.</span></div></li>
     </ol>
     <p class="ip">이 화면은 <b>2~4단계</b>를 맡습니다. 학생은 대기 슈스와 같은 명단이라, 대기 슈스에 적은 학생이 다음 화면 목록에 그대로 보여요. 대기 슈스 명단에서 학생 이름을 눌러도 이 화면이 열립니다.</p>
@@ -1394,7 +1394,7 @@ function regHtml(r){
   var done = r.status === '입학' || r.status === '완료';
   var h = '<div class="step"><h2><span class="no">6</span>등록<span class="st">' + (done ? '입학 처리됨' : '') + '</span></h2>';
   if (done){
-    h += '<div class="note">이 학생은 입학 처리됐습니다' + (r.done_note ? ' — ' + esc(r.done_note) : '') + '. ' + (S.reg && S.reg.wid === r.id && S.reg.token ? '<a href="' + esc(S_BASE + S.reg.token) + '" target="_blank">학생 페이지 열기 ↗</a>' : '') + '</div></div>';
+    h += '<div class="note">이 학생은 입학 처리됐습니다' + (r.done_note ? ' — ' + esc(r.done_note) : '') + '. 아래 7단계에서 반을 넣고 <b>신입생 안내 알림톡</b>으로 학생 페이지 링크를 보내 주세요. ' + (S.reg && S.reg.wid === r.id && S.reg.token ? '<a href="' + esc(S_BASE + S.reg.token) + '" target="_blank">학생 페이지 열기 ↗</a>' : '') + '</div></div>';
     return h;
   }
   return h + '<div class="acts"><button class="btn main" data-reg="1">등록하기</button><span class="msg" id="m-reg">1단계 학생 정보와 입학 카드 내용으로 등록합니다. 학생 페이지 접근코드가 만들어지고, 대기 슈스 줄은 입학으로 바뀝니다.</span></div>' +
@@ -1454,8 +1454,8 @@ function doRegister(r, force){
 /* ── 시간표 배치 ── */
 function placeHtml(r){
   var done = r.status === '입학' || r.status === '완료';
-  var h = '<div class="step"><h2><span class="no">7</span>시간표 배치</h2>';
-  if (!done) return h + '<div class="note">등록하면 반을 고를 수 있습니다.</div></div>';
+  var h = '<div class="step"><h2><span class="no">7</span>반 배치 · 학생 페이지 안내</h2>';
+  if (!done) return h + '<div class="note">등록하면 반을 고르고, 학생·학부모님께 <b>학생 페이지 링크</b>(신입생 안내 알림톡)를 보낼 수 있습니다.</div></div>';
   return h + '<div id="pl-box"><div class="msg">반 목록을 불러오는 중…</div></div><div id="ns-box"></div></div>';
 }
 /* ── 신입생 등록 안내 알림톡(2026-12-10 원장님 "슈퍼스타 페이지를 등록 신입생 학부모님께 보내는 알림톡이 사라졌어요?") ──
@@ -1529,7 +1529,7 @@ function fillNs(r){
     NS = { r: r, name: nm, token: stu.code || '' };
     var sent = nsSent(r);
     var whos = [['학생', '학생', stu.phone_student], ['학부모1', '학부모님1', stu.phone_parent1], ['학부모2', '학부모님2', stu.phone_parent2]];
-    var h = '<div class="admalim"><div class="ah">신입생 안내 알림톡' + (sent ? ' <span class="tag">보냄 · ' + esc(String(sent.at).slice(5, 16)) + ' · ' + esc(sent.by || '') + '</span>' : '') + '</div>' +
+    var h = '<div class="admalim"><div class="ah">신입생 안내 알림톡 · 학생 페이지 링크' + (sent ? ' <span class="tag">보냄 · ' + esc(String(sent.at).slice(5, 16)) + ' · ' + esc(sent.by || '') + '</span>' : '') + '</div>' +
       '<div class="seats">등록을 마치고 반을 넣은 뒤 보내 주세요. 학생 페이지 링크가 함께 갑니다. 같은 분에게는 하루 한 번만 가요.</div>' +
       '<div class="acts">' + whos.map(function(w){ var p = String(w[2] || '').replace(/\D/g, '');
         return '<label class="chk"><input type="checkbox" class="ns-w" value="' + w[0] + '" data-to="' + esc(p) + '"' + (p ? ' checked' : ' disabled') + '>' + w[1] + (p ? ' ' + esc(phone(p)) : ' (번호 없음)') + '</label>'; }).join('') + '</div>' +
