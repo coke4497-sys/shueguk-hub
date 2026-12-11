@@ -640,19 +640,20 @@ function dayUnits(s){
       // 복습 빈칸 = 사진으로 검사받기(2026-12-09 원장님 "한 페이지에 단답으로 여러 개 써야 하는 페이지는 사진 찍어 올려 검사받기").
       // 절마다 나눈 지문(…-D01문1-1, 제목 '빈칸 · 절 제목' — 교재처럼 절마다 1번부터)을 DAY마다 서술형 한 문항으로 모은다:
       // 학생은 교재에 채운 쪽을 사진으로 올리고(H WORK photo), 예시 답 = 절마다 정답 목록. 채점은 선생님이 사진을 보고.
-      var bl=null, out=[];
+      // 복습 빈칸 = 한 화면 한 문항(card, 2026-12-11 원장님 "화면 하나에 하나의 문항만 띄우고 정답을 입력 · 제출을 누르면 정답이 보입니다 ·
+      // 정확한 정답을 입력한 개수가 집계되고 오답을 하지는 않아요"). 절마다 나눈 지문(…-D01문1-1, 제목 '빈칸 · 절 제목')의 빈칸 하나 = H WORK 단답 한 문항,
+      // DAY마다 과제 하나로 모은다. 번호는 절마다 1부터(lab), 채점 = 단답 규칙('/' 인정 답), 정답은 hwork_meta 가 key 로 보낸다(리포트 105).
+      // 옛 방식(사진·검사 기록·낱말 버튼 essay 한 문항)은 쓰지 않는다 — blWords 는 남겨 둠.
+      var out=[], last='', no=0;
       r.forEach(function(x){ var m=String(x.unit||'').match(/^(wkly-.+)-(\d+)$/);
         if(!(m && /^빈칸 · /.test(String(x.unitTitle||'')))){ out.push(x); return; }
         var sec=String(x.unitTitle).replace(/^빈칸 · /,'');
-        if(!bl || bl.base!==m[1]){ bl={base:m[1], secs:[], row:{ref:'wkbl-'+m[1], unit:m[1], unitTitle:(p.subject||'')+' 복습 빈칸 채우기', pid:'', pas:'', type:'서술', ans:'', expl:'', src:x.src}}; out.push(bl.row); }
-        var S=bl.secs[bl.secs.length-1]; if(!S || S.t!==sec){ S={t:sec, a:[], d:[], h:blPas(x.pas)}; bl.secs.push(S); }
-        if(x.dist) x.dist.forEach(function(v){ v=String(v).trim(); if(v && S.d.indexOf(v)<0) S.d.push(v); });   // 섞을 낱말(2026-12-11 원장님 — 정답 수의 1.5배 버튼)
-        S.a.push(String((x.item&&x.item.ans)||x.ans||'').split('/')[0].trim());
-        var key=bl.secs.map(function(z){ return '['+z.t+']\n'+z.a.map(function(v,i){ return (i+1)+') '+v; }).join('  '); }).join('\n\n');
-        var tot=bl.secs.reduce(function(n,z){ return n+z.a.length; },0);
-        bl.row.item={type:'essay', photo:true, mark:'count', of:tot, ans:key, bl:bl.secs.map(function(z){ var o={t:z.t, n:z.a.length}; if(z.h) o.h=z.h; var w=blWords(z); if(w) o.w=w; return o; })}; bl.row.essay=key;   // 검사 기록 = 맞힌 수 n/tot (2026-12-09) · bl = 절마다 빈칸 수 — 학생이 직접 입력도 한다(2026-12-10, 리포트 104)
-        bl.row.html='<div class="stem">교재의 <b>'+esc(bl.row.unitTitle)+'</b>을 아래 칸에 직접 적거나(낱말 버튼으로 골라도 됩니다), 교재에 채운 쪽을 사진으로 찍어 올려 주세요. 둘 다 해도 됩니다. 선생님이 검사합니다.</div>'
-          +'<div class="bogi">'+bl.secs.map(function(z){ return esc(z.t)+' · 빈칸 1~'+z.a.length; }).join('<br>')+'</div>'; });
+        if(last!==x.unit){ last=x.unit; no=0; }
+        no++;
+        var ans=String((x.item&&x.item.ans)||x.ans||'').trim();
+        out.push(Object.assign({}, x, {unit:m[1], unitTitle:(p.subject||'')+' 복습 빈칸 채우기', pid:'', pas:'', type:'단답', ans:ans, essay:'',
+          item:{type:'text', ans:ans, card:true, sec:sec, lab:String(no)}}));
+      });
       r=out;
       var by={}; r.forEach(function(x){ var k=x.unit||'_'; if(!by[k]){ by[k]={title:x.unitTitle||p.title||'', rows:[]}; units.push(by[k]); } by[k].rows.push(x); });
     });
