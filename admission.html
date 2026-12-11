@@ -576,7 +576,7 @@ function boot(){
   Promise.all([loadRows(), loadTests().catch(function(){ S.tests = []; }), loadMembers()]).then(function(){
     var m = /[?&]w=(\d+)/.exec(location.search); if (m) S.sel = +m[1];
     // 2026-12-07 원장님 "상담 예약 친구들만 띄우고 전체 리스트는 눌러야 보이도록" — 처음엔 오늘 일정, 없으면 다가오는 일정
-    S.fil = S.rows.some(function(r){ return todayEvs(r).length; }) ? '오늘' : '예정'; S.more = false;
+    S.fil = S.rows.some(todayOn) ? '오늘' : '예정'; S.more = false;
     // 대기 슈스 [통화 · 입테 일정 잡기 ↗](?call=1) — 통화 상자(없으면 입학테스트 일정)로 바로 (2026-12-10). 학생 자료를 다 받고 다시 그린 뒤에(openRow — 주소를 ?w= 로 바꾸므로 먼저 읽음)
     if (S.sel && /[?&]call=1/.test(location.search)) S.callKick = true;
     drawFil(); drawList(); if (S.sel) openRow(S.sel);
@@ -591,10 +591,12 @@ function rowGroup(r){ return r.status === '대기' ? '진행' : (r.status === '�
 function todayYmd(){ return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 10); }
 function evs(r){ var out = []; if (r.cs_at) out.push({ k: '상담', at: r.cs_at }); if (r.test_at) out.push({ k: '입테', at: r.test_at }); return out; }
 function todayEvs(r){ var t = todayYmd(); return evs(r).filter(function(e){ return kstLocal(e.at).slice(0, 10) === t; }); }
+// 2026-12-11 원장님 "안사라지나요?" — 오늘 일정은 아직 대기 중인 학생만(입학·의사없음·블랙 등으로 끝난 학생은 빠짐)
+function todayOn(r){ return r.status === '대기' && todayEvs(r).length > 0; }
 function nextEv(r){ var t = todayYmd(), best = null; evs(r).forEach(function(e){ var v = kstLocal(e.at); if (v.slice(0, 10) >= t && (!best || v < best.v)) best = { k: e.k, at: e.at, v: v }; }); return best; }
 function inFil(r, f){
   if (f === '전체') return true;
-  if (f === '오늘') return todayEvs(r).length > 0;
+  if (f === '오늘') return todayOn(r);
   if (f === '예정') return r.status === '대기' && !!nextEv(r);
   return rowGroup(r) === f;
 }
@@ -1725,7 +1727,7 @@ document.addEventListener('click', function(e){
   var t = e.target.closest('button,a'); if (!t) return;
   var r = cur(), d = t.dataset;
   if (d.fil){ S.fil = d.fil; drawFil(); drawList(); return; }
-  if (t.id === 'moreBtn'){ S.more = !S.more; if (!S.more && S.fil !== '오늘' && S.fil !== '예정') S.fil = S.rows.some(function(r){ return todayEvs(r).length; }) ? '오늘' : '예정'; drawFil(); drawList(); return; }
+  if (t.id === 'moreBtn'){ S.more = !S.more; if (!S.more && S.fil !== '오늘' && S.fil !== '예정') S.fil = S.rows.some(todayOn) ? '오늘' : '예정'; drawFil(); drawList(); return; }
   if (d.w){ S.omr = {}; openRow(+d.w); return; }
   if (t.id === 'startBtn'){ document.body.classList.remove('intro'); window.scrollTo(0, 0); var q = $('q'); if (q) q.focus(); return; }
   if (t.id === 'newBtn'){ newForm(); return; }
