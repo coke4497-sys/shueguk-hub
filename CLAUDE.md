@@ -406,4 +406,4 @@
 - **복습 빈칸 = 한 화면 한 문항(card)**(같은 날 원장님 — 위 낱말 버튼 방식을 대체): `dayUnits`가 빈칸 하나를 H WORK 단답 한 문항으로(card:true, sec = 절 제목, lab = 절 안 번호, 문제 글 = Shuefit 빈칸 문항 stem) DAY마다 과제 하나에 모은다. 사진·검사 기록·낱말 버튼(`blWords`·dist 는 남겨 둠) 없음. 학생 화면·서버는 H WORK CLAUDE.md·리포트 105.
 
 ## wkly 어휘 = 한 문항씩 바로 정답 (2026-12-12 원장님 "어휘테스트도 빈칸 채우기와 유사하게 학생이 답안을 입력한 후 바로 정답을 확인해 지식을 쌓도록")
-- `vocaRows`가 어휘 문항마다 `card:true`와 해설 `ex`(어휘 데이터 explanation, 600자)를 싣는다 → H WORK 가 한 화면 한 문항, 답을 고르면(입력은 [제출]) 바로 정답·해설, 오답하기 없음(H WORK CLAUDE.md 같은 날 절, 리포트 108 hwork_meta 가 ex 를 보냄). 이미 낸 어휘 과제는 그대로 — 바꾸려면 그 과제 data.items 에 card·ex 를 넣어 다시 저장.
+- `vocaRows`가 어휘 문항마다 `card:true`와 해설 `ex`(어휘 데이터 explanation, 없으면 `vocaEx`가 정답 낱말의 한자·뜻·예문을 어휘 학습 자료에서 — 600자)를 싣는다 → H WORK 가 한 화면 한 문항, 답을 고르면(입력은 [제출]) 바로 정답·해설, 오답하기 없음(H WORK CLAUDE.md 같은 날 절, 리포트 108 hwork_meta 가 ex 를 보냄). 이미 낸 어휘 과제는 그대로 — 바꾸려면 그 과제 data.items 에 card·ex 를 넣어 다시 저장.
