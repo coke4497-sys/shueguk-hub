@@ -516,6 +516,35 @@ function applyFilter(rows, url){
   ok(/▶ 화정고1 겨울 시간표 조사/.test(await pg2.textContent('#prev')), '미리보기 제목');
   await pg2.close();
 
+  console.log('⑮ 신입생 등록 안내 — 학생 한 명·첫 수업·장소');
+  CFG.templates.newstu = { label: '신입생 등록 안내', ready: true, vars: ['학생명', '첫수업', '장소', '접근코드'],
+    text: '[이수경국어학원] 신입생 등록 안내\n#{학생명} 학생의 등록이 완료되었습니다.\n\n▶ 첫 수업: #{첫수업}\n▶ 수업 장소: #{장소}\n\n학생 페이지에서 공지, 수업 리포트, 테스트를 확인할 수 있습니다.',
+    buttons: [{ name: '학생 페이지 링크', type: 'WL' }] };
+  STUDENTS.push({ id: 900, name: '신입이A', school: '화정초', grade: '2027 중등 1학년', code: 'tok-new', enrolled: '', reg_date: KD(0), phone_student: '01055550001', phone_parent1: '01055550002', phone_parent2: '' });
+  const pg3 = await ctx.newPage();
+  pg3.on('pageerror', e => { bad++; console.error('  ✗ pageerror', e.message); });
+  await pg3.goto(`http://localhost:${PORT}/alimtalk.html`);
+  await pg3.waitForFunction(() => /보낼 수 있는/.test(document.getElementById('cfgState').textContent));
+  ok((await pg3.$$eval('#kindSel optgroup', els => els.map(o => o.label))).some(l => /신입생 알림/.test(l)), '드롭다운에 신입생 알림 묶음');
+  await pg3.selectOption('#kindSel', 'newstu');
+  ok(await pg3.isVisible('#nsBox') && !(await pg3.isVisible('#noticeBox')) && !(await pg3.isVisible('#modeSeg')) && !(await pg3.isVisible('#when')), '신입생 상자만 보이고 제목·받을 학생·예약은 숨김');
+  const first = await pg3.$eval('#nsList option', o => o.value);
+  ok(/^신입이A · 화정초 중1 · \d+\/\d+ 등록$/.test(first), '목록 맨 위 = 최근 등록 학생 — ' + first);
+  await pg3.fill('#nsQ', first); await pg3.dispatchEvent('#nsQ', 'input');
+  ok(await pg3.isDisabled('#goBtn') && /첫 수업·수업 장소/.test(await pg3.textContent('#goNote')), '첫 수업·장소가 없으면 잠김');
+  await pg3.fill('#nsFirst', '12/20(일) 1:30 정리정독 중1');
+  await pg3.selectOption('#nsPlace', { index: 2 });
+  await pg3.click('#whos label:has(.who[value="학부모2"])');
+  const pv3 = await pg3.textContent('#prev');
+  ok(/신입이 학생의 등록이 완료/.test(pv3) && /12\/20\(일\) 1:30 정리정독 중1/.test(pv3) && /정리정독 중등센터/.test(pv3), '미리보기 — 끝 알파벳 뗀 이름·첫 수업·장소');
+  sends.length = 0;
+  await pg3.click('#goBtn');
+  await pg3.waitForFunction(() => /보냈습니다/.test(document.getElementById('result').textContent));
+  const it3 = sends[0] && sends[0].items;
+  ok(sends.length === 1 && sends[0].kind === 'newstu' && it3.length === 2 && it3.map(x => x.who).join(',') === '학생,학부모1', 'alimSend newstu — 학생·학부모1 두 건');
+  ok(it3[0].cls === '신입' && it3[0].date === 'N:' + KD(0) + '|신입' && it3[0].vars['학생명'] === '신입이' && it3[0].vars['접근코드'] === 'tok-new' && /^정리정독 중등센터/.test(it3[0].vars['장소']), '중복 키·변수 = 슈퍼스타 관리 신입 상자와 같음');
+  await pg3.close();
+
   await browser.close(); server.close();
   console.log(bad ? `\n${bad}건 실패 / ${n}건` : `\n✓ ${n}건 모두 통과`);
   process.exit(bad ? 1 : 0);
