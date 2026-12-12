@@ -305,7 +305,7 @@
   function clsIn(id, bk){ return ((PL[bk] || {}).cls || []).filter(function(x){ return x.id === id; })[0]; }
   function members(){
     var o = {};
-    ROWS.forEach(function(r){ ['ga','na'].forEach(function(k){ if (r[k]) (o[r[k]] = o[r[k]] || []).push(r); }); });
+    ROWS.forEach(function(r){ if (r.excluded) return; ['ga','na'].forEach(function(k){ if (r[k]) (o[r[k]] = o[r[k]] || []).push(r); }); });   // 계획에서 뺀 학생(퇴원 등)은 반에 안 그린다
     for (var k in o) o[k].sort(function(a, b){ return a.student.localeCompare(b.student, 'ko'); });
     return o;
   }
@@ -318,7 +318,7 @@
   function membersOn(ymd){
     if (!ymd) return members();
     var wed = wedOf(ymd), o = {};
-    ROWS.forEach(function(r){ ['ga','na'].forEach(function(k){
+    ROWS.forEach(function(r){ if (r.excluded) return; ['ga','na'].forEach(function(k){
       var cur = effSlot(r, k, wed); if (!cur) return;
       var rr = r;
       if (cur !== r[k]){ var to = r[k] ? CLS.filter(function(x){ return x.id === r[k]; })[0] : null; rr = Object.assign({}, r, { _stay: (to ? showName(to) + ' ' + to.day + to.start + '(으)로 옮길 예정' : '반에서 뺄 예정') }); }
@@ -426,7 +426,7 @@
     var hits = {}, byId = {};
     CLS.forEach(function(c){ byId[c.id] = c; });
     if (Q){
-      var found = ROWS.filter(function(r){ return r.student.indexOf(Q) >= 0; });
+      var found = ROWS.filter(function(r){ return !r.excluded && r.student.indexOf(Q) >= 0; });
       found.forEach(function(r){ ['ga','na'].forEach(function(k){ if (r[k]) hits[r[k]] = 1; }); });
       $('res').innerHTML = found.length ? found.slice(0, 20).map(function(r){
         var parts = ['ga','na'].map(function(k){ var c = byId[r[k]]; return c ? '<button type="button" data-go="' + esc(c.day) + '">' + esc(c.day + ' ' + c.start + ' ' + tname(c.teacher) + ' ' + c.part) + '</button>' : ''; }).filter(Boolean);
