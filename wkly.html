@@ -613,6 +613,9 @@ function vocaRows(it){
       :{type:'text', ans:String(q.answer), btns:/[,，\/]/.test(String(q.answer))?null:(bk&&bk.indexOf(String(q.answer).trim())>=0?bk:words.indexOf(String(q.answer).trim())>=0?words:null)};
     if(q.chosung) delete item.btns;   // 초성 힌트 문항은 입력칸만(2026-12-11 원장님)
     if(item.btns===null) delete item.btns;
+    // 한 화면 한 문항 · 바로 정답(2026-12-12 원장님 "어휘테스트도 빈칸 채우기와 유사하게 학생이 답안을 입력한 후 바로 정답을 확인해 지식을 쌓도록") —
+    // H WORK card 모드, 정답을 보일 때 해설(ex)도 함께(리포트 108 hwork_meta). 오답하기 없음.
+    item.card=true; if(q.explanation) item.ex=String(q.explanation).slice(0,600);
     return {ref:'v'+it.code+'-'+it.week+'-'+q.num, html:h, pid:'', pas:'', item:item, type:q.type==='choice'?'5지':q.type==='ox'?'OX':'단답', ans:vAns(q), essay:'',
             src:'어휘 '+(it.title||''), expl:String(q.explanation||'')};
   }); });
