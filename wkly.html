@@ -594,6 +594,15 @@ function textOk(student, model){
   if(!groups.length) return false;
   return groups.every(function(g){ return g.split('/').map(norm).filter(Boolean).some(function(a){ return parts.indexOf(a)>=0 || (a.length>=2 && full.indexOf(a)>=0); }); });
 }
+// 바로 정답과 함께 보일 해설 — 문항 해설이 없으면 정답 낱말의 한자·뜻·예문(어휘 학습 자료)으로 (2026-12-12 원장님 "지식을 쌓도록")
+function vocaEx(d, q, item){
+  if(q.explanation) return String(q.explanation);
+  var a=String(item.type==='choice5'?((q.options||[])[Number(q.answer)-1]||''):(item.type==='ox'?'':q.answer||'')).split('/')[0].trim(); if(!a) return '';
+  var all=[].concat((d.study&&d.study.vocab)||[], (d.study&&d.study.idiom)||[]), w=null;
+  for(var i=0;i<all.length;i++){ var x=String(all[i].word||'').trim(); if(x && (x===a || a.indexOf(x)===0)){ w=all[i]; break; } }
+  if(!w) return '';
+  return String(w.word)+(w.hanja?' '+w.hanja:'')+'\n뜻: '+String(w.meaning||'')+(w.example?'\n예) '+String(w.example):'');
+}
 function vocaRows(it){
   if(it.mode==='study') return Promise.resolve([]);
   return vocaData(it.code,it.week).then(function(d){
@@ -615,7 +624,7 @@ function vocaRows(it){
     if(item.btns===null) delete item.btns;
     // 한 화면 한 문항 · 바로 정답(2026-12-12 원장님 "어휘테스트도 빈칸 채우기와 유사하게 학생이 답안을 입력한 후 바로 정답을 확인해 지식을 쌓도록") —
     // H WORK card 모드, 정답을 보일 때 해설(ex)도 함께(리포트 108 hwork_meta). 오답하기 없음.
-    item.card=true; if(q.explanation) item.ex=String(q.explanation).slice(0,600);
+    item.card=true; var ex=vocaEx(d, q, item); if(ex) item.ex=ex.slice(0,600);
     return {ref:'v'+it.code+'-'+it.week+'-'+q.num, html:h, pid:'', pas:'', item:item, type:q.type==='choice'?'5지':q.type==='ox'?'OX':'단답', ans:vAns(q), essay:'',
             src:'어휘 '+(it.title||''), expl:String(q.explanation||'')};
   }); });
