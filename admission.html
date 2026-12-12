@@ -1408,6 +1408,7 @@ function stuAll(){
   };
   return page(0);
 }
+function schShort(x){ return String(x || '').replace(/\s+/g, '').replace(/등학교$/, '').replace(/학교$/, ''); }
 function randTok(){ var c = 'abcdefghijklmnopqrstuvwxyz0123456789', s = ''; for (var i = 0; i < 10; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
 function doRegister(r, force){
   // 등록 칸은 없앴다(2026-12-07 원장님 "불필요") — 1단계 학생 정보 + 입학 카드 값으로 등록
@@ -1420,16 +1421,26 @@ function doRegister(r, force){
   var sid = pp1.slice(-8), base = name.replace(/[A-Za-z]$/, '');
   setMsg('m-reg', '등록하는 중…');
   stuAll().then(function(rows){
-    var warns = [], used = {}, maxSeq = 0;
+    var warns = [], used = {}, maxSeq = 0, same = [];
     rows.forEach(function(s){
       maxSeq = Math.max(maxSeq, s.seq || 0); if (s.code) used[s.code] = 1;
       if (!s.name || LEFT_RE.test(String(s.enrolled || ''))) return;
       var who = s.name + ' (' + s.school + ' ' + s.grade + ')';
+      // 이미 등록된 같은 학생(이름·학부모님 번호·학교가 모두 같음)은 '그래도 등록하기'로도 넘기지 않는다
+      // (2026-12-12 원장님 — 12/6 [바로 등록]한 이윤서를 12/10 입학 화면에서 다시 등록해 기록이 둘이 됐다)
+      if (s.name.replace(/[A-Za-z]$/, '') === base && String(s.student_id || '').replace(/^'/, '') === sid && schShort(s.school) === schShort(school)){ same.push(s); return; }
       if (s.name === name) warns.push('같은 이름의 재원생이 있습니다: ' + who + ' — 동명이인이면 이름 뒤에 A·B를 붙여 등록하세요.');
       // 새 이름에 이미 A·B를 붙였으면(이윤서B) 기존 이윤서·이윤서A 와 구분된 것이라 묻지 않는다(2026-12-11 원장님 — 붙였는데도 막혔다)
       else if (base === name && s.name.replace(/[A-Za-z]$/, '') === base) warns.push('이름이 비슷한 재원생이 있습니다: ' + who + ' — 다른 학생이면 이름 뒤에 다른 알파벳(B·C)을 붙여 등록하세요.');
       if (String(s.student_id || '').replace(/^'/, '') === sid) warns.push('같은 번호(8자리)의 재원생이 있습니다: ' + who + ' — 형제라면 그대로 등록하세요.');
     });
+    if (same.length){
+      $('g-warn').innerHTML = '<div class="note warn"><b>이미 등록된 학생입니다</b><ul style="margin:6px 0">' + same.map(function(x){
+          return '<li>' + esc(x.name + ' (' + x.school + ' ' + x.grade + ')') + ' · 학부모님 번호가 같습니다' + (x.code ? ' · <a href="' + esc(S_BASE + x.code) + '" target="_blank">학생 페이지 ↗</a>' : '') + '</li>'; }).join('') +
+        '</ul>다시 등록하면 기록이 둘이 됩니다. 아래 버튼으로 이 대기 줄을 이미 등록된 기록에 이어 입학 처리해 주세요.' +
+        (same.length === 1 ? '<div style="margin-top:8px"><button class="btn main" data-reg="link:' + same[0].id + '">이미 등록된 학생으로 입학 처리</button></div>' : '') + '</div>';
+      setMsg('m-reg', '이미 등록된 학생이라 새로 등록하지 않았습니다.', 'err'); return;
+    }
     if (warns.length && !force){
       $('g-warn').innerHTML = '<div class="note warn"><b>확인해 주세요</b><ul style="margin:6px 0">' + warns.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('') + '</ul><button class="btn red" data-reg="force">그래도 등록하기</button></div>';
       setMsg('m-reg', ''); return;
@@ -1451,6 +1462,22 @@ function doRegister(r, force){
       return patchRow(r, rb, '등록 · 입학');
     }).then(function(){ drawDet(); var e = $('det').querySelector('[data-place]'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   }).catch(function(e){ setMsg('m-reg', '등록하지 못했습니다 — ' + e.message, 'err'); });
+}
+
+// 이미 등록된 학생 기록에 대기 줄을 잇고 입학 처리 — 학생정보는 새로 만들지 않는다
+function linkRegister(r, id){
+  if (!id) return;
+  setMsg('m-reg', '이어 붙이는 중…');
+  sb('GET', '/students?id=eq.' + id + '&select=id,name,school,grade,code,enrolled').then(function(rows){
+    var stu = rows && rows[0];
+    if (!stu || LEFT_RE.test(String(stu.enrolled || ''))) throw new Error('그 학생 기록을 찾지 못했습니다');
+    S.reg = { wid: r.id, token: stu.code, name: stu.name, stuId: stu.id, school: stu.school, grade: stu.grade };
+    S.fil = '입학';
+    var rb = { status: '입학', done_note: '이미 등록된 학생과 연결 · ' + todayKst(), done_by_name: myName(), updated_by_name: myName() };
+    if ('student_id' in r) rb.student_id = stu.id;
+    return patchRow(r, rb, '등록된 학생과 연결 · 입학');
+  }).then(function(){ drawDet(); var e = $('det').querySelector('[data-place]'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); })
+    .catch(function(e){ setMsg('m-reg', '입학 처리하지 못했습니다 — ' + e.message, 'err'); });
 }
 
 /* ── 시간표 배치 ── */
@@ -1771,6 +1798,7 @@ document.addEventListener('click', function(e){
   else if (d.intakeview) intakeView(r, +d.intakeview);
   else if (d.copy){ (navigator.clipboard ? navigator.clipboard.writeText(d.copy) : Promise.reject()).then(function(){ t.textContent = '복사됨'; }, function(){ prompt('주소를 복사해 주세요', d.copy); }); }
   else if (d.delres){ if (confirm('이 응시 기록을 지울까요?')) sb('DELETE', '/adm_results?id=eq.' + d.delres, null, 'return=minimal').then(function(){ return loadResults(r.id); }).then(drawDet); }
+  else if (d.reg && d.reg.indexOf('link:') === 0) linkRegister(r, Number(d.reg.slice(5)));
   else if (d.reg) doRegister(r, d.reg === 'force');
   else if (d.place) doPlace(r);
 });
