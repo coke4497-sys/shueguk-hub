@@ -381,7 +381,7 @@
         var cfg = (a[0] || []).filter(function(x){ return x.plan === PLANS[bk]; })[0] || null;
         var cls = cfg ? (cfg.classes || []).filter(function(c){ return c.id !== META; }) : [];
         cls.forEach(function(c){ c._bk = bk; });
-        var rows = (a[1] || []).filter(function(r){ return r.plan === PLANS[bk]; }); rows.forEach(function(r){ r._bk = bk; });
+        var rows = (a[1] || []).filter(function(r){ return r.plan === PLANS[bk] && !r.excluded; }); rows.forEach(function(r){ r._bk = bk; });   // 계획에서 뺀 학생(퇴원·아웃)은 그리지 않는다 — 12/14 개편(tt_2027_apply)도 빼고 넣는다
         PL[bk] = { cfg: cfg, cls: cls, rows: rows };
       });
       PERIOD = {}; (a[2] || []).forEach(function(p){ PERIOD[p.week_wednesday] = p; });
