@@ -284,6 +284,12 @@ let nextRes = 100;
   await pg.click('[data-out=합격]'); await pg.waitForFunction(() => /저장했습니다/.test(document.getElementById('m-out').textContent));
   ok(DB.wait[0].test_result === '합격' && DB.wait[0].cs_stage === '결과 안내', '합격 · 단계 결과 안내');
   ok(!(await pg.$('#g-name')) && !(await pg.$('#g-pp1')) && /1단계 학생 정보와 입학 카드/.test(await pg.textContent('#m-reg')), '등록 칸 없이 1단계·입학 카드 값으로');
+  { // 이미 등록된 같은 학생(이름·학부모님 번호·학교) — 막고 '그래도 등록하기'도 없다(2026-12-12)
+    const w0 = DB.wait[0], dup = { id: 77, seq: 39, name: w0.name, school: w0.school + '등학교', grade: '2027 중등 1학년', student_id: String(w0.phone_parent).replace(/\D/g, '').slice(-8), enrolled: '', code: 'dupdupdup1' };
+    DB.students.push(dup); const n0 = DB.students.length;
+    await pg.click('[data-reg="1"]'); await pg.waitForFunction(() => /이미 등록된 학생/.test(document.getElementById('g-warn').textContent));
+    ok(DB.students.length === n0 && !(await pg.$('[data-reg="force"]')) && !!(await pg.$('[data-reg="link:77"]')), '같은 학생은 새로 등록하지 않고 [이미 등록된 학생으로 입학 처리]만');
+    DB.students.splice(DB.students.indexOf(dup), 1); await pg.evaluate(() => { document.getElementById('g-warn').innerHTML = ''; }); }
   await pg.click('[data-reg="1"]'); await pg.waitForSelector('#pl-box select');
   const st = DB.students.find(s => s.name === '박보검');
   ok(st && /^[a-z0-9]{10}$/.test(st.code) && st.student_id === '12345678' && st.seq === 41 && st.grade === '2027 중등 1학년' && st.phone_parent1 === '01012345678' && st.phone_student === '01099998888', '학생 등록 · 접근코드·학생ID·순서·연락처(입학 카드)');

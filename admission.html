@@ -454,7 +454,7 @@
   .qreg{margin-top:16px;padding:14px 16px;border-radius:14px;background:#f3f1f6;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
   .qreg strong{display:block;font-size:15px;margin-bottom:3px}
   .qreg span{font-size:14px;color:#4F5C56}
-  .qreg .btn{white-space:nowrap}
+  .qreg .btn{white-space:nowrap;min-width:160px;padding:12px 20px;font-size:15px;text-align:center}
 </style>
 </head>
 <body>
@@ -464,19 +464,19 @@
     <div><small>SHUEGUK · 신입 슈스</small><h1>신입 슈스 입학</h1></div>
     <p>학생 한 명의 입학 과정 — 안내 전화·입테 일정부터 시험, 입학 카드, 성적표, 등록·시간표 배치까지 이 화면에서 합니다.</p>
   </div>
-  <div class="flow" id="flow"><span data-jump="1"><b>1</b>학생 정보</span><span data-jump="2"><b>2</b>상담 · 입테 일정</span><span data-jump="3"><b>3</b>입학상담 · 입학테스트</span><span data-jump="4"><b>4</b>성적표</span><span data-jump="5"><b>5</b>결과 안내</span><span data-jump="6"><b>6</b>등록</span><span data-jump="7"><b>7</b>시간표 배치</span></div>
+  <div class="flow" id="flow"><span data-jump="1"><b>1</b>학생 정보</span><span data-jump="2"><b>2</b>상담 · 입테 일정</span><span data-jump="3"><b>3</b>입학상담 · 입학테스트</span><span data-jump="4"><b>4</b>성적표</span><span data-jump="5"><b>5</b>결과 안내</span><span data-jump="6"><b>6</b>등록</span><span data-jump="7"><b>7</b>반 배치 · 학생 페이지 안내</span></div>
   <div class="box" id="intro">
     <h2 class="ih">신입 슈스는 이렇게 맞이합니다</h2>
     <ol class="isteps">
       <li><b>1</b><div><strong>전화 문의 → 대기생 등록</strong><span>학원에 다니고 싶다는 전화가 오면 <em>대기 슈스</em>(또는 슈톡 [대기생 등록])에 적습니다.</span></div></li>
       <li class="here"><b>2</b><div><strong>대표님 전화 · 입학테스트 일정</strong><span>대표님이 대기 명단을 보고 전화해 가능한 수업 시간을 안내하고, 입학테스트 날짜·장소를 잡습니다. 이 화면 2단계에 적으면 맡은 분께 슈톡 DM이 갑니다.</span></div></li>
       <li class="here"><b>3</b><div><strong>입학테스트 당일 · 이 화면</strong><span>학생은 시험(태블릿 또는 인쇄한 시험지)을 보고, 그동안 학부모님은 패드에 입학 카드를 씁니다. 시험이 끝나면 대표님이 학생과 상담하고 성적표를 봅니다.</span></div></li>
-      <li class="here"><b>4</b><div><strong>통과하면 반 배치 · 등록</strong><span>결과를 안내하고, [등록하기]와 시간표 배치로 학생정보·개인 페이지·반 명단을 만듭니다.</span></div></li>
+      <li class="here"><b>4</b><div><strong>통과하면 반 배치 · 등록</strong><span>결과를 안내하고, [등록하기]와 반 배치로 학생정보·개인 페이지·반 명단을 만듭니다. 마지막에 학생 페이지 링크를 알림톡으로 보냅니다.</span></div></li>
       <li><b>5</b><div><strong>등원</strong><span>배치한 반으로 첫 수업에 옵니다.</span></div></li>
     </ol>
     <p class="ip">이 화면은 <b>2~4단계</b>를 맡습니다. 학생은 대기 슈스와 같은 명단이라, 대기 슈스에 적은 학생이 다음 화면 목록에 그대로 보여요. 대기 슈스 명단에서 학생 이름을 눌러도 이 화면이 열립니다.</p>
     <div class="ibtn"><button class="btn main" id="startBtn">시작하기</button><span class="muted">다음 화면에서 학생을 찾거나 [+ 새 학생]으로 문의를 적어요.</span> <a class="muted" href="admission_guide.html" target="_blank">전체 과정 안내 ↗</a></div>
-    <div class="qreg"><div><strong>입학 과정 없이 바로 등록</strong><span>대표님이 메모로 맞이한 신입생처럼 상담·입학테스트를 이미 마친 학생은 이름·학교·연락처·반만 적어 바로 등록할 수 있어요.</span></div><a class="btn" id="quickReg" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#new">바로 등록하기</a></div>
+    <div class="qreg"><div><strong>입학 과정 없이 바로 등록</strong><span>대표님이 메모로 맞이한 신입생처럼 상담·입학테스트를 이미 마친 학생은 이름·학교·연락처·반만 적어 바로 등록할 수 있어요.</span></div><a class="btn main" id="quickReg" href="https://coke4497-sys.github.io/shueguk-report/superstar.html#new">바로 등록하기</a></div>
   </div>
   <div class="cols">
     <div class="box side">
@@ -576,7 +576,7 @@ function boot(){
   Promise.all([loadRows(), loadTests().catch(function(){ S.tests = []; }), loadMembers()]).then(function(){
     var m = /[?&]w=(\d+)/.exec(location.search); if (m) S.sel = +m[1];
     // 2026-12-07 원장님 "상담 예약 친구들만 띄우고 전체 리스트는 눌러야 보이도록" — 처음엔 오늘 일정, 없으면 다가오는 일정
-    S.fil = S.rows.some(function(r){ return todayEvs(r).length; }) ? '오늘' : '예정'; S.more = false;
+    S.fil = S.rows.some(todayOn) ? '오늘' : '예정'; S.more = false;
     // 대기 슈스 [통화 · 입테 일정 잡기 ↗](?call=1) — 통화 상자(없으면 입학테스트 일정)로 바로 (2026-12-10). 학생 자료를 다 받고 다시 그린 뒤에(openRow — 주소를 ?w= 로 바꾸므로 먼저 읽음)
     if (S.sel && /[?&]call=1/.test(location.search)) S.callKick = true;
     drawFil(); drawList(); if (S.sel) openRow(S.sel);
@@ -591,10 +591,12 @@ function rowGroup(r){ return r.status === '대기' ? '진행' : (r.status === '�
 function todayYmd(){ return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 10); }
 function evs(r){ var out = []; if (r.cs_at) out.push({ k: '상담', at: r.cs_at }); if (r.test_at) out.push({ k: '입테', at: r.test_at }); return out; }
 function todayEvs(r){ var t = todayYmd(); return evs(r).filter(function(e){ return kstLocal(e.at).slice(0, 10) === t; }); }
+// 2026-12-11 원장님 "안사라지나요?" — 오늘 일정은 아직 대기 중인 학생만(입학·의사없음·블랙 등으로 끝난 학생은 빠짐)
+function todayOn(r){ return r.status === '대기' && todayEvs(r).length > 0; }
 function nextEv(r){ var t = todayYmd(), best = null; evs(r).forEach(function(e){ var v = kstLocal(e.at); if (v.slice(0, 10) >= t && (!best || v < best.v)) best = { k: e.k, at: e.at, v: v }; }); return best; }
 function inFil(r, f){
   if (f === '전체') return true;
-  if (f === '오늘') return todayEvs(r).length > 0;
+  if (f === '오늘') return todayOn(r);
   if (f === '예정') return r.status === '대기' && !!nextEv(r);
   return rowGroup(r) === f;
 }
@@ -1394,7 +1396,7 @@ function regHtml(r){
   var done = r.status === '입학' || r.status === '완료';
   var h = '<div class="step"><h2><span class="no">6</span>등록<span class="st">' + (done ? '입학 처리됨' : '') + '</span></h2>';
   if (done){
-    h += '<div class="note">이 학생은 입학 처리됐습니다' + (r.done_note ? ' — ' + esc(r.done_note) : '') + '. ' + (S.reg && S.reg.wid === r.id && S.reg.token ? '<a href="' + esc(S_BASE + S.reg.token) + '" target="_blank">학생 페이지 열기 ↗</a>' : '') + '</div></div>';
+    h += '<div class="note">이 학생은 입학 처리됐습니다' + (r.done_note ? ' — ' + esc(r.done_note) : '') + '. 아래 7단계에서 반을 넣고 <b>신입생 안내 알림톡</b>으로 학생 페이지 링크를 보내 주세요. ' + (S.reg && S.reg.wid === r.id && S.reg.token ? '<a href="' + esc(S_BASE + S.reg.token) + '" target="_blank">학생 페이지 열기 ↗</a>' : '') + '</div></div>';
     return h;
   }
   return h + '<div class="acts"><button class="btn main" data-reg="1">등록하기</button><span class="msg" id="m-reg">1단계 학생 정보와 입학 카드 내용으로 등록합니다. 학생 페이지 접근코드가 만들어지고, 대기 슈스 줄은 입학으로 바뀝니다.</span></div>' +
@@ -1406,6 +1408,7 @@ function stuAll(){
   };
   return page(0);
 }
+function schShort(x){ return String(x || '').replace(/\s+/g, '').replace(/등학교$/, '').replace(/학교$/, ''); }
 function randTok(){ var c = 'abcdefghijklmnopqrstuvwxyz0123456789', s = ''; for (var i = 0; i < 10; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
 function doRegister(r, force){
   // 등록 칸은 없앴다(2026-12-07 원장님 "불필요") — 1단계 학생 정보 + 입학 카드 값으로 등록
@@ -1418,15 +1421,26 @@ function doRegister(r, force){
   var sid = pp1.slice(-8), base = name.replace(/[A-Za-z]$/, '');
   setMsg('m-reg', '등록하는 중…');
   stuAll().then(function(rows){
-    var warns = [], used = {}, maxSeq = 0;
+    var warns = [], used = {}, maxSeq = 0, same = [];
     rows.forEach(function(s){
       maxSeq = Math.max(maxSeq, s.seq || 0); if (s.code) used[s.code] = 1;
       if (!s.name || LEFT_RE.test(String(s.enrolled || ''))) return;
       var who = s.name + ' (' + s.school + ' ' + s.grade + ')';
+      // 이미 등록된 같은 학생(이름·학부모님 번호·학교가 모두 같음)은 '그래도 등록하기'로도 넘기지 않는다
+      // (2026-12-12 원장님 — 12/6 [바로 등록]한 이윤서를 12/10 입학 화면에서 다시 등록해 기록이 둘이 됐다)
+      if (s.name.replace(/[A-Za-z]$/, '') === base && String(s.student_id || '').replace(/^'/, '') === sid && schShort(s.school) === schShort(school)){ same.push(s); return; }
       if (s.name === name) warns.push('같은 이름의 재원생이 있습니다: ' + who + ' — 동명이인이면 이름 뒤에 A·B를 붙여 등록하세요.');
-      else if (s.name.replace(/[A-Za-z]$/, '') === base) warns.push('접미사 동명이인이 있습니다: ' + who);
+      // 새 이름에 이미 A·B를 붙였으면(이윤서B) 기존 이윤서·이윤서A 와 구분된 것이라 묻지 않는다(2026-12-11 원장님 — 붙였는데도 막혔다)
+      else if (base === name && s.name.replace(/[A-Za-z]$/, '') === base) warns.push('이름이 비슷한 재원생이 있습니다: ' + who + ' — 다른 학생이면 이름 뒤에 다른 알파벳(B·C)을 붙여 등록하세요.');
       if (String(s.student_id || '').replace(/^'/, '') === sid) warns.push('같은 번호(8자리)의 재원생이 있습니다: ' + who + ' — 형제라면 그대로 등록하세요.');
     });
+    if (same.length){
+      $('g-warn').innerHTML = '<div class="note warn"><b>이미 등록된 학생입니다</b><ul style="margin:6px 0">' + same.map(function(x){
+          return '<li>' + esc(x.name + ' (' + x.school + ' ' + x.grade + ')') + ' · 학부모님 번호가 같습니다' + (x.code ? ' · <a href="' + esc(S_BASE + x.code) + '" target="_blank">학생 페이지 ↗</a>' : '') + '</li>'; }).join('') +
+        '</ul>다시 등록하면 기록이 둘이 됩니다. 아래 버튼으로 이 대기 줄을 이미 등록된 기록에 이어 입학 처리해 주세요.' +
+        (same.length === 1 ? '<div style="margin-top:8px"><button class="btn main" data-reg="link:' + same[0].id + '">이미 등록된 학생으로 입학 처리</button></div>' : '') + '</div>';
+      setMsg('m-reg', '이미 등록된 학생이라 새로 등록하지 않았습니다.', 'err'); return;
+    }
     if (warns.length && !force){
       $('g-warn').innerHTML = '<div class="note warn"><b>확인해 주세요</b><ul style="margin:6px 0">' + warns.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('') + '</ul><button class="btn red" data-reg="force">그래도 등록하기</button></div>';
       setMsg('m-reg', ''); return;
@@ -1450,11 +1464,27 @@ function doRegister(r, force){
   }).catch(function(e){ setMsg('m-reg', '등록하지 못했습니다 — ' + e.message, 'err'); });
 }
 
+// 이미 등록된 학생 기록에 대기 줄을 잇고 입학 처리 — 학생정보는 새로 만들지 않는다
+function linkRegister(r, id){
+  if (!id) return;
+  setMsg('m-reg', '이어 붙이는 중…');
+  sb('GET', '/students?id=eq.' + id + '&select=id,name,school,grade,code,enrolled').then(function(rows){
+    var stu = rows && rows[0];
+    if (!stu || LEFT_RE.test(String(stu.enrolled || ''))) throw new Error('그 학생 기록을 찾지 못했습니다');
+    S.reg = { wid: r.id, token: stu.code, name: stu.name, stuId: stu.id, school: stu.school, grade: stu.grade };
+    S.fil = '입학';
+    var rb = { status: '입학', done_note: '이미 등록된 학생과 연결 · ' + todayKst(), done_by_name: myName(), updated_by_name: myName() };
+    if ('student_id' in r) rb.student_id = stu.id;
+    return patchRow(r, rb, '등록된 학생과 연결 · 입학');
+  }).then(function(){ drawDet(); var e = $('det').querySelector('[data-place]'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); })
+    .catch(function(e){ setMsg('m-reg', '입학 처리하지 못했습니다 — ' + e.message, 'err'); });
+}
+
 /* ── 시간표 배치 ── */
 function placeHtml(r){
   var done = r.status === '입학' || r.status === '완료';
-  var h = '<div class="step"><h2><span class="no">7</span>시간표 배치</h2>';
-  if (!done) return h + '<div class="note">등록하면 반을 고를 수 있습니다.</div></div>';
+  var h = '<div class="step"><h2><span class="no">7</span>반 배치 · 학생 페이지 안내</h2>';
+  if (!done) return h + '<div class="note">등록하면 반을 고르고, 학생·학부모님께 <b>학생 페이지 링크</b>(신입생 안내 알림톡)를 보낼 수 있습니다.</div></div>';
   return h + '<div id="pl-box"><div class="msg">반 목록을 불러오는 중…</div></div><div id="ns-box"></div></div>';
 }
 /* ── 신입생 등록 안내 알림톡(2026-12-10 원장님 "슈퍼스타 페이지를 등록 신입생 학부모님께 보내는 알림톡이 사라졌어요?") ──
@@ -1528,7 +1558,7 @@ function fillNs(r){
     NS = { r: r, name: nm, token: stu.code || '' };
     var sent = nsSent(r);
     var whos = [['학생', '학생', stu.phone_student], ['학부모1', '학부모님1', stu.phone_parent1], ['학부모2', '학부모님2', stu.phone_parent2]];
-    var h = '<div class="admalim"><div class="ah">신입생 안내 알림톡' + (sent ? ' <span class="tag">보냄 · ' + esc(String(sent.at).slice(5, 16)) + ' · ' + esc(sent.by || '') + '</span>' : '') + '</div>' +
+    var h = '<div class="admalim"><div class="ah">신입생 안내 알림톡 · 학생 페이지 링크' + (sent ? ' <span class="tag">보냄 · ' + esc(String(sent.at).slice(5, 16)) + ' · ' + esc(sent.by || '') + '</span>' : '') + '</div>' +
       '<div class="seats">등록을 마치고 반을 넣은 뒤 보내 주세요. 학생 페이지 링크가 함께 갑니다. 같은 분에게는 하루 한 번만 가요.</div>' +
       '<div class="acts">' + whos.map(function(w){ var p = String(w[2] || '').replace(/\D/g, '');
         return '<label class="chk"><input type="checkbox" class="ns-w" value="' + w[0] + '" data-to="' + esc(p) + '"' + (p ? ' checked' : ' disabled') + '>' + w[1] + (p ? ' ' + esc(phone(p)) : ' (번호 없음)') + '</label>'; }).join('') + '</div>' +
@@ -1724,7 +1754,7 @@ document.addEventListener('click', function(e){
   var t = e.target.closest('button,a'); if (!t) return;
   var r = cur(), d = t.dataset;
   if (d.fil){ S.fil = d.fil; drawFil(); drawList(); return; }
-  if (t.id === 'moreBtn'){ S.more = !S.more; if (!S.more && S.fil !== '오늘' && S.fil !== '예정') S.fil = S.rows.some(function(r){ return todayEvs(r).length; }) ? '오늘' : '예정'; drawFil(); drawList(); return; }
+  if (t.id === 'moreBtn'){ S.more = !S.more; if (!S.more && S.fil !== '오늘' && S.fil !== '예정') S.fil = S.rows.some(todayOn) ? '오늘' : '예정'; drawFil(); drawList(); return; }
   if (d.w){ S.omr = {}; openRow(+d.w); return; }
   if (t.id === 'startBtn'){ document.body.classList.remove('intro'); window.scrollTo(0, 0); var q = $('q'); if (q) q.focus(); return; }
   if (t.id === 'newBtn'){ newForm(); return; }
@@ -1768,6 +1798,7 @@ document.addEventListener('click', function(e){
   else if (d.intakeview) intakeView(r, +d.intakeview);
   else if (d.copy){ (navigator.clipboard ? navigator.clipboard.writeText(d.copy) : Promise.reject()).then(function(){ t.textContent = '복사됨'; }, function(){ prompt('주소를 복사해 주세요', d.copy); }); }
   else if (d.delres){ if (confirm('이 응시 기록을 지울까요?')) sb('DELETE', '/adm_results?id=eq.' + d.delres, null, 'return=minimal').then(function(){ return loadResults(r.id); }).then(drawDet); }
+  else if (d.reg && d.reg.indexOf('link:') === 0) linkRegister(r, Number(d.reg.slice(5)));
   else if (d.reg) doRegister(r, d.reg === 'force');
   else if (d.place) doPlace(r);
 });

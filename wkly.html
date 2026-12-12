@@ -594,6 +594,15 @@ function textOk(student, model){
   if(!groups.length) return false;
   return groups.every(function(g){ return g.split('/').map(norm).filter(Boolean).some(function(a){ return parts.indexOf(a)>=0 || (a.length>=2 && full.indexOf(a)>=0); }); });
 }
+// 바로 정답과 함께 보일 해설 — 문항 해설이 없으면 정답 낱말의 한자·뜻·예문(어휘 학습 자료)으로 (2026-12-12 원장님 "지식을 쌓도록")
+function vocaEx(d, q, item){
+  if(q.explanation) return String(q.explanation);
+  var a=String(item.type==='choice5'?((q.options||[])[Number(q.answer)-1]||''):(item.type==='ox'?'':q.answer||'')).split('/')[0].trim(); if(!a) return '';
+  var all=[].concat((d.study&&d.study.vocab)||[], (d.study&&d.study.idiom)||[]), w=null;
+  for(var i=0;i<all.length;i++){ var x=String(all[i].word||'').trim(); if(x && (x===a || a.indexOf(x)===0)){ w=all[i]; break; } }
+  if(!w) return '';
+  return String(w.word)+(w.hanja?' '+w.hanja:'')+'\n뜻: '+String(w.meaning||'')+(w.example?'\n예) '+String(w.example):'');
+}
 function vocaRows(it){
   if(it.mode==='study') return Promise.resolve([]);
   return vocaData(it.code,it.week).then(function(d){
@@ -611,7 +620,11 @@ function vocaRows(it){
     var item=q.type==='choice'?(co[ci]&&co.every(function(o,i){return i===ci?textOk(o,co[ci]):!textOk(o,co[ci])})?{type:'text', ans:co[ci], btns:co}:{type:'choice5', ans:String(q.answer)})
       :q.type==='ox'?{type:'ox', ans:String(q.answer).trim().toUpperCase()}
       :{type:'text', ans:String(q.answer), btns:/[,，\/]/.test(String(q.answer))?null:(bk&&bk.indexOf(String(q.answer).trim())>=0?bk:words.indexOf(String(q.answer).trim())>=0?words:null)};
+    if(q.chosung) delete item.btns;   // 초성 힌트 문항은 입력칸만(2026-12-11 원장님)
     if(item.btns===null) delete item.btns;
+    // 한 화면 한 문항 · 바로 정답(2026-12-12 원장님 "어휘테스트도 빈칸 채우기와 유사하게 학생이 답안을 입력한 후 바로 정답을 확인해 지식을 쌓도록") —
+    // H WORK card 모드, 정답을 보일 때 해설(ex)도 함께(리포트 108 hwork_meta). 오답하기 없음.
+    item.card=true; var ex=vocaEx(d, q, item); if(ex) item.ex=ex.slice(0,600);
     return {ref:'v'+it.code+'-'+it.week+'-'+q.num, html:h, pid:'', pas:'', item:item, type:q.type==='choice'?'5지':q.type==='ox'?'OX':'단답', ans:vAns(q), essay:'',
             src:'어휘 '+(it.title||''), expl:String(q.explanation||'')};
   }); });
@@ -619,6 +632,8 @@ function vocaRows(it){
 /* 단원마다 H WORK 과제 하나(2026-12-02 원장님 "단원마다 새번호, h work 도 동일해야 혼란스럽지 않아요")
  * 단원 = 독서·문학 문제지는 지문 하나, 문법 문제지는 문제지 하나, 어휘는 주차 하나. 번호는 단원마다 1번부터(인쇄 과제집과 같다). */
 /* 복습 빈칸 절의 교재 글(정답 없음) — H WORK 학생 화면이 '( n )' 자리에 칸을 넣는다(2026-12-10 원장님 "보면서 입력을 할 수가 없어요") */
+// 빈칸 낱말 버튼(2026-12-11 원장님 "챕터별로 버튼 누르기" · "정답 개수보다 1.5배, 답이 아닌 유사한 단어를 섞어") — 정답 첫 형태 + 섞을 낱말, 가나다순
+function blWords(z){ if(!z.d||!z.d.length) return null; var w=[]; z.a.concat(z.d).forEach(function(v){ if(v&&w.indexOf(v)<0) w.push(v); }); return w.sort(function(a,b){ return a.localeCompare(b,'ko'); }); }
 function blPas(h){
   h=String(h||'').replace(/<div class="src">[\s\S]*?<\/div>\s*$/,'');
   h=h.replace(/<div class="psg"><b>빈칸은 이렇게 채워요<\/b>[\s\S]*?<\/div>/,'');
@@ -637,18 +652,20 @@ function dayUnits(s){
       // 복습 빈칸 = 사진으로 검사받기(2026-12-09 원장님 "한 페이지에 단답으로 여러 개 써야 하는 페이지는 사진 찍어 올려 검사받기").
       // 절마다 나눈 지문(…-D01문1-1, 제목 '빈칸 · 절 제목' — 교재처럼 절마다 1번부터)을 DAY마다 서술형 한 문항으로 모은다:
       // 학생은 교재에 채운 쪽을 사진으로 올리고(H WORK photo), 예시 답 = 절마다 정답 목록. 채점은 선생님이 사진을 보고.
-      var bl=null, out=[];
+      // 복습 빈칸 = 한 화면 한 문항(card, 2026-12-11 원장님 "화면 하나에 하나의 문항만 띄우고 정답을 입력 · 제출을 누르면 정답이 보입니다 ·
+      // 정확한 정답을 입력한 개수가 집계되고 오답을 하지는 않아요"). 절마다 나눈 지문(…-D01문1-1, 제목 '빈칸 · 절 제목')의 빈칸 하나 = H WORK 단답 한 문항,
+      // DAY마다 과제 하나로 모은다. 번호는 절마다 1부터(lab), 채점 = 단답 규칙('/' 인정 답), 정답은 hwork_meta 가 key 로 보낸다(리포트 105).
+      // 옛 방식(사진·검사 기록·낱말 버튼 essay 한 문항)은 쓰지 않는다 — blWords 는 남겨 둠.
+      var out=[], last='', no=0;
       r.forEach(function(x){ var m=String(x.unit||'').match(/^(wkly-.+)-(\d+)$/);
         if(!(m && /^빈칸 · /.test(String(x.unitTitle||'')))){ out.push(x); return; }
         var sec=String(x.unitTitle).replace(/^빈칸 · /,'');
-        if(!bl || bl.base!==m[1]){ bl={base:m[1], secs:[], row:{ref:'wkbl-'+m[1], unit:m[1], unitTitle:(p.subject||'')+' 복습 빈칸 채우기', pid:'', pas:'', type:'서술', ans:'', expl:'', src:x.src}}; out.push(bl.row); }
-        var S=bl.secs[bl.secs.length-1]; if(!S || S.t!==sec){ S={t:sec, a:[], h:blPas(x.pas)}; bl.secs.push(S); }
-        S.a.push(String((x.item&&x.item.ans)||x.ans||'').split('/')[0].trim());
-        var key=bl.secs.map(function(z){ return '['+z.t+']\n'+z.a.map(function(v,i){ return (i+1)+') '+v; }).join('  '); }).join('\n\n');
-        var tot=bl.secs.reduce(function(n,z){ return n+z.a.length; },0);
-        bl.row.item={type:'essay', photo:true, mark:'count', of:tot, ans:key, bl:bl.secs.map(function(z){ var o={t:z.t, n:z.a.length}; if(z.h) o.h=z.h; return o; })}; bl.row.essay=key;   // 검사 기록 = 맞힌 수 n/tot (2026-12-09) · bl = 절마다 빈칸 수 — 학생이 직접 입력도 한다(2026-12-10, 리포트 104)
-        bl.row.html='<div class="stem">교재의 <b>'+esc(bl.row.unitTitle)+'</b>을 아래 칸에 직접 적거나, 교재에 채운 쪽을 사진으로 찍어 올려 주세요. 둘 다 해도 됩니다. 선생님이 검사합니다.</div>'
-          +'<div class="bogi">'+bl.secs.map(function(z){ return esc(z.t)+' · 빈칸 1~'+z.a.length; }).join('<br>')+'</div>'; });
+        if(last!==x.unit){ last=x.unit; no=0; }
+        no++;
+        var ans=String((x.item&&x.item.ans)||x.ans||'').trim();
+        out.push(Object.assign({}, x, {unit:m[1], unitTitle:(p.subject||'')+' 복습 빈칸 채우기', pid:'', pas:'', type:'단답', ans:ans, essay:'',
+          item:{type:'text', ans:ans, card:true, sec:sec, lab:String(no)}}));
+      });
       r=out;
       var by={}; r.forEach(function(x){ var k=x.unit||'_'; if(!by[k]){ by[k]={title:x.unitTitle||p.title||'', rows:[]}; units.push(by[k]); } by[k].rows.push(x); });
     });
