@@ -145,6 +145,13 @@
   /* 1회 이동(2026-12-12 원장님 "2027 시간표에도 주차별 1회이동") — 슈국 스케쥴 칩과 같은 뜻: 온 학생 연보라 굵게 · 빠진 학생 흐리게 */
   .chip.once{background:#E7DDF3;color:#43307A;font-weight:700;}
   .chip.away{opacity:.45;text-decoration:line-through;}
+  /* 주차별 결석·지각(2026-12-12 원장님 "2027 시간표에 주차별 결석 반영") — 슈국 스케쥴 출석 색: 결석 연핑크 · 지각 연노랑 */
+  .chip.ab{background:#EAB6C2;color:#7E2B3D;}
+  .chip.lt{background:#E9D189;color:#5F4E14;}
+  .attrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 2px;font-size:.84rem;color:#4F5C56;}
+  .attrow button{font:inherit;font-size:.84rem;border:0;border-radius:999px;padding:6px 14px;cursor:pointer;}
+  .attrow button[data-att-new="결석"]{background:#F7E2DE;color:#7E2B3D;}
+  .attrow button[data-att-new="지각"]{background:#F9EFD0;color:#5F4E14;}
   .mseg{display:flex;gap:6px;margin:8px 0 4px;}
   .mseg button{flex:1 1 0;font:inherit;font-size:.86rem;border:0;border-radius:999px;padding:8px 10px;background:#F2F5F3;color:#4F5C56;cursor:pointer;}
   .mseg button.on{background:#EDE4F4;color:#5A4A6A;font-weight:700;}
@@ -291,6 +298,9 @@
   function notes(){ return mergeMeta('notes'); }
   // 1회 이동 — 안 메타 once [{id, at, by, s, from, to, ymd(옮겨 간 반의 날짜), fromYmd, reason}] (정규·내신 계획마다)
   function onceAll(){ var o = []; ['정규', '내신'].forEach(function(b){ (metaOf(b).once || []).forEach(function(x){ o.push(Object.assign({ _bk: b }, x)); }); }); return o; }
+  // 결석·지각 — 안 메타 att [{id, at, by, s, cid, ymd, st '결석'|'지각', memo}] (그 반이 든 계획마다). 12/14 개편 때 실제 출석 기록(attendance)으로 옮긴다
+  function attAll(){ var o = []; ['정규', '내신'].forEach(function(b){ (metaOf(b).att || []).forEach(function(x){ o.push(Object.assign({ _bk: b }, x)); }); }); return o; }
+  function attOf(nm, cid, ymd){ return attAll().filter(function(a){ return a.s === nm && a.cid === cid && a.ymd === ymd; })[0]; }
   function clsIn(id, bk){ return ((PL[bk] || {}).cls || []).filter(function(x){ return x.id === id; })[0]; }
   function members(){
     var o = {};
@@ -323,6 +333,12 @@
         var r = rowOf(m.s, m._bk) || { student: m.s, school: '', _bk: m._bk };
         (o[m.to] = o[m.to] || []).push(Object.assign({}, r, { _once: '1회 이동 · ' + (fr ? labelOf(fr) : '') + '에서 · ' + (m.reason || ''), _oid: m.id, _obk: m._bk }));
       }
+    });
+    attAll().forEach(function(a){
+      if (a.ymd !== ymd) return;
+      var L = o[a.cid] || [];
+      for (var i = 0; i < L.length; i++) if (L[i].student === a.s && !L[i]._away)
+        L[i] = Object.assign({}, L[i], { _att: a.st + (a.memo ? ' · ' + a.memo : ''), _ast: a.st, _aid: a.id, _abk: a._bk });
     });
     for (var k in o) o[k].sort(function(a, b){ return a.student.localeCompare(b.student, 'ko'); });
     return o;
@@ -562,7 +578,7 @@
           '<div class="h"><b>' + esc(showName(x)) + '</b><span class="n">' + k.n + (k.gone ? '<small>(−' + k.gone + ')</small>' : '') + '명</span></div>' +
           '<div class="s">' + esc(x.start + '~' + (x.end || '')) + ' · ' + esc(x.part) + seatHtml(ctx, x, k.n) + '</div>' +
           '<div class="chips">' + k.ms.map(function(rw){
-            return '<button type="button" class="chip' + (rw.student === SEL ? ' sel' : '') + (ctx.lv[rw.student] ? ' lv' : '') + (ctx.pd[rw.student] ? ' pd' : '') + (ctx.nt[rw.student] ? ' note' : '') + (rw._stay ? ' stay' : '') + (rw._once ? ' once' : '') + (rw._away ? ' away' : '') + '" data-stu="' + esc(rw.student) + '" data-cid="' + esc(x.id) + '"' + (rw._oid ? ' data-oid="' + esc(rw._oid) + '" data-obk="' + esc(rw._obk) + '"' : '') + ' title="' + esc([rw.school, ctx.pd[rw.student] ? '입학예정 · ' + ctx.pd[rw.student] : '', ctx.nt[rw.student], rw._stay, rw._once, rw._away].filter(Boolean).join(' · ')) + '">' + esc(ctx.lv[rw.student] ? '(' + rw.student + ')' : rw.student) + '</button>';
+            return '<button type="button" class="chip' + (rw.student === SEL ? ' sel' : '') + (ctx.lv[rw.student] ? ' lv' : '') + (ctx.pd[rw.student] ? ' pd' : '') + (ctx.nt[rw.student] ? ' note' : '') + (rw._stay ? ' stay' : '') + (rw._once ? ' once' : '') + (rw._away ? ' away' : '') + (rw._ast === '결석' ? ' ab' : rw._ast === '지각' ? ' lt' : '') + '" data-stu="' + esc(rw.student) + '" data-cid="' + esc(x.id) + '"' + (rw._oid ? ' data-oid="' + esc(rw._oid) + '" data-obk="' + esc(rw._obk) + '"' : '') + (rw._aid ? ' data-aid="' + esc(rw._aid) + '" data-abk="' + esc(rw._abk) + '"' : '') + ' title="' + esc([rw.school, ctx.pd[rw.student] ? '입학예정 · ' + ctx.pd[rw.student] : '', ctx.nt[rw.student], rw._stay, rw._once, rw._away, rw._att].filter(Boolean).join(' · ')) + '">' + esc(ctx.lv[rw.student] ? '(' + rw.student + ')' : rw.student) + '</button>';
           }).join('') + '</div></div>';
       });
     });
@@ -593,7 +609,7 @@
     var cands = CLS.filter(function(x){ return x.id !== fromC.id && kindKey(x) === k; })
       .sort(function(a, b){ return DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || mins(a.start) - mins(b.start) || cenIdx(a.center) - cenIdx(b.center); });
     openModal(
-      '<h3>학생 이동 — ' + esc(MV.name) + '</h3>' + mvTypeHtml() +
+      '<h3>학생 이동 — ' + esc(MV.name) + '</h3>' + attRowHtml() + mvTypeHtml() +
       '<p class="mdesc">' + esc(MV.fromLabel) + ' 에서 이동. 같은 종류(<b>' + esc((fromC.grade || '') + ' ' + (slotOf(fromC) === 'ga' ? '가·문학·수업' : '나·독서')) + ' · ' + esc(fromC._bk || '정규') + ' 시간표</b>) 반:</p>' +
       (cands.length ? '<div class="pick-list">' + cands.map(function(x){
         var n = count(ctx, x.id).n;
@@ -601,6 +617,47 @@
       }).join('') + '</div>' : '<p class="subnote">같은 종류의 다른 반이 없어요.</p>') +
       '<p class="subnote">다른 종류의 반으로 옮기려면 아래 버튼으로 창을 닫고, 시간표에서 옮길 반을 직접 누르세요.</p>' +
       '<div class="mbtns"><button type="button" data-mv-x>이동 취소</button><button type="button" data-mv-note>특이사항</button><button type="button" data-mv-close>시간표에서 직접 선택</button></div>');
+  }
+  /* 결석·지각 — 날짜가 있는 화면(오늘·주차별)에서 그 날 그 반 수업에 기록. 슈국 스케쥴 출석 창의 결석·지각과 같은 뜻 */
+  function attRowHtml(){
+    if (!MV || !MV.ymd || MV.ymd < START) return '';
+    return '<div class="attrow">' + esc(md(MV.ymd) + ' (' + dayOf(MV.ymd) + ')') + ' 이 수업: <button type="button" data-att-new="결석">결석</button><button type="button" data-att-new="지각">지각</button></div>';
+  }
+  function openAttModal(st, nm, cid, ymd, bk){
+    var c = clsIn(cid, bk);
+    ATT = { st: st, s: nm, cid: cid, ymd: ymd, bk: bk };
+    openModal(
+      '<h3>' + esc(st) + ' 기록 — ' + esc(nm) + '</h3>' +
+      '<p class="mdesc">' + esc(c ? labelOf(c) : cid) + ' · <b>' + esc(md(ymd) + ' (' + dayOf(ymd) + ')') + '</b> · ' + esc(bk) + ' 시간표</p>' +
+      '<textarea id="att-memo" placeholder="' + (st === '지각' ? '메모 (필수) — 미리 연락 여부, 몇 분 지각 등' : '사유 (선택) — 예: 병결, 가족 행사') + '"></textarea>' +
+      '<p class="subnote">12/14 개편 때 슈국 스케쥴 출석 기록으로 함께 옮겨져요(결석자 관리·출석 현황에 보임). 학부모님 결석 알림톡은 보내지 않습니다 — 필요하면 슈국 운영 → 알림톡에서 보내 주세요.</p>' +
+      '<div class="mbtns"><button type="button" data-mv-close>취소</button><button type="button" class="primary" data-att-go>' + esc(st) + ' 기록</button></div>');
+  }
+  var ATT = null;
+  function submitAtt(){
+    if (!ATT) return;
+    var a = ATT, memo = ($('att-memo') ? $('att-memo').value : '').trim().slice(0, 200);
+    if (a.st === '지각' && !memo){ toast('지각은 메모를 적어 주세요.'); return; }
+    var rec = { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), by: ME, s: a.s, cid: a.cid, ymd: a.ymd, st: a.st, memo: memo };
+    closeModal(); ATT = null;
+    saveMeta(function(m){ var l = (m.att || []).filter(function(x){ return !(x.s === rec.s && x.cid === rec.cid && x.ymd === rec.ymd); }); l.push(rec); if (l.length > 3000) l = l.slice(-3000); m.att = l; }, a.bk).then(function(){
+      SEL = ''; MV = null; toast(rec.s + ' — ' + md(rec.ymd) + ' ' + rec.st + '으로 기록했어요.'); render();
+    }).catch(function(e){ toast('저장하지 못했습니다 — ' + e.message); });
+  }
+  function openAttManage(aid, bk, oid, obk){
+    var a = attAll().filter(function(x){ return x.id === aid && x._bk === bk; })[0]; if (!a) return;
+    var c = clsIn(a.cid, bk);
+    openModal(
+      '<h3>' + esc(a.st) + ' — ' + esc(a.s) + '</h3>' +
+      '<p class="mdesc">' + esc(c ? labelOf(c) : a.cid) + ' · <b>' + esc(md(a.ymd) + ' (' + dayOf(a.ymd) + ')') + '</b></p>' +
+      '<p class="mdesc">' + (a.memo ? '메모: ' + esc(a.memo) + '<br>' : '') + (a.by ? '기록: ' + esc(a.by) : '') + '</p>' +
+      '<div class="mbtns"><button type="button" data-mv-close>닫기</button>' + (oid ? '<button type="button" data-once-open="' + esc(oid) + '" data-obk="' + esc(obk) + '">1회 이동 보기</button>' : '') +
+      '<button type="button" class="primary" data-att-del="' + esc(aid) + '" data-abk="' + esc(bk) + '">기록 지우기</button></div>');
+  }
+  function cancelAtt(aid, bk){
+    closeModal();
+    saveMeta(function(m){ m.att = (m.att || []).filter(function(x){ return x.id !== aid; }); }, bk).then(function(){ toast('결석·지각 기록을 지웠어요.'); render(); })
+      .catch(function(e){ toast('지우지 못했습니다 — ' + e.message); });
   }
   function mvTypeHtml(){
     if (!MV || !MV.ymd) return '';
@@ -613,7 +670,7 @@
     var cands = CLS.filter(function(x){ return x.id !== fromC.id && kindKey(x) === k && dateIn(wed, x.day) >= START; })
       .sort(function(a, b){ return DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || mins(a.start) - mins(b.start) || cenIdx(a.center) - cenIdx(b.center); });
     openModal(
-      '<h3>학생 이동 — ' + esc(MV.name) + '</h3>' + mvTypeHtml() +
+      '<h3>학생 이동 — ' + esc(MV.name) + '</h3>' + attRowHtml() + mvTypeHtml() +
       '<p class="mdesc">' + esc(MV.fromLabel) + ' · ' + esc(md(MV.ymd) + ' (' + dayOf(MV.ymd) + ')') + ' 수업에서 <b>이번 주(' + esc(md(dateIn(wed, '월')) + '~' + md(dateIn(wed, '일'))) + ')만</b> 옮깁니다. 같은 종류 반:</p>' +
       (cands.length ? '<div class="pick-list">' + cands.map(function(x){
         var d = dateIn(wed, x.day), mm = membersOn(d)[x.id] || [], n = mm.filter(function(r){ return !ctx.lv[r.student] && !r._away; }).length;
@@ -655,6 +712,7 @@
       '<h3>1회 이동 — ' + esc(m.s) + '</h3>' +
       '<p class="mdesc">' + esc(fr ? labelOf(fr) : m.from) + (m.fromYmd ? ' · ' + esc(md(m.fromYmd)) : '') + '<br>→ ' + esc(to ? labelOf(to) : m.to) + ' · <b>' + esc(md(m.ymd) + ' (' + dayOf(m.ymd) + ')') + '</b></p>' +
       '<p class="mdesc">사유: ' + esc(m.reason || '') + (m.by ? '<br>기록: ' + esc(m.by) : '') + '</p>' +
+      (m.ymd >= START ? '<div class="attrow">' + esc(md(m.ymd)) + ' 이 수업: <button type="button" data-att-new="결석" data-att-s="' + esc(m.s) + '" data-att-c="' + esc(m.to) + '" data-att-d="' + esc(m.ymd) + '" data-att-b="' + esc(bk) + '">결석</button><button type="button" data-att-new="지각" data-att-s="' + esc(m.s) + '" data-att-c="' + esc(m.to) + '" data-att-d="' + esc(m.ymd) + '" data-att-b="' + esc(bk) + '">지각</button></div>' : '') +
       '<div class="mbtns"><button type="button" data-mv-close>닫기</button><button type="button" class="primary" data-once-del="' + esc(oid) + '" data-obk="' + esc(bk) + '">1회 이동 취소</button></div>');
   }
   function cancelOnce(oid, bk){
@@ -780,6 +838,15 @@
     if (ev.target.closest('[data-rm-go]')){ submitRemove(); return; }
     var ns = ev.target.closest('[data-note-save]'); if (ns){ saveNote(ns.getAttribute('data-note-save')); return; }
     var mvt = ev.target.closest('[data-mvt]'); if (mvt && MV){ MV.type = mvt.getAttribute('data-mvt'); var fc = byIdC(MV.fromId); if (fc) openMovePicker(fc); return; }
+    var an = ev.target.closest('[data-att-new]'); if (an){
+      var st = an.getAttribute('data-att-new');
+      if (an.getAttribute('data-att-s')) openAttModal(st, an.getAttribute('data-att-s'), an.getAttribute('data-att-c'), an.getAttribute('data-att-d'), an.getAttribute('data-att-b'));
+      else if (MV) openAttModal(st, MV.name, MV.fromId, MV.ymd, MV.bk);
+      return;
+    }
+    if (ev.target.closest('[data-att-go]')){ submitAtt(); return; }
+    var adl = ev.target.closest('[data-att-del]'); if (adl){ cancelAtt(adl.getAttribute('data-att-del'), adl.getAttribute('data-abk')); return; }
+    var oo = ev.target.closest('[data-once-open]'); if (oo){ openOnceManage(oo.getAttribute('data-once-open'), oo.getAttribute('data-obk')); return; }
     var ot = ev.target.closest('[data-once-to]'); if (ot){ var oc = byIdC(ot.getAttribute('data-once-to')); if (oc) openOnceModal(oc); return; }
     var og = ev.target.closest('[data-once-go]'); if (og){ submitOnce(og.getAttribute('data-once-go')); return; }
     var od = ev.target.closest('[data-once-del]'); if (od){ cancelOnce(od.getAttribute('data-once-del'), od.getAttribute('data-obk')); return; }
@@ -787,7 +854,8 @@
     var mg = ev.target.closest('[data-mv-go]'); if (mg){ moveTo(mg.getAttribute('data-mv-go')); return; }
     if (ev.target.id === 'modal'){ closeModal(); return; }
     if (ev.target.id === 'mv-cancel'){ cancelMove(); return; }
-    var s = ev.target.closest('[data-stu]'); if (s && s.getAttribute('data-oid') && !SEL){ ev.stopPropagation(); openOnceManage(s.getAttribute('data-oid'), s.getAttribute('data-obk')); return; }
+    var s = ev.target.closest('[data-stu]'); if (s && s.getAttribute('data-aid') && !SEL){ ev.stopPropagation(); openAttManage(s.getAttribute('data-aid'), s.getAttribute('data-abk'), s.getAttribute('data-oid'), s.getAttribute('data-obk')); return; }
+    if (s && s.getAttribute('data-oid') && !SEL){ ev.stopPropagation(); openOnceManage(s.getAttribute('data-oid'), s.getAttribute('data-obk')); return; }
     if (s){ ev.stopPropagation(); var nm = s.getAttribute('data-stu'); if (SEL === nm) cancelMove(); else if (!SEL) startMove(nm, s.getAttribute('data-cid')); return; }
     var c = ev.target.closest('[data-cls]'); if (c){ if (SEL && MV && c.getAttribute('data-cls') !== MV.fromId){ var tg = byIdC(c.getAttribute('data-cls')); if (tg){ if (MV.type === 'once') openOnceModal(tg); else openMoveModal(tg); } } return; }
     var bb = ev.target.closest('[data-book]'); if (bb){ BOOK = bb.getAttribute('data-book'); if (SEL) cancelMove(); drawFilters(); render(); return; }
