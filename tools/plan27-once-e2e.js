@@ -17,7 +17,7 @@ let CFG = [{ id: 1, plan: '27전체-정규', cap: 9, updated_at: '2026-12-01T00:
   { id: 'B', center: '화정센터', teacher: '승연', grade: '고1', part: '가', name: '고1 가', day: '토', start: '11:00', end: '12:30' },
   { id: 'C', center: '화정센터', teacher: '지원', grade: '고1', part: '나', name: '고1 나', day: '금', start: '5:30', end: '7:00' },
   { id: '__meta' }] }];
-let STU = [{ id: 1, plan: '27전체-정규', student: '김가나', school: '화정고', ga: 'A', na: 'C' }, { id: 2, plan: '27전체-정규', student: '이다라', school: '화정고', ga: 'B', na: 'C' }];
+let STU = [{ id: 1, plan: '27전체-정규', student: '김가나', school: '화정고', ga: 'A', na: 'C' }, { id: 2, plan: '27전체-정규', student: '이다라', school: '화정고', ga: 'B', na: 'C' }, { id: 3, plan: '27전체-정규', student: '박퇴원', school: '화정고', ga: 'A', na: 'C', excluded: true }];
 let stamp = 0;
 function match(row, sp){
   for (const [k, v] of sp){ if (['select', 'order', 'limit'].includes(k)) continue;
@@ -63,6 +63,7 @@ function match(row, sp){
 
   console.log('① 주차별 확대 → 1회 이동 고르기');
   await chip('김가나', 'A').waitFor();
+  ok(await page.locator('.chip[data-stu="박퇴원"]').count() === 0, '계획에서 뺀 학생(퇴원)은 반에 안 보임');
   await chip('김가나', 'A').click();
   await page.waitForSelector('#modal.on');
   ok(await page.locator('[data-mvt="once"]').count() === 1, '이동 창에 [이번 주만 1회 이동]');
