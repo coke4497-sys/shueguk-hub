@@ -274,6 +274,16 @@
             <div class="pick-foot"><span id="atHint">반을 고르면 그 반 학생이 보입니다 — 누르면 담겨요</span><b id="atCount"></b></div></div>
             <div id="atExtra"></div>
           </div>
+          <!-- 신입생 등록 안내(newstu) — 학생 한 명을 골라 첫 수업·장소를 적어 보낸다(2026-12-12 원장님 "알림톡 메뉴에 다른 길을") -->
+          <div id="nsBox" style="display:none">
+            <label class="f" for="nsQ">신입생 (최근 등록한 학생부터 보여요)</label>
+            <div class="cls-bar"><input type="text" id="nsQ" list="nsList" placeholder="이름을 쓰고 목록에서 고르세요" autocomplete="off" oninput="nsPick()"><datalist id="nsList"></datalist></div>
+            <p class="muted" id="nsWho" style="margin:6px 0 0;"></p>
+            <label class="f" for="nsFirst">첫 수업 (예: 12/20(일) 1:30 정리정독 중1)</label>
+            <input type="text" id="nsFirst" maxlength="60" placeholder="날짜(요일) 시각 반 이름" oninput="NS.first = this.value.trim(); refresh()" autocomplete="off">
+            <label class="f" for="nsPlace">수업 장소</label>
+            <select id="nsPlace" onchange="NS.place = this.value; refresh()"></select>
+          </div>
 
           <label class="f">받는 분</label>
           <div class="whos" id="whos">
@@ -429,6 +439,7 @@
   function expand(){
     const out = {}, miss = [], dup = [];
     const put = s => { out[s.key] = s; };
+    if (isNs(curKind())){ const s = STUS.find(x => x.key === NS.key); return { list: s ? [s] : [], miss, dup }; }
     if (isAtt(curKind())){ ATT.stus.forEach(k => { const s = STUS.find(x => x.key === k); if (s) put(s); }); return { list: Object.keys(out).map(k => out[k]), miss, dup }; }
     if (MODE === 'all') STUS.forEach(put);
     if (MODE === 'grade') STUS.filter(s => SEL.grade.indexOf(gradeShort(s.grade)) >= 0).forEach(put);
@@ -444,6 +455,7 @@
   }
   function picked(){
     if (isAtt(curKind())) return ATT.cls ? ATT.stus.length : 0;
+    if (isNs(curKind())) return NS.key ? 1 : 0;
     if (MODE === 'all') return 1;
     return MODE === 'cls' ? SEL.cls.length : SEL[MODE === 'stu' ? 'stu' : MODE].length;
   }
@@ -553,7 +565,9 @@
   function curKind(){ return $('kindSel').value; }
   function noticeKinds(){ const t = (CFG && CFG.templates) || {}; return Object.keys(t).filter(k => t[k].notice || /^notice/.test(k)); }
   function attKinds(){ const t = (CFG && CFG.templates) || {}; return ATT_KINDS.filter(k => t[k]); }
-  function kinds(){ return noticeKinds().concat(attKinds()); }
+  function kinds(){ return noticeKinds().concat(attKinds(), nsKinds()); }
+  function nsKinds(){ const t = (CFG && CFG.templates) || {}; return t.newstu ? ['newstu'] : []; }
+  const isNs = k => k === 'newstu';
   function tplOf(k){ return CFG && CFG.templates && CFG.templates[k]; }
   /* 종류별 추가 변수(모의고사 #{신청일} 등) — 기본 셋 밖의 변수는 입력 칸을 만들고 다 채워야 보낸다.
    * 칸은 종류를 바꿀 때만 다시 그린다(입력 중에 다시 그리면 한글 조합이 끊긴다). */
@@ -563,7 +577,7 @@
   function xVals(){ const o = {}; document.querySelectorAll('.xvar').forEach(el => { o[el.dataset.var] = el.value.trim(); }); return o; }
   function kindChanged(){
     attSync();
-    const xs = isAtt(curKind()) ? [] : extraVars(tplOf($('kindSel').value)), keep = xVals();
+    const xs = (isAtt(curKind()) || isNs(curKind())) ? [] : extraVars(tplOf($('kindSel').value)), keep = xVals();
     $('xvars').innerHTML = xs.map(v => '<label class="f">' + esc(v) + ' (알림톡 안내 문구에 들어갑니다)</label>' +
       '<input type="text" class="xvar" data-var="' + esc(v) + '" maxlength="60" placeholder="' + esc(X_HINT[v] || '') + '" value="' + esc(keep[v] != null ? keep[v] : (X_DEFAULT[v] || '')) + '" oninput="refresh()" autocomplete="off">').join('');
     refresh();
@@ -573,7 +587,7 @@
       const ks = kinds(), st = $('cfgState'), was = $('kindSel').value;   // 설정을 다시 읽어도 고른 종류는 유지
       const opt = k => { const t = tplOf(k); return '<option value="' + esc(k) + '"' + (t.ready ? '' : ' disabled') + '>' + esc(t.label) + (t.ready ? '' : ' (준비 전)') + '</option>'; };
       const grp = (label, list) => list.length ? '<optgroup label="' + label + '">' + list.map(opt).join('') + '</optgroup>' : '';
-      $('kindSel').innerHTML = ks.length ? grp('공지 알림', noticeKinds()) + grp('출석 알림 — 수업·학생을 골라 보냅니다', attKinds()) : '<option value="">종류 없음</option>';
+      $('kindSel').innerHTML = ks.length ? grp('공지 알림', noticeKinds()) + grp('출석 알림 — 수업·학생을 골라 보냅니다', attKinds()) + grp('신입생 알림 — 학생 한 명을 골라 보냅니다', nsKinds()) : '<option value="">종류 없음</option>';
       const first = ks.find(k => tplOf(k).ready); if (first) $('kindSel').value = (was && tplOf(was) && tplOf(was).ready) ? was : first;
       if (!CFG){ st.className = 'state bad'; st.textContent = '알림톡 설정을 불러오지 못했습니다. 새로고침해 주세요.'; }
       else if (!CFG.ready){ st.className = 'state bad'; st.textContent = '알림톡 설정 전입니다. [알림톡 설정] 탭에서 솔라피 정보를 넣어 주세요.'; }
@@ -592,7 +606,7 @@
     b.innerHTML = row('솔라피 API 키 · Secret', has.key && has.secret, '저장됨', '없음', '발송에 꼭 필요합니다') +
       row('문자 대체 발신번호', has.from, '저장됨', '없음', '카카오톡을 못 받는 번호는 문자로 갑니다');
     $('pfBadge').className = 'bdg' + (has.pfId ? '' : ' no'); $('pfBadge').textContent = has.pfId ? '연결됨' : '없음';
-    const all = attKinds().concat(noticeKinds()), okN = all.filter(k => t[k].ready).length;
+    const all = attKinds().concat(noticeKinds(), nsKinds()), okN = all.filter(k => t[k].ready).length;
     $('tplCount').textContent = '승인 ' + okN + ' / ' + all.length;
     tp.innerHTML = all.map(k => '<span class="bdg tp' + (t[k].ready ? '' : ' wait') + '">' + esc(t[k].label) + ' ' + (t[k].ready ? '승인됨' : '준비 전') + '</span>').join('');
     $('tplTexts').innerHTML = all.map(k => '<p class="tpl-h">' + esc(t[k].label) + '</p><div class="prev">' + esc(t[k].text) +
@@ -661,12 +675,14 @@
   function attNowHM(){ const d = new Date(Date.now() + 9 * 3600e3), h = d.getUTCHours(), m = d.getUTCMinutes(); return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m; }
   /* 종류를 바꿀 때 — 출석 종류면 수업 상자를 열고(제목·받을 학생 고르기는 숨김) 날짜 범위·종류별 칸을 맞춘다. 예약은 결석 예고만(백엔드가 그 밖은 거절) */
   function attSync(){
-    const k = curKind(), att = isAtt(k);
-    $('noticeBox').style.display = att ? 'none' : '';
+    const k = curKind(), att = isAtt(k), ns = isNs(k), own = att || ns;
+    $('noticeBox').style.display = own ? 'none' : '';
     $('attBox').style.display = att ? '' : 'none';
-    $('pickLabel').style.display = att ? 'none' : ''; $('modeSeg').style.display = att ? 'none' : ''; $('pickMain').style.display = att ? 'none' : '';
-    $('when').style.display = (att && k !== 'preabsent') ? 'none' : '';
-    if (att && k !== 'preabsent' && SCHED) setWhen(false);
+    $('nsBox').style.display = ns ? '' : 'none';
+    $('pickLabel').style.display = own ? 'none' : ''; $('modeSeg').style.display = own ? 'none' : ''; $('pickMain').style.display = own ? 'none' : '';
+    $('when').style.display = (own && k !== 'preabsent') ? 'none' : '';
+    if (own && k !== 'preabsent' && SCHED) setWhen(false);
+    if (ns) nsFill();
     if (!att) return;
     const d = $('attDate'), today = kstYmd(), tomorrow = kstYmd(1);
     d.min = k === 'preabsent' ? today : (k === 'absent' ? '' : today);   // 결석 예고도 당일 가능(2026-11-13 원장님)
@@ -772,11 +788,33 @@
   function attTitle(){ return attWhen(ATT.cls, ATT.ymd) + (ATT.cls ? ' ' + ATT.cls.name : ''); }
   $('attDate').value = kstYmd();
 
+  /* ── 신입생 등록 안내(newstu) — 슈퍼스타 관리 신입 등록 완료 상자(nwBox)와 같은 값을 보낸다.
+   * 변수 학생명(끝 알파벳 뗌)·첫수업·장소·접근코드, 중복 키 date 'N:오늘|신입'·cls '신입'(같은 날 두 번 안 감).
+   * 장소 문구는 superstar.html NW_PLACE 와 같은 표 — 바뀌면 둘 다. */
+  const NS = { key: '', first: '', place: '' };
+  const NS_PLACES = ['슈국 본원 (고양시 덕양구 화중로76 대감빌딩 5층)', '정리정독 중등센터 (고양시 덕양구 화중로60 화정빌딩 6층)', '화정센터 (고양시 덕양구 화신로278 세일빌딩 4층)',
+    '민트초코센터 (고양시 덕양구 화신로278 세일빌딩 3층)', '도래울센터 (고양시 덕양구 도래울로52 센터프라자 2층)'];
+  function nsLabel(s){ return s.name + ' · ' + [s.school, gradeShort(s.grade)].filter(Boolean).join(' ') + (s.reg ? ' · ' + (+s.reg.slice(5, 7)) + '/' + (+s.reg.slice(8, 10)) + ' 등록' : ''); }
+  function nsFill(){
+    const list = STUS.slice().sort((a, b) => String(b.reg || '').localeCompare(String(a.reg || '')) || (+b.key - +a.key));
+    $('nsList').innerHTML = list.map(s => '<option value="' + esc(nsLabel(s)) + '"></option>').join('');
+    if (!$('nsPlace').options.length) $('nsPlace').innerHTML = '<option value="">장소를 고르세요</option>' + NS_PLACES.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('');
+    $('nsPlace').value = NS.place;
+  }
+  function nsPick(){
+    const v = $('nsQ').value.trim(), s = STUS.find(x => nsLabel(x) === v);
+    NS.key = s ? s.key : '';
+    $('nsWho').textContent = s ? '학생 ' + (phone(s.phone_student) ? '번호 있음' : '번호 없음') + ' · 학부모님1 ' + (phone(s.phone_parent1) ? '있음' : '없음') + ' · 학부모님2 ' + (phone(s.phone_parent2) ? '있음' : '없음') + (s.code ? '' : ' · 학생 페이지 링크(접근코드)가 없어요') : (v ? '목록에서 학생을 골라 주세요' : '');
+    refresh();
+  }
+  function nsMissing(){ const m = []; if (!NS.key) m.push('신입생'); if (!NS.first) m.push('첫 수업'); if (!NS.place) m.push('수업 장소'); return m; }
+  const nsPlain = n => String(n || '').replace(/[A-Z]$/, '');
+
   /* ── 요약·미리보기 — 보낼 건을 PLAN 에 모아 둔다 ── */
   function whos(){ return Array.from(document.querySelectorAll('.who:checked')).map(x => x.value); }
   function refresh(){
     PLAN = null;
-    const kind = $('kindSel').value, tpl = tplOf(kind), att = isAtt(kind), av = att ? attVars() : null, title = att ? attTitle() : $('title').value.trim(), ws = whos();
+    const kind = $('kindSel').value, tpl = tplOf(kind), att = isAtt(kind), ns = isNs(kind), av = att ? attVars() : ns ? { '첫수업': NS.first, '장소': NS.place } : null, title = att ? attTitle() : ns ? '신입' : $('title').value.trim(), ws = whos();
     const e = picked() && STUS.length ? expand() : { list: [], miss: [], dup: [] };
     const items = [], nophone = [], nocode = [], same = [], seenTo = {};
     /* 같은 번호는 한 통만(2026-10-22 원장님 선택) — 형제가 학부모님 번호를 같이 쓰거나 학부모님1·2 칸에 같은 번호가 있으면
@@ -794,7 +832,7 @@
     });
     const people = e.list.length - nophone.length - nocode.length;
     let h = '';
-    if (!picked()) h = '<span class="muted">' + (att ? (ATT.cls ? '보낼 학생을 눌러 담아 주세요.' : '수업(반)을 골라 주세요.') : MODE_NAME[MODE] + '을(를) 골라 주세요.') + '</span>';
+    if (!picked()) h = '<span class="muted">' + (ns ? '신입생을 골라 주세요.' : att ? (ATT.cls ? '보낼 학생을 눌러 담아 주세요.' : '수업(반)을 골라 주세요.') : MODE_NAME[MODE] + '을(를) 골라 주세요.') + '</span>';
     else if (!STUS.length) h = '<span class="muted">재원 명단을 불러오는 중…</span>';
     else {
       h = '학생 <b>' + people + '명</b>' + (ws.length ? '의 ' + esc(whoLbl(ws.join('·'))) + '에게 <b>' + items.length + '건</b>' : '') + ' 보냅니다.' +
@@ -810,36 +848,36 @@
     $('sum').innerHTML = h;
     $('pickCount').textContent = (picked() && STUS.length) ? '학생 ' + people + '명' : '';
     document.querySelectorAll('#whos label').forEach(l => { const c = l.querySelector('input'); l.classList.toggle('on', !!(c && c.checked)); });
-    const xv = att ? {} : xVals(), xs = att ? [] : extraVars(tpl), xmiss = att ? attMissing() : xs.filter(v => !xv[v]);
+    const xv = (att || ns) ? {} : xVals(), xs = (att || ns) ? [] : extraVars(tpl), xmiss = att ? attMissing() : ns ? nsMissing() : xs.filter(v => !xv[v]);
     $('prevTitle').textContent = tpl ? String(tpl.text || '').split('\n')[0] : '종류를 고르면 보여요';
-    const pv = att ? Object.assign({}, ...Object.keys(av).map(v => ({ [v]: av[v] || '(' + v + ')' }))) : Object.assign({}, ...xs.map(v => ({ [v]: xv[v] || '(' + v + ')' })), { '제목': title || '(제목)' });
-    $('prev').innerHTML = tpl ? esc(fill(tpl.text, Object.assign(pv, { '학생명': items[0] ? items[0].student : '○○○' }))) +
+    const pv = (att || ns) ? Object.assign({}, ...Object.keys(av).map(v => ({ [v]: av[v] || '(' + v + ')' }))) : Object.assign({}, ...xs.map(v => ({ [v]: xv[v] || '(' + v + ')' })), { '제목': title || '(제목)' });
+    $('prev').innerHTML = tpl ? esc(fill(tpl.text, Object.assign(pv, { '학생명': items[0] ? (ns ? nsPlain(items[0].student) : items[0].student) : '○○○' }))) +
       (tpl.buttons || []).map(b => '<div class="pbtn">' + esc(b.name) + '</div>').join('') : '<span class="muted">종류를 고르면 문구가 보입니다.</span>';
     let note = '';
     if (!tpl || !tpl.ready) note = '보낼 수 있는 종류를 골라 주세요';
     else if (!att && !title) note = '제목을 넣어 주세요';
-    else if (xmiss.length) note = xmiss.join('·') + '을(를) ' + (att ? '골라' : '넣어') + ' 주세요';
+    else if (xmiss.length) note = xmiss.join('·') + '을(를) ' + ((att || ns) ? '골라' : '넣어') + ' 주세요';
     else if (!ws.length) note = '받는 분을 한 명 이상 골라 주세요';
     else if (!items.length) note = picked() ? '보낼 학생이 없습니다' : '';
     else if (SCHED && !schedVal()) note = '예약 날짜·시각을 골라 주세요';
     $('goNote').textContent = note || (items.length ? '받는 분 ' + ws.length + '명 × 학생 ' + people + '명 → ' + items.length + '건' + (same.length ? ' (같은 번호 ' + same.length + '건은 한 통으로)' : '') : '');
     $('goBtn').disabled = !!note || !items.length || SENDING;
     if (!SENDING) $('goBtn').textContent = SCHED ? (schedVal() ? '예약하기 · ' + schedLabel(schedVal()) : '예약하기') : '알림톡 보내기';
-    if (!note && items.length) PLAN = { kind, label: tpl.label, title, items, people, xv: att ? av : xv, att: att ? { ymd: ATT.ymd, cls: ATT.cls.name } : null, sched: SCHED ? schedVal() : '' };
+    if (!note && items.length) PLAN = { kind, label: tpl.label, title, items, people, xv: (att || ns) ? av : xv, att: att ? { ymd: ATT.ymd, cls: ATT.cls.name } : null, ns: ns ? { first: NS.first } : null, sched: SCHED ? schedVal() : '' };
   }
 
   /* ── 보내기 — 확인 창 뒤 50건씩 ── */
   function sendAll(){
     const p = PLAN; if (!p || SENDING) return;
     if (p.sched && !schedOk(p.sched)){ toast('예약 시각이 너무 가깝습니다. 다시 골라 주세요.'); fillSched(); refresh(); return; }
-    const tail = p.att ? '\n\n' + p.title + '\n' + p.items.map(it => it.student).filter((v, i, a) => a.indexOf(v) === i).join(', ') : '\n\n▶ ' + p.title;
+    const tail = p.ns ? '\n\n' + p.items[0].student + ' · 첫 수업 ' + p.ns.first : p.att ? '\n\n' + p.title + '\n' + p.items.map(it => it.student).filter((v, i, a) => a.indexOf(v) === i).join(', ') : '\n\n▶ ' + p.title;
     if (!confirm(p.sched
         ? '“' + p.label + '” 알림톡을 ' + schedLabel(p.sched) + '에 학생 ' + p.people + '명에게 ' + p.items.length + '건 보내도록 예약할까요?' + tail
         : '“' + p.label + '” 알림톡을 학생 ' + p.people + '명에게 ' + p.items.length + '건 보낼까요?' + tail)) return;
     SENDING = true; $('goBtn').disabled = true; $('goBtn').textContent = p.sched ? '예약하는 중…' : '보내는 중…';
     // 공지 화면과 같은 중복 키 — 예약은 보낼 날짜로(그날 같은 제목이 두 번 가지 않게)
     // 출석 알림은 슈국 스케쥴 출석 창과 같은 키(수업일 yyyy-MM-dd · 반이름) — 어느 쪽에서 보냈든 같은 학생·수업·받는 분은 두 번 가지 않는다
-    const ref = p.att ? p.att.ymd : 'N:' + (p.sched ? p.sched.slice(0, 10) : kstYmd()) + '|' + p.title;
+    const ref = p.ns ? 'N:' + kstYmd() + '|신입' : p.att ? p.att.ymd : 'N:' + (p.sched ? p.sched.slice(0, 10) : kstYmd()) + '|' + p.title;
     const chunks = []; for (let i = 0; i < p.items.length; i += BATCH) chunks.push(p.items.slice(i, i + BATCH));
     let ok = 0, err = ''; const dup = [], bad = [];
     /* 한 묶음 보내기 — 답이 이상하거나(구글 서버가 엉뚱한 답을 주는 때가 있다, 2026-10-22 실제로 50건은 나갔는데
@@ -848,8 +886,8 @@
      * 나간 것이라 '보냄'으로 센다. 그래도 안 되면 그 묶음만 실패로 적고 다음 묶음으로 넘어간다(멈추지 않음). */
     const WAIT = window.__alimRetryWait != null ? window.__alimRetryWait : 4000;
     const sendChunk = (ch, attempt) => post({ action: 'alimSend', kind: p.kind, by: SENT_BY, schedule: p.sched || undefined,
-        items: ch.map(it => ({ student: it.student, to: it.to, who: it.who, cls: p.att ? p.att.cls : '공지', date: ref,
-          vars: p.att ? Object.assign({}, p.xv, { '학생명': it.student }) : Object.assign({}, p.xv, { '학생명': it.student, '제목': p.title, '접근코드': it.code }) })) })
+        items: ch.map(it => ({ student: it.student, to: it.to, who: it.who, cls: p.ns ? '신입' : p.att ? p.att.cls : '공지', date: ref,
+          vars: p.ns ? Object.assign({}, p.xv, { '학생명': nsPlain(it.student), '접근코드': it.code }) : p.att ? Object.assign({}, p.xv, { '학생명': it.student }) : Object.assign({}, p.xv, { '학생명': it.student, '제목': p.title, '접근코드': it.code }) })) })
       .then(res => (res && res.result === 'success' && Array.isArray(res.sent)) ? res : Promise.reject(new Error((res && res.message) || '알 수 없는 답')))
       .then(res => {
         ok += res.okCount || 0;
@@ -1036,11 +1074,11 @@
       '<div class="msgbox">' + esc(body) + '</div><div class="msgnote">' + esc(note) + '</div></details>';
   }
   /* ── 시작 ── */
-  sbAll('/students?select=id,name,school,grade,code,enrolled,phone_student,phone_parent1,phone_parent2&order=seq,id').then(rows => {
+  sbAll('/students?select=id,name,school,grade,code,enrolled,reg_date,phone_student,phone_parent1,phone_parent2&order=seq,id').then(rows => {
     STUS = rows.filter(r => String(r.name || '').trim() && !/^(퇴원|n|no|off|x|중단|비재원|졸업)$/i.test(String(r.enrolled || '').trim()))
-      .map(r => ({ key: String(r.id), name: String(r.name).trim(), school: String(r.school || '').trim(), grade: String(r.grade || ''), code: String(r.code || '').trim(),
+      .map(r => ({ key: String(r.id), name: String(r.name).trim(), school: String(r.school || '').trim(), grade: String(r.grade || ''), code: String(r.code || '').trim(), reg: String(r.reg_date || ''),
                    phone_student: r.phone_student, phone_parent1: r.phone_parent1, phone_parent2: r.phone_parent2 }));
-    fillPickers(); refresh(); renderLog();   // 명단이 온 뒤 기록의 이름 설명(학교·연락처)을 채운다
+    fillPickers(); if (isNs(curKind())) nsFill(); refresh(); renderLog();   // 명단이 온 뒤 기록의 이름 설명(학교·연락처)을 채운다
   }).catch(() => { $('sum').innerHTML = '<div class="warn">재원 명단을 불러오지 못했습니다. 새로고침해 주세요.</div>'; });
   setMode('cls');
   setBook('정규');
