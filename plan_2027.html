@@ -630,7 +630,7 @@
       '<h3>' + esc(st) + ' 기록 — ' + esc(nm) + '</h3>' +
       '<p class="mdesc">' + esc(c ? labelOf(c) : cid) + ' · <b>' + esc(md(ymd) + ' (' + dayOf(ymd) + ')') + '</b> · ' + esc(bk) + ' 시간표</p>' +
       '<textarea id="att-memo" placeholder="' + (st === '지각' ? '메모 (필수) — 미리 연락 여부, 몇 분 지각 등' : '사유 (선택) — 예: 병결, 가족 행사') + '"></textarea>' +
-      '<p class="subnote">12/14 개편 때 슈국 스케쥴 출석 기록으로 함께 옮겨져요(결석자 관리·출석 현황에 보임). 학부모님 결석 알림톡은 보내지 않습니다 — 필요하면 슈국 운영 → 알림톡에서 보내 주세요.</p>' +
+      '<p class="subnote">12/14 개편 때 슈국 스케쥴 출석 기록으로 함께 옮겨져요(결석자 관리·출석 현황에 보임). 결석 알림톡은 자동으로 가지 않습니다. 오늘 지각이면 기록한 뒤 지각 등원 알림톡 창이 열려요.</p>' +
       '<div class="mbtns"><button type="button" data-mv-close>취소</button><button type="button" class="primary" data-att-go>' + esc(st) + ' 기록</button></div>');
   }
   var ATT = null;
@@ -642,6 +642,7 @@
     closeModal(); ATT = null;
     saveMeta(function(m){ var l = (m.att || []).filter(function(x){ return !(x.s === rec.s && x.cid === rec.cid && x.ymd === rec.ymd); }); l.push(rec); if (l.length > 3000) l = l.slice(-3000); m.att = l; }, a.bk).then(function(){
       SEL = ''; MV = null; toast(rec.s + ' — ' + md(rec.ymd) + ' ' + rec.st + '으로 기록했어요.'); render();
+      if (rec.st === '지각' && rec.ymd === kstToday()) openLateAlim(rec.id, a.bk);
     }).catch(function(e){ toast('저장하지 못했습니다 — ' + e.message); });
   }
   function openAttManage(aid, bk, oid, obk){
@@ -650,7 +651,9 @@
     openModal(
       '<h3>' + esc(a.st) + ' — ' + esc(a.s) + '</h3>' +
       '<p class="mdesc">' + esc(c ? labelOf(c) : a.cid) + ' · <b>' + esc(md(a.ymd) + ' (' + dayOf(a.ymd) + ')') + '</b></p>' +
-      '<p class="mdesc">' + (a.memo ? '메모: ' + esc(a.memo) + '<br>' : '') + (a.by ? '기록: ' + esc(a.by) : '') + '</p>' +
+      '<p class="mdesc">' + (a.memo ? '메모: ' + esc(a.memo) + '<br>' : '') + (a.by ? '기록: ' + esc(a.by) : '') +
+        (a.alim ? '<br>지각 등원 알림톡: ' + esc(a.alim.who) + '께 보냄 ' + esc(a.alim.hm || '') : '') + '</p>' +
+      (a.st === '지각' && a.ymd === kstToday() ? '<div class="mbtns"><button type="button" data-late-alim="' + esc(aid) + '" data-abk="' + esc(bk) + '">' + (a.alim ? '지각 등원 알림톡 다시 보기' : '지각 등원 알림톡 보내기') + '</button></div>' : '') +
       '<div class="mbtns"><button type="button" data-mv-close>닫기</button>' + (oid ? '<button type="button" data-once-open="' + esc(oid) + '" data-obk="' + esc(obk) + '">1회 이동 보기</button>' : '') +
       '<button type="button" class="primary" data-att-del="' + esc(aid) + '" data-abk="' + esc(bk) + '">기록 지우기</button></div>');
   }
@@ -658,6 +661,89 @@
     closeModal();
     saveMeta(function(m){ m.att = (m.att || []).filter(function(x){ return x.id !== aid; }); }, bk).then(function(){ toast('결석·지각 기록을 지웠어요.'); render(); })
       .catch(function(e){ toast('지우지 못했습니다 — ' + e.message); });
+  }
+  /* 지각 등원 알림톡(2026-12-12 원장님 "2027 시간표에 지각 알림톡도") — 슈국 스케쥴 출석 창과 같은 템플릿 '지각 등원 안내'(arrived)·같은 값:
+   * 수업일 'M/D(요일) 시작' · 반이름 · 등원시각, 중복 키 date = 수업일 · cls = 반이름. 템플릿이 '지금 등원했습니다'라 오늘 수업만.
+   * 연락처는 재원 명단(students)에서 이름이 같고 학교가 맞는 학생 하나만 — 학교가 다르거나 둘 이상이면 보내지 않는다. 자동 발송 없음. */
+  var REPORT_API = 'https://script.google.com/macros/s/AKfycbzhCncBwn-JlqXARC3wfrWUCuNHzlNK2df0bdhx-w78Xr8mzYUcIYZOJdRi9N4bHtsb/exec', REPORT_KEY = 'sh';
+  var LA = null, LA_WHO = [['학생', 'phone_student', '학생'], ['학부모1', 'phone_parent1', '학부모님1'], ['학부모2', 'phone_parent2', '학부모님2']];
+  function laPhone(v){ var d = String(v || '').replace(/\D/g, ''); return /^01\d{8,9}$/.test(d) ? d : ''; }
+  function laSch(v){ return String(v || '').replace(/\s/g, '').replace(/고등학교$/, '고').replace(/중학교$/, '중').replace(/(고|중)$/, ''); }
+  function laNowHM(){ var d = new Date(Date.now() + 9 * 3600e3), h = d.getUTCHours(), m = d.getUTCMinutes(); return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m; }
+  function laPlain(nm){ return String(nm || '').replace(/^\s*\([^)]*\)\s*/, '').replace(/\(.*\)$/, '').trim(); }
+  function laPending(nm){ var m = String(nm || '').match(/\(([^)]*)\)\s*$/); return !!(m && /입학|예비|미정|입테|상담|체험/.test(m[1])); }
+  function openLateAlim(aid, bk){
+    var a = attAll().filter(function(x){ return x.id === aid && x._bk === bk; })[0]; if (!a) return;
+    var c = clsIn(a.cid, bk), r = rowOf(a.s, bk) || rowOf(a.s) || {}, plain = laPlain(a.s);
+    LA = { aid: aid, bk: bk, a: a, c: c, stu: null, why: '', hm: laNowHM(), sending: false };
+    openModal('<h3>지각 등원 알림톡 — ' + esc(a.s) + '</h3><p class="mdesc">연락처를 찾는 중…</p>');
+    if (laPending(a.s) || !plain){ LA.why = '아직 등록 전 학생이라 연락처를 찾을 수 없습니다.'; laDraw(); return; }
+    api('/students?name=in.(' + enc('"' + plain + '"') + ',' + enc('"' + plain.replace(/A$/, '') + '"') + ')&select=name,school,grade,enrolled,phone_student,phone_parent1,phone_parent2')
+      .then(function(list){
+        list = (list || []).filter(function(x){ return !/^(퇴원|n|no|off|x|중단|비재원|졸업)$/i.test(String(x.enrolled || '').trim()); });
+        var exact = list.filter(function(x){ return x.name === plain; }); if (exact.length) list = exact;
+        var sch = laSch(r.school);
+        if (sch) list = list.filter(function(x){ return laSch(x.school) === sch; });   // 학교가 다른 학생은 잇지 않는다
+        if (list.length === 1) LA.stu = list[0];
+        else LA.why = list.length ? '같은 이름의 학생이 둘 이상이라 가릴 수 없습니다.' : '재원 명단에서 ' + (sch ? r.school + ' ' : '') + plain + ' 학생을 찾지 못했습니다.';
+        laDraw();
+      }).catch(function(e){ LA.why = '연락처를 불러오지 못했습니다 — ' + e.message; laDraw(); });
+  }
+  function laVars(){
+    var a = LA.a, c = LA.c, ymd = a.ymd;
+    return { '학생명': a.s, '수업일': md(ymd) + '(' + dayOf(ymd) + ') ' + (c ? c.start : ''), '반이름': c ? showName(c) : a.cid, '등원시각': LA.hm };
+  }
+  function laDraw(){
+    if (!LA) return;
+    var a = LA.a, v = laVars(), h = '<h3>지각 등원 알림톡 — ' + esc(a.s) + '</h3>' +
+      '<p class="mdesc">' + esc(v['수업일'] + ' ' + v['반이름']) + (a.memo ? ' · 메모: ' + esc(a.memo) : '') + '</p>';
+    if (a.alim) h += '<p class="mdesc"><b>이미 보냈습니다</b> — ' + esc(a.alim.who) + ' · ' + esc(a.alim.hm || '') + (a.alim.by ? ' · ' + esc(a.alim.by) : '') + '</p>';
+    if (!LA.stu){
+      openModal(h + '<p class="mdesc">' + esc(LA.why || '연락처가 없습니다.') + '</p><div class="mbtns"><button type="button" data-mv-close>닫기</button></div>'); return;
+    }
+    var seen = {}, rows = LA_WHO.map(function(w){
+      var ph = laPhone(LA.stu[w[1]]), dup = ph && seen[ph]; if (ph && !dup) seen[ph] = w[2];
+      return '<label style="display:flex;gap:6px;align-items:center;font-size:.9rem;margin:4px 0"><input type="checkbox" class="la-who" value="' + w[0] + '"' + (ph && !dup ? ' checked' : ' disabled') + '> ' + esc(w[2]) +
+        ' <small style="color:#65726B">' + (ph ? (dup ? '같은 번호 — ' + esc(dup) + '께 한 통' : esc(ph.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3'))) : '번호 없음') + '</small></label>';
+    }).join('');
+    h += '<p class="mdesc">' + esc(LA.stu.name + ' · ' + (LA.stu.school || '') + ' ' + (LA.stu.grade || '')) + '</p>' + rows +
+      '<label style="display:block;font-size:.85rem;margin:8px 0 2px">등원 시각</label><input id="la-hm" value="' + esc(LA.hm) + '" style="font:inherit;padding:8px 10px;border:1px solid #D7E3DD;border-radius:10px;width:9em">' +
+      '<div id="la-pv" style="white-space:pre-wrap;background:#FBF6EA;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:.86rem;line-height:1.6"></div>' +
+      '<p class="subnote">미등원 안내를 먼저 보냈던 학생이 뒤늦게 왔을 때 쓰는 알림톡입니다(문구에 그 내용이 있어요). 같은 수업·같은 분에게는 한 번만 갑니다.</p>' +
+      '<div class="mbtns"><button type="button" data-mv-close>닫기</button><button type="button" class="primary" data-la-go' + (LA.sending ? ' disabled' : '') + '>' + (LA.sending ? '보내는 중…' : '알림톡 보내기') + '</button></div>';
+    openModal(h); laPreview();
+  }
+  function laPreview(){
+    if (!LA || !$('la-pv')) return;
+    if ($('la-hm')) LA.hm = $('la-hm').value.trim();
+    var v = laVars();
+    $('la-pv').textContent = '[이수경국어학원] 지각 등원 안내\n' + v['학생명'] + ' 학생이 ' + v['수업일'] + ' ' + v['반이름'] + ' 수업에 지금 등원했습니다. (' + (v['등원시각'] || '__') + ' 도착)\n앞서 보내 드린 미등원 안내는 확인하지 않으셔도 됩니다.';
+  }
+  function laSend(){
+    if (!LA || !LA.stu || LA.sending) return;
+    laPreview();
+    var v = laVars(), whos = Array.prototype.slice.call(document.querySelectorAll('.la-who:checked')).map(function(x){ return x.value; });
+    if (!LA.hm){ toast('등원 시각을 적어 주세요.'); return; }
+    if (!whos.length){ toast('받는 분을 한 명 이상 골라 주세요.'); return; }
+    var items = whos.map(function(w){ var col = LA_WHO.filter(function(x){ return x[0] === w; })[0]; return { student: LA.a.s, to: laPhone(LA.stu[col[1]]), who: w, cls: v['반이름'], date: LA.a.ymd, vars: v }; });
+    var names = whos.map(function(w){ return LA_WHO.filter(function(x){ return x[0] === w; })[0][2]; }).join('·');
+    if (!confirm('“지각 등원 안내” 알림톡을 ' + LA.a.s + ' 학생 ' + names + '께 보낼까요?\n\n' + v['수업일'] + ' ' + v['반이름'] + ' · ' + LA.hm + ' 도착')) return;
+    LA.sending = true; laDraw();
+    var la = LA;
+    fetch(REPORT_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pw: REPORT_KEY, action: 'alimSend', kind: 'arrived', by: ME, items: items }) })
+      .then(function(r){ return r.json(); })
+      .then(function(res){
+        if (!res || res.result !== 'success' || !Array.isArray(res.sent)) throw new Error((res && res.message) || '알 수 없는 답');
+        var ok = res.sent.filter(function(x){ return x.ok && !x.dup; }).length, dup = res.sent.filter(function(x){ return x.dup; }).length, bad = res.sent.filter(function(x){ return !x.ok && !x.dup; });
+        la.sending = false;
+        if (ok || dup){
+          var info = { at: new Date().toISOString(), by: ME, who: names, hm: la.hm };
+          saveMeta(function(m){ (m.att || []).forEach(function(x){ if (x.id === la.aid) x.alim = info; }); }, la.bk).then(function(){ render(); }).catch(function(){});
+          la.a.alim = info;
+        }
+        toast('알림톡 ' + ok + '건을 보냈습니다.' + (dup ? ' 이미 받은 ' + dup + '건은 건너뛰었어요.' : '') + (bad.length ? ' 실패: ' + bad.map(function(x){ return x.message; }).join(', ') : ''));
+        if (!bad.length) closeModal(); else laDraw();
+      }).catch(function(e){ la.sending = false; laDraw(); toast('보내지 못했습니다 — ' + (e.message === 'Failed to fetch' ? '인터넷 연결 문제' : e.message)); });
   }
   function mvTypeHtml(){
     if (!MV || !MV.ymd) return '';
@@ -845,6 +931,8 @@
       return;
     }
     if (ev.target.closest('[data-att-go]')){ submitAtt(); return; }
+    var la = ev.target.closest('[data-late-alim]'); if (la){ openLateAlim(la.getAttribute('data-late-alim'), la.getAttribute('data-abk')); return; }
+    if (ev.target.closest('[data-la-go]')){ laSend(); return; }
     var adl = ev.target.closest('[data-att-del]'); if (adl){ cancelAtt(adl.getAttribute('data-att-del'), adl.getAttribute('data-abk')); return; }
     var oo = ev.target.closest('[data-once-open]'); if (oo){ openOnceManage(oo.getAttribute('data-once-open'), oo.getAttribute('data-obk')); return; }
     var ot = ev.target.closest('[data-once-to]'); if (ot){ var oc = byIdC(ot.getAttribute('data-once-to')); if (oc) openOnceModal(oc); return; }
@@ -879,6 +967,7 @@
   $('copy').onclick = copyTable;
   $('reload').onclick = function(){ load(); };
   document.addEventListener('change', function(ev){ if (ev.target.id === 'dpick' && ev.target.value){ DATE = ev.target.value < START ? START : ev.target.value; render(); } });
+  document.addEventListener('input', function(ev){ if (ev.target.id === 'la-hm') laPreview(); });
   document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape'){ if ($('modal').classList.contains('on')) closeModal(); else if (SEL) cancelMove(); } });
 
   TeacherAuth.ready.then(function(ctx){
