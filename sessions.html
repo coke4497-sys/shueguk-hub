@@ -456,11 +456,11 @@ var CORE = (function(){
       if (i >= 0){ try { sp = JSON.parse(String(g.reason).slice(i + 7)); } catch (e){ sp = null; } }
       if (!sp || !/^\d{4}-\d{2}-\d{2}$/.test(String(g.apply_date || ''))) return;
       var k = g.book + '|' + g.from_class_id;
-      (spans[k] = spans[k] || []).push({ d: String(g.apply_date), end: !!sp.end, snap: sp.snap || null });
+      (spans[k] = spans[k] || []).push({ d: String(g.apply_date), end: !!sp.end, start: !!sp.start, snap: sp.snap || null });
     });
     var have = {}; classes.forEach(function(c){ have[c.book + '|' + c.id] = 1; });
     Object.keys(spans).forEach(function(k){
-      var sn = spans[k][0].snap; if (have[k] || !sn) return;
+      var sn = (spans[k].filter(function(x){ return x.snap; }).pop() || {}).snap; if (have[k] || !sn) return;
       var bk = k.split('|')[0], id = k.slice(bk.length + 1);
       classes.push({ book: bk, id: id, day: sn.day, start: sn.start, name: sn.name, kind: '', roster: String(sn.roster || ''), wk: wkIdYmd(id), ghost: true });
     });
@@ -468,7 +468,7 @@ var CORE = (function(){
       var ls = spans[c.book + '|' + c.id];
       if (!ls) return !!c.ghost;
       var cur = null; ls.forEach(function(sp){ if (sp.d <= ds) cur = sp; });
-      return cur ? cur.end : false;
+      return cur ? cur.end : !!ls[0].start;   // 새로 여는 반(start)은 변경일 전에는 없다
     }
     var byId = {};
     classes.forEach(function(c){ (byId[c.id] = byId[c.id] || []).push(c); });

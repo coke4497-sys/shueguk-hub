@@ -291,17 +291,18 @@
       if (i >= 0){ try { sp = JSON.parse(String(g.reason).slice(i + 7)); } catch (e){ sp = null; } }
       if (!sp || !/^\d{4}-\d{2}-\d{2}$/.test(String(g.apply_date || ''))) return;
       var k = g.book + '|' + g.from_class_id;
-      (spans[k] = spans[k] || []).push({ d: g.apply_date, before: sp.before || null, after: sp.after || null, end: !!sp.end, snap: sp.snap || null });
+      (spans[k] = spans[k] || []).push({ d: g.apply_date, before: sp.before || null, after: sp.after || null, end: !!sp.end, start: !!sp.start, snap: sp.snap || null });
     });
     function spanAt(ls, y){
       var cur = null; ls.forEach(function(sp){ if (sp.d <= y) cur = sp; });
       if (cur) return cur.end ? { hide: true } : { f: cur.after || {} };
+      if (ls[0].start) return { hide: true };   // 새로 여는 반 — 변경일 전에는 없다
       return { f: ls[0].before || {}, before: true };
     }
     src.tt.forEach(function(c){ seenId[c.book + '|' + c.class_id] = 1; });
     var ghosts = [];   // 반 행을 지운 반 — 변경일 전 날짜에만 snap으로
     Object.keys(spans).forEach(function(k){
-      var sn = spans[k][0].snap; if (seenId[k] || !sn) return;
+      var sn = (spans[k].filter(function(x){ return x.snap; }).pop() || {}).snap; if (seenId[k] || !sn) return;
       var bk = k.split('|')[0], id = k.slice(bk.length + 1);
       ghosts.push({ book: bk, class_id: id, name: sn.name, day: sn.day, start_time: sn.start, end_time: sn.end, teacher: sn.teacher, roster: sn.roster || '', ghost: true });
     });
@@ -321,7 +322,7 @@
         var tch = c.teacher, ls = spans[c.book + '|' + c.class_id];
         if (ls){
           var st = spanAt(ls, y);
-          if (st.hide || (c.ghost && !st.before)) return;
+          if (st.hide) return;   // 지운 반은 끝(end) 전까지 — 앞선 담당 변경 기록이 있어도
           if (st.f.teacher != null) tch = st.f.teacher;
         } else if (c.ghost) return;
         var uid = keyUid[teacherKey(tch)];
