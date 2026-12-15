@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이수경국어 · 시간표 현황</title>
+<script src="assets/teacher-auth.js" data-mode="protected"></script>
+<!-- 이수경국어 슈국 운영 · 시간표 현황 (2026-12-16 원장님 "전체 수업 개수, 강사별 개수, 담당 인원을 한눈에" → 슈국 운영 카드 · 원장님·대표님만 · 제안 1~4 모두)
+     · 원본: tt_classes·students·tt_period·tt_log 를 읽기만 한다(DB 변경 없음).
+     · 보기 [정규][내신] = 고정 시간표 그대로, [이번 주] = 그 주(수~화) 날짜마다 기간(정규/내신 + 학년 예외)의 반 + '이 주만' 반 − 휴강·옮긴 원본.
+     · 적용일 변경(tt_log '적용일변경')으로 오늘 아직 없거나 끝난 반은 뺀다(staff.html 과 같은 규칙).
+     · 학생 = 명단 토큰의 앞뒤 괄호를 뗀 이름. 재원 명단(students)과는 이름(끝 A 떼고/붙여서)으로만 대조하고 학년은 명단 쪽 학년을 쓴다. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#2A332F; --muted:#65726B; --line:#E5EDE8; --paper:#EEF3F0; --card:#fff; --sage:#4C6E66;
+    --lav:#EDE4F4; --lavd:#5A4A6A; --pink:#F7E2DE; --pinkd:#9A4A3E; --mint:#E2F4EC; --mintd:#3E8E77;
+    --shadow:0 2px 12px rgba(42,51,47,.07); }
+  *{ box-sizing:border-box; }
+  body{ font-family:'Gowun Dodum',-apple-system,sans-serif; background:var(--paper); color:var(--ink);
+    max-width:1180px; margin:0 auto; padding:0 0 60px; line-height:1.5; }
+  button,input,select{ font-family:inherit; }
+  .brand{ background:linear-gradient(135deg,#d6e4dd 0%,#c4d4cc 100%); padding:20px 24px 16px; border-radius:0 0 22px 22px;
+    box-shadow:var(--shadow); display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .brand .name{ font-family:'Gowun Batang',serif; font-weight:700; font-size:24px; letter-spacing:2px; color:#33443c; }
+  .brand .sub{ font-family:'Gowun Batang',serif; font-size:14px; color:#4F5E57; letter-spacing:1px; }
+  .brand .links{ margin-left:auto; display:flex; gap:14px; font-size:13px; }
+  .brand .links a{ color:#33443c; text-decoration:none; border-bottom:1px solid rgba(51,68,60,.35); }
+  .bar{ margin:16px 16px 10px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .seg{ display:inline-flex; background:#fff; border-radius:11px; box-shadow:var(--shadow); padding:4px; gap:2px; }
+  .seg button{ padding:7px 14px; border:none; background:transparent; color:#4F5E57; border-radius:8px; font-weight:700; font-size:13.5px; cursor:pointer; }
+  .seg button.on{ background:var(--lav); color:var(--lavd); }
+  .bar select{ padding:8px 10px; border:1.5px solid var(--line); border-radius:9px; font-size:13.5px; background:#fff; }
+  .bar .sp{ flex:1; }
+  .btn{ padding:8px 13px; border:none; border-radius:9px; background:var(--lav); color:var(--lavd); font-weight:700; font-size:13px; cursor:pointer; }
+  .note{ margin:0 16px 10px; font-size:12.5px; color:var(--muted); }
+  .tiles{ margin:0 16px 14px; display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .tile{ background:#fff; border-radius:14px; box-shadow:var(--shadow); padding:12px 14px; }
+  .tile .l{ font-size:12.5px; color:var(--muted); }
+  .tile .v{ font-family:'Do Hyeon',sans-serif; font-size:28px; color:#33443c; line-height:1.2; }
+  .tile .v small{ font-size:15px; color:var(--muted); margin-left:2px; }
+  .tile .s{ font-size:12px; color:var(--muted); }
+  .tile.warn .v{ color:var(--pinkd); }
+  .card{ margin:0 16px 16px; background:#fff; border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
+  .card h2{ margin:0; padding:12px 16px; font-family:'Gowun Batang',serif; font-size:16px; color:#33443c; background:#F3F7F5;
+    display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .card h2 small{ font-family:'Gowun Dodum',sans-serif; font-weight:400; font-size:12.5px; color:var(--muted); }
+  .card h2 .btn{ margin-left:auto; }
+  .tw{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td{ padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th{ font-size:12px; color:var(--muted); font-weight:400; background:#FAFBFA; }
+  td.r,th.r{ text-align:right; }
+  td b{ font-family:'Do Hyeon',sans-serif; font-weight:400; font-size:16px; }
+  tr.trow{ cursor:pointer; }
+  tr.trow:hover td{ background:#F7FAF8; }
+  tr.trow.open td{ background:#F3EFF8; }
+  tr.sum td{ background:#FAFBFA; font-weight:700; }
+  .chip{ display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; background:#EEF3F0; color:#4F5E57; margin:1px 3px 1px 0; }
+  .chip.full{ background:var(--pink); color:var(--pinkd); }
+  .chip.ok{ background:var(--mint); color:var(--mintd); }
+  .sub td{ background:#FCFBFE; font-size:12.5px; }
+  .bar2{ display:inline-block; height:7px; border-radius:4px; background:#A9C3BC; vertical-align:middle; }
+  .grid td.cell{ text-align:center; min-width:74px; }
+  .grid td.cell b{ font-size:15px; }
+  .grid td.cell span{ display:block; font-size:11.5px; color:var(--muted); }
+  .grid td.z{ color:#C9D2CD; }
+  .miss{ padding:10px 16px; font-size:13px; }
+  .miss h3{ margin:10px 0 6px; font-size:13.5px; color:#33443c; }
+  .miss .chip{ background:#FFF6E5; color:#7A5A1E; }
+  .empty,.loading{ margin:16px; padding:40px; text-align:center; color:var(--muted); background:#fff; border-radius:14px; box-shadow:var(--shadow); }
+  .toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#33443c; color:#fff; padding:10px 18px; border-radius:20px;
+    font-size:13.5px; opacity:0; pointer-events:none; transition:.25s; }
+  .toast.show{ opacity:1; }
+  @media (max-width:640px){ .brand .links{ margin-left:0; width:100%; } .tile .v{ font-size:24px; } }
+</style>
+</head>
+<body>
+<div class="brand">
+  <span class="name">Shueguk</span><span class="sub">시간표 현황</span>
+  <span class="links"><a href="ops.html">슈국 운영 메뉴</a><a href="index.html">허브</a></span>
+</div>
+<div id="deny" class="empty" hidden>이 화면은 원장님과 대표님만 볼 수 있습니다.</div>
+<div id="app" hidden>
+  <div class="bar">
+    <span class="seg" id="mseg">
+      <button type="button" data-m="정규" class="on">정규 시간표</button>
+      <button type="button" data-m="내신">내신 시간표</button>
+      <button type="button" data-m="week">이번 주</button>
+    </span>
+    <select id="fLoc"></select>
+    <select id="fGrade"></select>
+    <span class="sp"></span>
+    <button type="button" class="btn" id="reload">다시 불러오기</button>
+  </div>
+  <div class="note" id="note"></div>
+  <div id="view"><div class="loading">시간표를 불러오는 중…</div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  var VIEWERS = ['parkeh'];   // staff.html STAFF_VIEWERS 와 같은 목록
+  var SB = 'https://bangdbhqpphqqdwcledg.supabase.co/rest/v1';
+  var KEY = 'sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT';
+  var LEFT_RE = /^(퇴원|n|no|off|x|중단|비재원|졸업)$/i;
+  var LOCS = ['본원', '민트초코', '화정센터', '정리정독', '도래울센터'];
+  var LOC_LBL = { '민트초코': '민초센터' };
+  var TORDER = ['슈', '선주', '현정', '현지', '덕기', '한슬', '지원', '승연', '사명', '은지', '예솔', '주혜', '대규'];
+  var DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+  var GRADES = ['중1', '중2', '중3', '고1', '고2', '고3'];
+  var WDAY = ['일', '월', '화', '수', '목', '금', '토'];
+  var $ = function(id){ return document.getElementById(id); };
+  var S = { mode: '정규', loc: '', grade: '', open: {} }, RAW = null;
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+  function toast(m){ var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(function(){ t.classList.remove('show'); }, 2400); }
+  function api(p){ return fetch(SB + p, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }, cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error('sb ' + r.status); return r.json(); }); }
+  function all(p){ var out = []; function step(o){ return api(p + '&limit=1000&offset=' + o).then(function(rows){ out = out.concat(rows); return rows.length < 1000 ? out : step(o + 1000); }); } return step(0); }
+  function rpc(fn){ return fetch(SB + '/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: '{}' }).then(function(r){ if (!r.ok) throw new Error('rpc ' + r.status); return r.json(); }); }
+
+  function kstToday(){ var d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }
+  function addDay(y, n){ var d = new Date(y + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function wdOf(y){ return new Date(y + 'T00:00:00Z').getUTCDay(); }
+  function weekWed(y){ var k = wdOf(y); return addDay(y, (k === 1 || k === 2) ? 3 - k : -((k - 3 + 7) % 7)); }
+  function mins(t){   // timetable.html mins 와 같은 규칙 — '5:30'·'오전9:30'·'밤10:00'
+    var s = String(t || '').trim(), am = s.indexOf('오전') === 0, night = s.indexOf('밤') === 0;
+    var p = s.replace(/^(오전|밤)\s*/, '').split(':'), h = parseInt(p[0], 10) || 0, m = parseInt(p[1], 10) || 0;
+    if (am) return (h === 12 ? 0 : h) * 60 + m;
+    if (night) return (h === 12 ? 24 : h + 12) * 60 + m;
+    if (h < 10) h += 12;
+    return h * 60 + m;
+  }
+  function hm(m){ var h = Math.floor(m / 60), mm = m % 60; return (h > 12 ? h - 12 : h) + ':' + (mm < 10 ? '0' : '') + mm; }
+  function dur(min){ min = Math.round(min || 0); var h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m ? m + '분' : '') || '0분'; }
+  function plain(t){ return String(t || '').replace(/^\s*\([^)]*\)\s*/, '').replace(/\(.*\)\s*$/, '').trim(); }
+  function gradeOfName(n){ var m = /([중고])\s*([1-3])/.exec(String(n || '')); return m ? m[1] + m[2] : ''; }
+  function gradeShort(g){ var s = String(g || ''), m = /(고등|중등|초등)\s*(\d)/.exec(s); if (m) return { '고등':'고', '중등':'중', '초등':'초' }[m[1]] + m[2]; m = /([고중초])\s*(\d)/.exec(s); return m ? m[1] + m[2] : ''; }
+  function locLbl(l){ return LOC_LBL[l] || l || '센터 없음'; }
+  function tRank(t){ var i = TORDER.indexOf(t); return i < 0 ? 99 : i; }
+  function lRank(l){ var i = LOCS.indexOf(l); return i < 0 ? 99 : i; }
+  function teacherKey(t){
+    t = String(t || '').replace(/\s+/g, '').replace(/T$/, '').replace(/(선생님|쌤|대표님)$/, '').replace(/[A-Z]$/, '');
+    if (t === '이수경' || t === '수경' || t === '슈') return '슈';
+    return t.length >= 3 ? t.slice(-2) : t;
+  }
+
+  TeacherAuth.ready.then(function(ctx){
+    var p = ctx.profile;
+    if (!(p.role === 'admin' || VIEWERS.indexOf(p.login_id) >= 0)){ $('deny').hidden = false; return; }
+    $('app').hidden = false;
+    try { var sv = JSON.parse(sessionStorage.getItem('tts_view') || '{}'); if (sv.mode) S.mode = sv.mode; S.loc = sv.loc || ''; S.grade = sv.grade || ''; } catch(e){}
+    load();
+  });
+
+  function load(){
+    $('view').innerHTML = '<div class="loading">시간표를 불러오는 중…</div>';
+    var t = kstToday(), wed = weekWed(t);
+    Promise.all([
+      all('/tt_classes?select=book,class_id,name,day,start_time,end_time,teacher,location,roster,cap&order=class_id'),
+      all('/students?select=name,school,grade,enrolled&order=id'),
+      api('/tt_period?select=week_wednesday,book,overrides&week_wednesday=eq.' + wed).catch(function(){ return []; }),
+      api('/tt_log?select=kind,from_class_id,apply_date&kind=in.(' + encodeURIComponent('주간반휴강,주간반이동') + ')&apply_date=gte.' + wed + '&apply_date=lte.' + addDay(wed, 6) + '&limit=2000').catch(function(){ return []; }),
+      api('/tt_log?select=book,from_class_id,apply_date,reason&kind=eq.' + encodeURIComponent('적용일변경') + '&order=apply_date.asc,id.asc&limit=3000').catch(function(){ return []; }),
+      rpc('msg_members').catch(function(){ return []; })
+    ]).then(function(r){
+      RAW = { tt: r[0], stu: r[1].filter(function(s){ return s.name && !LEFT_RE.test(String(s.enrolled || '').trim()); }),
+              per: r[2][0] || null, off: r[3], spans: r[4], mem: r[5], today: t, wed: wed };
+      fillFilters();
+      render();
+    }).catch(function(e){ $('view').innerHTML = '<div class="empty">불러오지 못했습니다. ' + esc(e.message) + '</div>'; });
+  }
+
+  // 적용일 변경 — 그 날짜에 반이 있는지 (staff.html spanAt 과 같은 규칙)
+  function spanMap(){
+    var m = {};
+    RAW.spans.forEach(function(g){
+      var i = String(g.reason || '').indexOf('\n#spec '), sp = null;
+      if (i >= 0){ try { sp = JSON.parse(String(g.reason).slice(i + 7)); } catch(e){} }
+      if (!sp || !/^\d{4}-\d{2}-\d{2}$/.test(String(g.apply_date || ''))) return;
+      (m[g.book + '|' + g.from_class_id] = m[g.book + '|' + g.from_class_id] || []).push({ d: g.apply_date, end: !!sp.end, start: !!sp.start, after: sp.after || null });
+    });
+    return m;
+  }
+  function alive(ls, y){
+    if (!ls) return true;
+    var cur = null; ls.forEach(function(s){ if (s.d <= y) cur = s; });
+    if (cur) return !cur.end;
+    return !ls[0].start;
+  }
+
+  // 지금 보기의 수업 목록 — [{c, ymd}] (정규·내신은 ymd 없음)
+  function sessions(){
+    var sp = spanMap(), out = [];
+    if (S.mode !== 'week'){
+      RAW.tt.forEach(function(c){
+        if (c.book !== S.mode || /^w/.test(c.class_id)) return;
+        if (!alive(sp[c.book + '|' + c.class_id], RAW.today)) return;
+        out.push({ c: c });
+      });
+      return out;
+    }
+    var pp = RAW.per || {}, book0 = pp.book || '정규', ov = (pp.overrides && typeof pp.overrides === 'object') ? pp.overrides : {};
+    var off = {}; RAW.off.forEach(function(l){ off[l.apply_date + '|' + l.from_class_id] = 1; });
+    for (var i = 0; i < 7; i++){
+      var y = addDay(RAW.wed, i), dn = WDAY[wdOf(y)], wid = 'w' + y.slice(2).replace(/-/g, '');
+      RAW.tt.forEach(function(c){
+        if (/^w/.test(c.class_id)){ if (c.class_id.indexOf(wid) !== 0) return; }
+        else {
+          if (c.day !== dn) return;
+          var g = gradeOfName(c.name), bk = (g && ov[g]) ? ov[g] : book0;
+          if (c.book !== bk) return;
+          if (!alive(sp[c.book + '|' + c.class_id], y)) return;
+        }
+        if (off[y + '|' + c.class_id]) return;
+        out.push({ c: c, ymd: y });
+      });
+    }
+    return out;
+  }
+
+  function fillFilters(){
+    var locs = {}, gr = {};
+    RAW.tt.forEach(function(c){ if (c.location) locs[c.location] = 1; var g = gradeOfName(c.name); if (g) gr[g] = 1; });
+    var ls = Object.keys(locs).sort(function(a, b){ return lRank(a) - lRank(b) || a.localeCompare(b, 'ko'); });
+    $('fLoc').innerHTML = '<option value="">모든 센터</option>' + ls.map(function(l){ return '<option value="' + esc(l) + '">' + esc(locLbl(l)) + '</option>'; }).join('');
+    $('fGrade').innerHTML = '<option value="">모든 학년</option>' + GRADES.filter(function(g){ return gr[g]; }).map(function(g){ return '<option>' + g + '</option>'; }).join('');
+    $('fLoc').value = S.loc; $('fGrade').value = S.grade;
+    if ($('fLoc').value !== S.loc) S.loc = ''; if ($('fGrade').value !== S.grade) S.grade = '';
+  }
+
+  // 학생 — 재원 명단 대조(이름 정확히 → 끝 A 떼고/붙여서)
+  function stuIndex(){
+    var by = {};
+    RAW.stu.forEach(function(s){ var n = String(s.name).trim(); (by[n] = by[n] || []).push(s); });
+    return function(nm){
+      var c = by[nm] || (/A$/.test(nm) ? by[nm.slice(0, -1)] : by[nm + 'A']);
+      return c && c.length === 1 ? c[0] : null;
+    };
+  }
+
+  function teacherName(key){
+    var hit = (RAW.mem || []).filter(function(m){ return teacherKey(m.name) === key; });
+    return hit.length === 1 ? hit[0].name : key + 'T';
+  }
+
+  function render(){
+    if (!RAW) return;
+    try { sessionStorage.setItem('tts_view', JSON.stringify({ mode: S.mode, loc: S.loc, grade: S.grade })); } catch(e){}
+    document.querySelectorAll('#mseg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-m') === S.mode); });
+    var find = stuIndex();
+    var ses = sessions().filter(function(x){
+      return (!S.loc || x.c.location === S.loc) && (!S.grade || gradeOfName(x.c.name) === S.grade);
+    });
+    var week = S.mode === 'week';
+    $('note').textContent = week
+      ? ('이번 주 ' + RAW.wed.slice(5).replace('-', '/') + '(수) ~ ' + addDay(RAW.wed, 6).slice(5).replace('-', '/') + '(화) · 기간 ' + ((RAW.per && RAW.per.book) || '정규')
+         + ' — 그 주 실제로 열리는 수업(이 주만 반 포함, 휴강·옮긴 원본 제외)을 셉니다.')
+      : (S.mode + ' 시간표 그대로 셉니다(오늘 기준으로 이미 끝났거나 아직 열지 않은 반은 뺍니다).');
+
+    // 반(고유) · 학생
+    var cls = {}, stuSet = {}, slots = 0, minSum = 0;
+    ses.forEach(function(x){
+      var c = x.c, k = c.book + '|' + c.class_id, m = Math.max(0, mins(c.end_time) - mins(c.start_time));
+      slots++; minSum += m;
+      if (!cls[k]){ cls[k] = { c: c, n: 0, min: 0, toks: String(c.roster || '').split(/\s+/).filter(Boolean) }; }
+      cls[k].n++; cls[k].min += m;
+      cls[k].toks.forEach(function(t){ stuSet[plain(t)] = 1; });
+    });
+    var CL = Object.keys(cls).map(function(k){ return cls[k]; });
+    var stuNames = Object.keys(stuSet).filter(Boolean);
+    var withCap = CL.filter(function(x){ return x.c.cap; });
+    var fullN = withCap.filter(function(x){ return x.toks.length >= x.c.cap; }).length;
+    var seats = withCap.reduce(function(s, x){ return s + Math.max(0, x.c.cap - x.toks.length); }, 0);
+    // 재원생 중 반 없는 학생 (센터·학년 거르기 없을 때 의미가 있다 — 학년 거르기면 그 학년만)
+    var placed = {}; stuNames.forEach(function(n){ var s = find(n); if (s) placed[s.name] = 1; });
+    var pool = RAW.stu.filter(function(s){ var g = gradeShort(s.grade); return (!S.grade || g === S.grade) && g && g[0] !== '초'; });
+    var none = S.loc ? [] : pool.filter(function(s){ return !placed[s.name]; });
+
+    var h = '<div class="tiles">' +
+      tile('반', CL.length, '개', week ? '이번 주 수업 ' + slots + '회' : '') +
+      tile('주당 수업 시간', (minSum / 60).toFixed(minSum % 60 ? 1 : 0), '시간', '반 평균 ' + (CL.length ? Math.round(minSum / CL.length) : 0) + '분') +
+      tile('배치된 학생', stuNames.length, '명', '연인원 ' + CL.reduce(function(s, x){ return s + x.toks.length; }, 0) + '명') +
+      (S.loc ? '' : tile('반이 없는 재원생', none.length, '명', S.grade ? S.grade + ' 재원 ' + pool.length + '명 중' : '재원 ' + pool.length + '명 중', none.length > 0)) +
+      (withCap.length ? tile('마감 반', fullN, '개', '여석 합계 ' + seats + '자리 · 정원 적힌 반 ' + withCap.length + '개', false) : '') +
+      '</div>';
+
+    h += teacherCard(CL, find);
+    h += centerCard(CL, ses);
+    h += gradeCard(CL, find, none);
+    h += gridCard(ses, week);
+    $('view').innerHTML = h;
+  }
+
+  function tile(l, v, u, s, warn){
+    return '<div class="tile' + (warn ? ' warn' : '') + '"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '<small>' + esc(u) + '</small></div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
+  }
+
+  function gradeMix(toks, find, c){
+    var m = {};
+    toks.forEach(function(t){ var s = find(plain(t)), g = (s && gradeShort(s.grade)) || gradeOfName(c && c.name) || '미상'; m[g] = (m[g] || 0) + 1; });
+    return m;
+  }
+  function mixHtml(m){
+    return Object.keys(m).sort(function(a, b){ return GRADES.indexOf(a) - GRADES.indexOf(b); }).map(function(g){ return '<span class="chip">' + esc(g) + ' ' + m[g] + '</span>'; }).join('');
+  }
+  function seatHtml(x){
+    if (!x.c.cap) return '';
+    var left = x.c.cap - x.toks.length;
+    return left > 0 ? '<span class="chip ok">여석 ' + left + '</span>' : left === 0 ? '<span class="chip full">마감</span>' : '<span class="chip full">정원 초과 ' + (-left) + '</span>';
+  }
+
+  // 1. 강사별
+  var T_ROWS = [];
+  function teacherCard(CL, find){
+    var by = {};
+    CL.forEach(function(x){ var t = x.c.teacher || '(담당 없음)'; (by[t] = by[t] || []).push(x); });
+    var keys = Object.keys(by).sort(function(a, b){
+      var la = Math.min.apply(null, by[a].map(function(x){ return lRank(x.c.location); })), lb = Math.min.apply(null, by[b].map(function(x){ return lRank(x.c.location); }));
+      return la - lb || tRank(a) - tRank(b) || a.localeCompare(b, 'ko');
+    });
+    T_ROWS = [];
+    var maxMin = Math.max.apply(null, keys.map(function(k){ return by[k].reduce(function(s, x){ return s + x.min; }, 0); }).concat([1]));
+    var rows = keys.map(function(k){
+      var xs = by[k].slice().sort(function(a, b){ return DAYS.indexOf(a.c.day) - DAYS.indexOf(b.c.day) || mins(a.c.start_time) - mins(b.c.start_time); });
+      var locs = {}, uniq = {}, all = 0, mn = 0, toks = [];
+      var mix = {};
+      xs.forEach(function(x){ locs[x.c.location] = 1; mn += x.min; all += x.toks.length; x.toks.forEach(function(t){ uniq[plain(t)] = 1; toks.push(t); });
+        var gm = gradeMix(x.toks, find, x.c); Object.keys(gm).forEach(function(g){ mix[g] = (mix[g] || 0) + gm[g]; }); });
+      var uq = Object.keys(uniq).length, name = teacherName(k), locTxt = Object.keys(locs).map(locLbl).join(' · ');
+      T_ROWS.push([name, locTxt, xs.length, dur(mn), uq, all]);
+      var open = S.open[k];
+      var r = '<tr class="trow' + (open ? ' open' : '') + '" data-t="' + esc(k) + '"><td><b>' + esc(name) + '</b></td><td>' + esc(locTxt) + '</td>' +
+        '<td class="r"><b>' + xs.length + '</b></td><td class="r">' + dur(mn) + ' <span class="bar2" style="width:' + Math.round(60 * mn / maxMin) + 'px"></span></td>' +
+        '<td class="r"><b>' + uq + '</b>명</td><td class="r">' + all + '명</td><td>' + mixHtml(mix) + '</td></tr>';
+      if (open){
+        r += xs.map(function(x){
+          return '<tr class="sub"><td></td><td colspan="2">' + esc(x.c.day) + ' ' + esc(x.c.start_time) + '~' + esc(x.c.end_time) + (x.n > 1 ? ' (' + x.n + '회)' : '') + '</td>' +
+            '<td colspan="2">' + esc(x.c.name) + ' · ' + esc(locLbl(x.c.location)) + '</td><td class="r">' + x.toks.length + '명</td><td>' + seatHtml(x) + '</td></tr>';
+        }).join('');
+      }
+      return r;
+    }).join('');
+    return '<div class="card"><h2>1. 강사별<small>줄을 누르면 반 목록 · 학생 = 중복 뺀 인원, 연인원 = 반마다 센 합</small><button type="button" class="btn" data-copy="t">표 복사</button></h2>' +
+      '<div class="tw"><table><thead><tr><th>선생님</th><th>센터</th><th class="r">반</th><th class="r">주당 시간</th><th class="r">학생</th><th class="r">연인원</th><th>학년 구성</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="7">수업이 없습니다.</td></tr>') + '</tbody></table></div></div>';
+  }
+
+  // 2. 센터별
+  function centerCard(CL, ses){
+    var by = {};
+    CL.forEach(function(x){ var l = x.c.location || ''; (by[l] = by[l] || { cls: 0, uniq: {}, all: 0, min: 0, day: {} }); var b = by[l];
+      b.cls++; b.min += x.min; b.all += x.toks.length; x.toks.forEach(function(t){ b.uniq[plain(t)] = 1; }); });
+    ses.forEach(function(s){ var b = by[s.c.location || '']; if (b) b.day[s.c.day] = (b.day[s.c.day] || 0) + 1; });
+    var keys = Object.keys(by).sort(function(a, b){ return lRank(a) - lRank(b); });
+    var rows = keys.map(function(l){ var b = by[l];
+      return '<tr><td><b>' + esc(locLbl(l)) + '</b></td><td class="r"><b>' + b.cls + '</b></td><td class="r">' + dur(b.min) + '</td><td class="r"><b>' + Object.keys(b.uniq).length + '</b>명</td><td class="r">' + b.all + '명</td>' +
+        DAYS.map(function(d){ return '<td class="r">' + (b.day[d] || '<span style="color:#C9D2CD">0</span>') + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    return '<div class="card"><h2>2. 센터별<small>요일 칸 = 그 요일 수업 수</small></h2><div class="tw"><table><thead><tr><th>센터</th><th class="r">반</th><th class="r">주당 시간</th><th class="r">학생</th><th class="r">연인원</th>' +
+      DAYS.map(function(d){ return '<th class="r">' + d + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }
+
+  // 3. 학년별 + 반이 모자란 학생
+  function gradeCard(CL, find, none){
+    var by = {}, perStu = {};
+    CL.forEach(function(x){
+      var g = gradeOfName(x.c.name) || '기타';
+      var b = (by[g] = by[g] || { cls: 0, uniq: {} }); b.cls++;
+      x.toks.forEach(function(t){ var n = plain(t); b.uniq[n] = 1; (perStu[n] = perStu[n] || { g: g, n: 0, cls: [] }); perStu[n].n++; perStu[n].cls.push(x.c.day + x.c.start_time + ' ' + x.c.name); });
+    });
+    // 학년마다 보통 반 수(가장 많은 경우) — 그보다 적은 학생을 모은다
+    var cnt = {}; Object.keys(perStu).forEach(function(n){ var p = perStu[n]; (cnt[p.g] = cnt[p.g] || {}); cnt[p.g][p.n] = (cnt[p.g][p.n] || 0) + 1; });
+    var mode = {}; Object.keys(cnt).forEach(function(g){ var best = 0, bn = 0; Object.keys(cnt[g]).forEach(function(k){ if (cnt[g][k] > bn){ bn = cnt[g][k]; best = +k; } }); mode[g] = best; });
+    var keys = Object.keys(by).sort(function(a, b){ var ia = GRADES.indexOf(a), ib = GRADES.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+    var rows = keys.map(function(g){ var b = by[g], u = Object.keys(b.uniq).length;
+      var lack = Object.keys(perStu).filter(function(n){ return perStu[n].g === g && perStu[n].n < mode[g]; }).length;
+      return '<tr><td><b>' + esc(g) + '</b></td><td class="r"><b>' + b.cls + '</b></td><td class="r"><b>' + u + '</b>명</td><td class="r">' + (mode[g] ? '주 ' + mode[g] + '회' : '—') + '</td>' +
+        '<td class="r">' + (lack ? '<span class="chip full">' + lack + '명</span>' : '0') + '</td></tr>';
+    }).join('');
+    var lackList = Object.keys(perStu).filter(function(n){ var p = perStu[n]; return p.n < mode[p.g]; })
+      .sort(function(a, b){ return GRADES.indexOf(perStu[a].g) - GRADES.indexOf(perStu[b].g) || a.localeCompare(b, 'ko'); });
+    var unknown = Object.keys(perStu).filter(function(n){ return n && !find(n); }).sort(function(a, b){ return a.localeCompare(b, 'ko'); });
+    var miss = '<div class="miss">' +
+      '<h3>반이 모자란 학생 (' + lackList.length + '명) — 같은 학년 대부분보다 반이 적음</h3>' +
+      (lackList.length ? lackList.map(function(n){ var p = perStu[n]; return '<span class="chip" title="' + esc(p.cls.join(' / ')) + '">' + esc(p.g) + ' ' + esc(n) + ' · ' + p.n + '개</span>'; }).join('') : '<span style="color:var(--muted)">없습니다.</span>') +
+      (S.loc ? '' : '<h3>반이 하나도 없는 재원생 (' + none.length + '명)</h3>' +
+        (none.length ? none.sort(function(a, b){ return String(gradeShort(a.grade)).localeCompare(gradeShort(b.grade)) || a.name.localeCompare(b.name, 'ko'); })
+          .map(function(s){ return '<span class="chip">' + esc(gradeShort(s.grade)) + ' ' + esc(s.name) + ' · ' + esc(s.school || '') + '</span>'; }).join('') : '<span style="color:var(--muted)">없습니다.</span>')) +
+      '<h3>명단에 있지만 재원 명단과 잇지 못한 이름 (' + unknown.length + '명) — 입학예정·동명이인 등</h3>' +
+      (unknown.length ? unknown.map(function(n){ return '<span class="chip">' + esc(n) + '</span>'; }).join('') : '<span style="color:var(--muted)">없습니다.</span>') +
+      '</div>';
+    return '<div class="card"><h2>3. 학년별<small>반 이름의 학년으로 묶음 · 보통 = 그 학년 학생 대부분의 반 수</small></h2><div class="tw"><table><thead><tr><th>학년</th><th class="r">반</th><th class="r">학생</th><th class="r">보통</th><th class="r">반이 모자란 학생</th></tr></thead><tbody>' +
+      rows + '</tbody></table></div>' + miss + '</div>';
+  }
+
+  // 4. 요일 × 시작 시간
+  function gridCard(ses, week){
+    var cell = {}, starts = {}, mx = 1;
+    ses.forEach(function(s){
+      var st = mins(s.c.start_time); starts[st] = 1;
+      var k = s.c.day + '|' + st, b = (cell[k] = cell[k] || { n: 0, p: 0 });
+      b.n++; b.p += String(s.c.roster || '').split(/\s+/).filter(Boolean).length; if (b.p > mx) mx = b.p;
+    });
+    var days = DAYS.filter(function(d){ return ses.some(function(s){ return s.c.day === d; }) || ['수', '목', '금', '토', '일'].indexOf(d) >= 0; });
+    var rows = Object.keys(starts).map(Number).sort(function(a, b){ return a - b; }).map(function(st){
+      return '<tr><td><b>' + hm(st) + '</b></td>' + days.map(function(d){
+        var b = cell[d + '|' + st];
+        if (!b) return '<td class="cell z">·</td>';
+        var a = Math.min(0.55, 0.08 + 0.47 * b.p / mx);
+        return '<td class="cell" style="background:rgba(127,158,142,' + a.toFixed(2) + ')"><b>' + b.p + '명</b><span>' + b.n + '반</span></td>';
+      }).join('') + '</tr>';
+    }).join('');
+    return '<div class="card"><h2>4. 요일 × 시간<small>칸 = 그 시간에 시작하는 반 수 · 학생 수, 짙을수록 붐빔' + (week ? ' (이번 주 실제 수업)' : '') + '</small></h2>' +
+      '<div class="tw"><table class="grid"><thead><tr><th>시작</th>' + days.map(function(d){ return '<th style="text-align:center">' + d + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (rows || '<tr><td>수업이 없습니다.</td></tr>') + '</tbody></table></div></div>';
+  }
+
+  // ── 이벤트
+  $('mseg').addEventListener('click', function(e){ var b = e.target.closest('button[data-m]'); if (!b) return; S.mode = b.getAttribute('data-m'); S.open = {}; render(); });
+  $('fLoc').addEventListener('change', function(){ S.loc = this.value; render(); });
+  $('fGrade').addEventListener('change', function(){ S.grade = this.value; render(); });
+  $('reload').addEventListener('click', load);
+  $('view').addEventListener('click', function(e){
+    var r = e.target.closest('tr.trow[data-t]');
+    if (r){ var k = r.getAttribute('data-t'); S.open[k] = !S.open[k]; render(); return; }
+    var c = e.target.closest('[data-copy]');
+    if (c){
+      var txt = ['선생님\t센터\t반\t주당 시간\t학생(중복 제외)\t연인원'].concat(T_ROWS.map(function(r){ return r.join('\t'); })).join('\n');
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){ toast('표를 복사했습니다. 구글 시트에 붙여 넣어 주세요.'); }, function(){ toast('복사하지 못했습니다.'); });
+    }
+  });
+</script>
+</body>
+</html>
