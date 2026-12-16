@@ -137,6 +137,11 @@
     if (h < 10) h += 12;
     return h * 60 + m;
   }
+  function durMin(c){   // timetable.html minsEnd 와 같은 규칙 — 끝 '10:00'(밤 10시)처럼 시작보다 앞서 보이면 12시간 뒤
+    var s0 = mins(c.start_time), e = mins(c.end_time || c.start_time);
+    if (e <= s0) e += 12 * 60;
+    return Math.max(0, e - s0);
+  }
   function hm(m){ var h = Math.floor(m / 60), mm = m % 60; return (h > 12 ? h - 12 : h) + ':' + (mm < 10 ? '0' : '') + mm; }
   function dur(min){ min = Math.round(min || 0); var h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m ? m + '분' : '') || '0분'; }
   function plain(t){ return String(t || '').replace(/^\s*\([^)]*\)\s*/, '').replace(/\(.*\)\s*$/, '').trim(); }
@@ -267,7 +272,7 @@
     // 반(고유) · 학생
     var cls = {}, stuSet = {}, slots = 0, minSum = 0;
     ses.forEach(function(x){
-      var c = x.c, k = c.book + '|' + c.class_id, m = Math.max(0, mins(c.end_time) - mins(c.start_time));
+      var c = x.c, k = c.book + '|' + c.class_id, m = durMin(c);
       slots++; minSum += m;
       if (!cls[k]){ cls[k] = { c: c, n: 0, min: 0, toks: String(c.roster || '').split(/\s+/).filter(Boolean) }; }
       cls[k].n++; cls[k].min += m;

@@ -19,7 +19,7 @@ const TT = [
   { book: '정규', class_id: 'r1', name: '고3 문학(화정A)', day: '토', start_time: '6:00', end_time: '7:30', teacher: '슈', location: '본원', roster: '김가 박나 이다', cap: 3 },
   { book: '정규', class_id: 'r2', name: '고3 독서(확인)', day: '일', start_time: '6:00', end_time: '7:30', teacher: '슈', location: '본원', roster: '김가 박나', cap: 9 },
   { book: '정규', class_id: 'r3', name: '고2 가', day: '토', start_time: '6:00', end_time: '8:00', teacher: '현지', location: '민트초코', roster: '최라 (입학예정)홍마 정바', cap: null },
-  { book: '정규', class_id: 'r4', name: '고2 나', day: '수', start_time: '5:30', end_time: '7:00', teacher: '현지', location: '민트초코', roster: '최라 정바', cap: null },
+  { book: '정규', class_id: 'r4', name: '고2 나', day: '수', start_time: '8:00', end_time: '10:00', teacher: '현지', location: '민트초코', roster: '최라 정바', cap: null },
   { book: '정규', class_id: 'r9', name: '고1 가', day: '수', start_time: '5:30', end_time: '7:00', teacher: '연주', location: '본원', roster: '김가', cap: null },
   { book: '내신', class_id: 'n1', name: '고2 진도', day: '목', start_time: '8:30', end_time: '10:00', teacher: '현지', location: '민트초코', roster: '최라', cap: null },
   { book: '정규', class_id: WID, name: '고2 보충', day: '토', start_time: '1:00', end_time: '2:00', teacher: '현지', location: '민트초코', roster: '최라', cap: null }
@@ -77,6 +77,7 @@ const SPANS = [{ book: '정규', from_class_id: 'r9', apply_date: '2026-11-07', 
   const trows = await pg.$$eval('tr.trow', a => a.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
   ok(trows.length === 2 && /^이수경/.test(trows[0]) && /^김현지/.test(trows[1]), '강사 순서 본원 → 민초, 이름 이음: ' + trows);
   ok(/3시간/.test(trows[0]) && /3명/.test(trows[0]), '이수경 3시간 · 3명');
+  ok(/4시간/.test(trows[1]), '끝 10:00(밤 10시) 수업도 2시간으로 셈: ' + trows[1]);
   ok(/5명/.test(trows[1]) && /중복 빼면 3명/.test(trows[1]), '김현지 담당 학생 = 반마다 셈 5명(중복 빼면 3명): ' + trows[1]);
   await pg.click('tr.trow[data-t="슈"]'); await pg.waitForTimeout(100);
   const sub = t(await pg.textContent('#view'));
