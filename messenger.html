@@ -1633,7 +1633,7 @@
     return stuP;
   }
   function attTagOf(body){ var t = tagSplit(body).tag || curTag; return ATT_TAGS[t] ? t : ''; }
-  function hasMention(body){ return /@(모두|전체|조교|선생님)/.test(body) || MEMBERS.some(function(m){ return body.indexOf('@' + m.name) >= 0; }); }
+  function hasMention(body){ return /@(모두|전체|조교|선생님|고등티쳐스|중등티쳐스)/.test(body) || MEMBERS.some(function(m){ return body.indexOf('@' + m.name) >= 0; }); }
   // 글 속 학생 이름(끝 A·B 뗀 이름, 앞은 한글이 아니고 뒤는 띄어쓰기·조사) — 이름이 겹치면 담당 선생님이 하나일 때만 쓴다
   function attAuto(body){
     var text = tagSplit(body).rest, by = {}, out = { ids: [], found: [], miss: [], self: [] };
@@ -2160,18 +2160,21 @@
   }
   var ALL_PICK = { id: '*all', name: '모두', role: 'all' }, BOT_PICK = { id: '*bot', name: '클로슈', role: 'bot' };
   // @조교·@선생님 — 그 역할의 활성 계정 모두(나 빼고), @모두처럼 확인만 받으면 끝 (2026-10-20 원장님, 202610200007)
-  var GROUP_PICKS = [ALL_PICK, { id: '*ast', name: '조교', role: 'grp', roles: ['assistant'] }, { id: '*tch', name: '선생님', role: 'grp', roles: ['teacher', 'admin'] }];
-  function groupMembers(g){ return MEMBERS.filter(function(m){ return m.id !== ME.id && (g === ALL_PICK || g.roles.indexOf(m.role) >= 0); }); }
+  // @고등티쳐스·@중등티쳐스 — 학년 담당 선생님(나 빼고), @이름처럼 일반 할 일 (2026-12-16 원장님, 202612160001 — 명단은 서버 private.msg_level_names 와 두 벌)
+  var LEVEL_NAMES = { '고등티쳐스': ['이수경', '배선주', '우현정', '김현지', '김덕기', '이한슬', '남주혜', '김지원', '이승연', '김사명'], '중등티쳐스': ['이은지', '박예솔', '남주혜'] };
+  var GROUP_PICKS = [ALL_PICK, { id: '*ast', name: '조교', role: 'grp', roles: ['assistant'] }, { id: '*tch', name: '선생님', role: 'grp', roles: ['teacher', 'admin'] },
+    { id: '*hs', name: '고등티쳐스', role: 'grp', names: LEVEL_NAMES['고등티쳐스'], task: true }, { id: '*ms', name: '중등티쳐스', role: 'grp', names: LEVEL_NAMES['중등티쳐스'], task: true }];
+  function groupMembers(g){ return MEMBERS.filter(function(m){ return m.id !== ME.id && (g === ALL_PICK || (g.names ? g.names.indexOf(m.name) >= 0 : g.roles.indexOf(m.role) >= 0)); }); }
   function updateMention(){
     var q = mentionQuery(), box = $('mention');
     if (!q){ box.classList.remove('on'); mList = []; return; }
     mList = MEMBERS.filter(function(m){ return m.name.indexOf(q.q) >= 0; })
       .sort(function(a, b){ return (b.name.indexOf(q.q) === 0) - (a.name.indexOf(q.q) === 0) || a.name.localeCompare(b.name, 'ko'); }).slice(0, 8);
-    mList = GROUP_PICKS.filter(function(g){ return g.name.indexOf(q.q) === 0 || (g === ALL_PICK && '전체'.indexOf(q.q) === 0); }).concat(mList);   // @모두·@조교·@선생님
+    mList = GROUP_PICKS.filter(function(g){ return g.name.indexOf(q.q) === 0 || (g === ALL_PICK && '전체'.indexOf(q.q) === 0); }).concat(mList);   // @모두·@조교·@선생님·@고등티쳐스·@중등티쳐스
     if (botOk && '클로슈'.indexOf(q.q) === 0) mList.push(BOT_PICK);   // @클로슈 — 도우미에게 묻기
     if (!mList.length){ box.classList.remove('on'); return; }
     mIdx = Math.min(mIdx, mList.length - 1);
-    box.innerHTML = mList.map(function(m, i){ return '<button type="button" role="option" data-mi="' + i + '" class="' + (i === mIdx ? 'on' : '') + '">' + esc(m.name) + ' <small>' + (m === ALL_PICK ? '나 빼고 ' + (MEMBERS.length - 1) + '명 · 확인만 받으면 끝' : m.role === 'grp' ? m.name + ' 모두 · 나 빼고 ' + groupMembers(m).length + '명 · 확인만 받으면 끝' : m === BOT_PICK ? '도우미 · 학생 담당·수업·남은 일·출근을 물어보세요' : roleLabel(m.role) + (presOk ? ' · ' + (presLoc(m.id) ? esc(presLoc(m.id)) + ' ON' : 'OFF') : '')) + '</small></button>'; }).join('');
+    box.innerHTML = mList.map(function(m, i){ return '<button type="button" role="option" data-mi="' + i + '" class="' + (i === mIdx ? 'on' : '') + '">' + esc(m.name) + ' <small>' + (m === ALL_PICK ? '나 빼고 ' + (MEMBERS.length - 1) + '명 · 확인만 받으면 끝' : m.role === 'grp' ? (m.task ? '나 빼고 ' + groupMembers(m).length + '명 · 할 일' : m.name + ' 모두 · 나 빼고 ' + groupMembers(m).length + '명 · 확인만 받으면 끝') : m === BOT_PICK ? '도우미 · 학생 담당·수업·남은 일·출근을 물어보세요' : roleLabel(m.role) + (presOk ? ' · ' + (presLoc(m.id) ? esc(presLoc(m.id)) + ' ON' : 'OFF') : '')) + '</small></button>'; }).join('');
     box.classList.add('on');
   }
   function pickMention(i){
