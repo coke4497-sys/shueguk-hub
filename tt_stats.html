@@ -264,6 +264,9 @@
       return (!S.loc || x.c.location === S.loc) && (!S.grade || gradeOfName(x.c.name) === S.grade);
     });
     var week = S.mode === 'week';
+    // 명단이 빈 정규·내신 반은 실제로 열리지 않는 반 — 셈에서 빼고 따로 알린다('이 주만' 반은 명단이 원본을 따라가 그대로 둠)
+    var emptyS = ses.filter(function(x){ return !/^w/.test(x.c.class_id) && !String(x.c.roster || '').trim(); });
+    ses = ses.filter(function(x){ return emptyS.indexOf(x) < 0; });
     $('note').textContent = week
       ? ('이번 주 ' + RAW.wed.slice(5).replace('-', '/') + '(수) ~ ' + addDay(RAW.wed, 6).slice(5).replace('-', '/') + '(화) · 기간 ' + ((RAW.per && RAW.per.book) || '정규')
          + ' — 그 주 실제로 열리는 수업(이 주만 반 포함, 휴강·옮긴 원본 제외)을 셉니다.')
@@ -298,6 +301,7 @@
     if (S.showNone && none.length && !S.loc) h += noneCard(none);
 
     h += teacherCard(CL, find);
+    if (emptyS.length) h += emptyCard(emptyS);
     h += centerCard(CL, ses);
     h += gradeCard(CL, find, none);
     h += gridCard(ses, week);
@@ -453,6 +457,16 @@
       return '<div class="ukg"><div class="ukh">' + esc(G[k]) + ' ' + by[k].length + '명 — ' + esc(by[k][0].why.split(' — ')[1] || by[k][0].why) + '</div>' +
         by[k].map(function(u){ return '<span class="chip" title="' + esc(u.why + ' · ' + u.cls) + '">' + esc(u.t) + '</span>'; }).join('') + '</div>';
     }).join('');
+  }
+
+  // 학생이 없는 반 — 실제로 열리지 않아 셈에서 뺀 반
+  function emptyCard(xs){
+    var by = {}, min = 0;
+    xs.forEach(function(x){ var k = x.c.book + '|' + x.c.class_id; min += durMin(x.c); if (!by[k]) by[k] = x.c; });
+    var cs = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){
+      return tRank(a.teacher) - tRank(b.teacher) || DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || mins(a.start_time) - mins(b.start_time); });
+    return '<div class="card"><h2>학생이 없는 반 ' + cs.length + '개<small>명단이 비어 실제로 열리지 않는 반이라 위 반 수·주당 시간·강사별 표에서 뺐습니다 (' + (min / 60).toFixed(min % 60 ? 1 : 0) + '시간)</small></h2>' +
+      cs.map(function(c){ return '<span class="chip" title="' + esc(c.class_id) + '">' + esc((c.teacher || '') + 'T ' + c.day + ' ' + c.start_time + '~' + c.end_time + ' ' + c.name) + '</span>'; }).join('') + '</div>';
   }
 
   // 4. 요일 × 시작 시간
