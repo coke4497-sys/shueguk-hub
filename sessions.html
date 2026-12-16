@@ -391,7 +391,10 @@ var CORE = (function(){
    * 사용자 2026-09-21 "중2는 10월에 모두 정규 수업입니다" — 중2 내신 반 15개를 10월 내내 휴강하고 정리정독 정규 수업으로 대체했다.
    * 이런 달이 또 생기면 여기에 '연-월': { 학년: '정규'|'내신' } 한 줄을 더하면 된다. */
   var GRADE_BOOK = { '2026-10': { '중2': '정규' } };
-  function bookOf(ym, grade){ return (GRADE_BOOK[ym] || {})[grade] || (ALL_REGULAR[grade] && ym < '2026-12' ? '정규' : ''); }   // 2026-12-14부터 2027 시간표 — 고3·중3도 정규·내신 분리(2026-12-04 원장님), 12월 달부터 이 규칙 끝
+  /* 2026-12-14부터 2027 시간표 — 고3·중3도 정규·내신 분리(2026-12-04 원장님). 경계는 달이 아니라 수업 날짜(PR #408 Codex 검토 — 12/4·12/11 중3 수업은 그대로 정규) */
+  var TWIN_END = '2026-12-14';
+  function bookOf(ym, grade){ return (GRADE_BOOK[ym] || {})[grade] || (ALL_REGULAR[grade] && ym < TWIN_END.slice(0, 7) ? '정규' : ''); }
+  function itemBook(ym, grade, date){ return (GRADE_BOOK[ym] || {})[grade] || (ALL_REGULAR[grade] && String(date || '') < TWIN_END ? '정규' : ''); }
   /* 반이름의 학년('정리정독 중2' → 중2) — 슈국 캘린더의 학년별 예외(tt_period.overrides, 2026-10-11)를 반에 적용할 때 쓴다 */
   function gradeOfName(name){ var m = /([중고])\s*([1-3])/.exec(String(name || '')); return m ? m[1] + m[2] : ''; }
 
@@ -831,7 +834,7 @@ var CORE = (function(){
         var o = {}; for (var k in it) o[k] = it[k]; o.book = '내신'; return o;
       });
       var forceBook = bookOf(ymKey, grade);
-      if (forceBook) items = items.map(function(it){ var o = {}; for (var k in it) o[k] = it[k]; o.book = forceBook; return o; });
+      items = items.map(function(it){ var fb = itemBook(ymKey, grade, it.date); if (!fb) return it; var o = {}; for (var k in it) o[k] = it[k]; o.book = fb; return o; });
       var main = items.filter(function(it){ return !it.nonsul; }), nonsul = items.length - main.length;
       var regular = main.filter(function(it){ return it.book === '정규'; }).length, naeshin = main.length - regular;
       var mid = grade.charAt(0) === '중';
@@ -874,7 +877,7 @@ var CORE = (function(){
             + (it.jbRun && rs.length === 1 ? '에 직보로 진행' : rs.length > 1 ? '에 나눠 진행' : same ? '에 대체 진행' : (rs[0].date < it.date ? '에 앞당겨 진행' : '에 미뤄 진행'));
     return txt + (it.alt ? ' — ' + it.alt : '');
   }
-  return { RULE: RULE, RATES: RATES, ALL_REGULAR: ALL_REGULAR, GRADE_BOOK: GRADE_BOOK, bookOf: bookOf, threshold: threshold, windows: windows, build: build, isNonsul: isNonsul, dlabel: dlabel, runNote: runNote, heldFromReason: heldFromReason, datesInReason: datesInReason, didElsewhere: didElsewhere, weekHint: weekHint, runsFromReason: runsFromReason, partMark: partMark, weekWed: weekWed, ymd: ymd, plainName: plainName, startFrom: startFrom, gradeShort: gradeShort, md: md };
+  return { RULE: RULE, RATES: RATES, ALL_REGULAR: ALL_REGULAR, GRADE_BOOK: GRADE_BOOK, bookOf: bookOf, itemBook: itemBook, TWIN_END: TWIN_END, threshold: threshold, windows: windows, build: build, isNonsul: isNonsul, dlabel: dlabel, runNote: runNote, heldFromReason: heldFromReason, datesInReason: datesInReason, didElsewhere: didElsewhere, weekHint: weekHint, runsFromReason: runsFromReason, partMark: partMark, weekWed: weekWed, ymd: ymd, plainName: plainName, startFrom: startFrom, gradeShort: gradeShort, md: md };
 })();
 /* ==/SESSIONS-CORE== */
 </script>
