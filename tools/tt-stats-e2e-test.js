@@ -77,6 +77,7 @@ const SPANS = [{ book: '정규', from_class_id: 'r9', apply_date: '2026-11-07', 
   const trows = await pg.$$eval('tr.trow', a => a.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
   ok(trows.length === 2 && /^이수경/.test(trows[0]) && /^김현지/.test(trows[1]), '강사 순서 본원 → 민초, 이름 이음: ' + trows);
   ok(/3시간/.test(trows[0]) && /3명/.test(trows[0]), '이수경 3시간 · 3명');
+  ok(/5명/.test(trows[1]) && /중복 빼면 3명/.test(trows[1]), '김현지 담당 학생 = 반마다 셈 5명(중복 빼면 3명): ' + trows[1]);
   await pg.click('tr.trow[data-t="슈"]'); await pg.waitForTimeout(100);
   const sub = t(await pg.textContent('#view'));
   ok(/토 6:00~7:30/.test(sub) && /마감/.test(sub) && /여석 7/.test(sub), '펼치면 반 목록·여석');
