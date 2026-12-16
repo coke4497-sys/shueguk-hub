@@ -621,6 +621,20 @@ ok "$(as $A "$(fo $C null null "$(nm 3)" x)" | grep -c overlap)" 1 "이미 근�
 ok "$(as $A "$(fo $C $T3 null "$(nm 8)" '출근 시각 정정')" | grep -c in_id)" 1 "근무 중 구간의 출근 시각만 고치기"
 ok "$(as $A "select (changed_at=(select at from public.msg_presence_log where id=$T3))::text||'|'||is_on::text from public.msg_presence where user_id='$C'")" "true|true" "출근 표시 시각도 따라감"
 
+echo "── @고등티쳐스·@중등티쳐스 (202612160001)"
+P -f supabase/migrations/202611270001_teacher_hidden.sql >/dev/null || { echo "숨김 계정 마이그레이션 실패"; exit 1; }
+P -f supabase/migrations/202612160001_msg_level_groups.sql >/dev/null || { echo "학년 묶음 마이그레이션 실패"; exit 1; }
+P -f supabase/migrations/202612160001_msg_level_groups.sql >/dev/null && ok y y "학년 묶음 마이그레이션 다시 실행해도 오류 없음"
+psql -X -q -d $DB -c "insert into auth.users values ('e1000000-0000-0000-0000-000000000001'),('e1000000-0000-0000-0000-000000000002'),('e1000000-0000-0000-0000-000000000003')" \
+  -c "insert into public.teacher_accounts (user_id, login_id, display_name, role, active) values ('e1000000-0000-0000-0000-000000000001','lvhs','김덕기','teacher',true),('e1000000-0000-0000-0000-000000000002','lvboth','남주혜','teacher',true),('e1000000-0000-0000-0000-000000000003','lvms','박예솔','teacher',true)" >/dev/null
+LV=$(as $A "select (public.msg_send('@고등티쳐스 12/20 회의 자료 확인 부탁드립니다')->'message'->>'id')")
+ok "$(SQ "select string_agg(assignee_name, ',' order by assignee_name)||'|'||bool_or(ack_only)::text||'|'||min(text) from public.msg_tasks where message_id=$LV")" "김덕기,남주혜|false|12/20 회의 자료 확인 부탁드립니다" "@고등티쳐스 = 고등 담당만·나 빼고·일반 할 일·태그 뺀 글"
+LV2=$(as $B "select (public.msg_send('@중등티쳐스님 시험지 확인')->'message'->>'id')")
+ok "$(SQ "select string_agg(assignee_name, ',' order by assignee_name)||'|'||min(text) from public.msg_tasks where message_id=$LV2")" "남주혜,박예솔|시험지 확인" "@중등티쳐스 = 중등 담당, 보낸 이은지는 빠짐"
+psql -X -q -d $DB -c "update public.teacher_accounts set active=false where login_id='lvms'" >/dev/null
+LV3=$(as $A "select (public.msg_send('@중등티쳐스 비활성 빼기')->'message'->>'id')")
+ok "$(SQ "select string_agg(assignee_name, ',' order by assignee_name) from public.msg_tasks where message_id=$LV3")" "남주혜,이은지" "비활성 계정은 빠짐"
+
 echo "통과 $pass · 실패 $fail"
 psql -q -d postgres -c "drop database if exists $DB" >/dev/null
 [ $fail -eq 0 ]
