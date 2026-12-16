@@ -1533,7 +1533,7 @@ async function showTask(pg, sel){
     await page.click('#tabChat');
     await page.waitForFunction(() => document.querySelector('#staffList .cc[data-loc="민초센터"] .pr') && document.querySelector('#staffList .cc[data-loc="화정센터"] .pr'), null, { timeout: 8000 }).catch(() => {});
     const locs = await page.locator('#staffList .cc').evaluateAll(es => es.map(e => e.dataset.loc));
-    ok(locs.join(',') === '본원,화정센터,정리정독,민초센터,도래울센터', '다섯 센터가 늘 보임 — 본원 → 화정센터 → 정리정독 → 민트초코 → 도래울 (' + locs.join(',') + ')');
+    ok(locs.join(',') === '본원,민초센터,화정센터,정리정독,도래울센터', '다섯 센터가 늘 보임 — 본원 → 민트초코 → 화정센터 → 정리정독 → 도래울 (' + locs.join(',') + ')');
     ok((await page.locator('#staffList .cc[data-loc="도래울센터"]').textContent()).includes('일정이 있는 사람이 없습니다'), '사람 없는 센터는 \'일정이 있는 사람이 없습니다\'');
     const myRow = page.locator('#staffList .pr[data-uid="' + ME + '"]');
     ok((await myRow.locator('.prs').textContent()).startsWith('출근 전'), '출근 예정 시각은 안 보이고 \'출근 전\' (' + (await myRow.locator('.prs').textContent()) + ')');
