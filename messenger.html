@@ -1300,7 +1300,13 @@
   var REST = SB + '/rest/v1', STO = SB + '/storage/v1';
   var BUCKET = 'msg-files';
   var PAGE = 80, MAX_FILE = 20 * 1024 * 1024, MAX_FILES = 10;
-  var POLL_ON = 3000, POLL_OFF = 15000, LATE_MS = 3 * 3600e3;
+  // 새로 받기 간격(2026-12-16 원장님 "슈톡 폴링 정리") — 쓰는 중 6초 · 창은 떠 있지만 5분 넘게 손대지 않으면 30초 · 다른 탭·화면 꺼짐 60초.
+  // 작은 표(읽은 자리·출근)는 폴링 때마다가 아니라 12초마다, 기본 센터는 5분마다. 검사는 window.__msgPollCfg 로 바꾼다.
+  var PC = window.__msgPollCfg || {};
+  var POLL_ON = PC.on || 6000, POLL_IDLE = PC.idle || 30000, POLL_OFF = PC.off || 60000;
+  var IDLE_AFTER = PC.idleAfter || 5 * 60e3;
+  var SMALL_MS = PC.small == null ? 12000 : PC.small, HOME_MS = PC.home == null ? 300e3 : PC.home;
+  var LATE_MS = 3 * 3600e3;
 
   var ME = null, MEMBERS = [], MBY = {};
   var MSGS = new Map(), TASKS = new Map();
@@ -1423,10 +1429,10 @@
     }).then(function(){
       ready = true;
       renderMsgs('first'); renderBoard();
-      loadReads();
+      loadReads(true);
       var hm0 = location.hash.match(/^#m(\d+)$/); if (hm0) goTo(Number(hm0[1]));
       if (location.hash === '#board'){ setTab('board'); history.replaceState(null, '', location.pathname + location.search); }   // 활동 기록 화면의 '슈톡 업무 진행' 링크로 돌아올 때
-      pushInit(); loadPres(); loadLessons(true); loadShifts(); renderPres();
+      pushInit(); loadPres(true); loadLessons(true); loadShifts(); renderPres();
       setLive(true); schedule();
     }).catch(function(e){
       setLive(false);
@@ -1465,8 +1471,18 @@
     TASKS.forEach(function(t, id){ if (t.message_id === messageId && t.status !== '취소') TASKS.delete(id); });   // 취소 기록은 남는다(202610200001)
   }
 
-  // ── 새로 받기 (3초마다, 화면을 안 보면 15초) ─────────
-  function schedule(){ clearTimeout(pollTimer); pollTimer = setTimeout(poll, document.hidden ? POLL_OFF : POLL_ON); }
+  // ── 새로 받기 (쓰는 중 6초 · 쉬는 창 30초 · 가려진 창 60초) ─────────
+  var lastAct = Date.now();
+  function pollIdle(){ return Date.now() - lastAct > IDLE_AFTER; }
+  function pollMs(){ return document.hidden ? POLL_OFF : (pollIdle() ? POLL_IDLE : POLL_ON); }
+  function schedule(){ clearTimeout(pollTimer); pollTimer = setTimeout(poll, pollMs()); }
+  // 손을 대면 다시 빠르게 — 쉬고 있던 창은 바로 한 번 받아 온다
+  function touchAct(){
+    var was = pollIdle();
+    lastAct = Date.now();
+    if (was && !document.hidden && ready) poll();
+  }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function(ev){ document.addEventListener(ev, touchAct, { passive: true, capture: true }); });
   function setLive(on){ var el = $('live'); el.className = 'live' + (on ? '' : ' off'); el.textContent = on ? '실시간' : '연결 끊김'; }
   function poll(){
     if (polling || !ready) return schedule();
@@ -1492,7 +1508,7 @@
     }).catch(function(){ setLive(false); }).then(function(){ polling = false; schedule(); });
     loadPres(); loadLessons(); loadShifts(); botTick(); loadReads();
   }
-  document.addEventListener('visibilitychange', function(){ if (document.hidden) tellReading(false); if (!document.hidden){ unseen = 0; document.title = '슈톡 · Shuetalk'; markRead(); poll(); } });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) tellReading(false); if (!document.hidden){ lastAct = Date.now(); unseen = 0; document.title = '슈톡 · Shuetalk'; markRead(); poll(); } });
 
   // ── 화면이 열려 있는 동안: 창 제목에 새 메시지 수 ─────────
   var unseen = 0;
@@ -2028,13 +2044,16 @@
   }
   // 읽은 자리 표가 없으면(0012 전) 숫자 칸을 걷어 내고 다시 그리지 않는다
   function noReads(){ readsOk = false; Array.prototype.forEach.call($('msgs').querySelectorAll('.rc'), function(b){ b.remove(); }); }
-  function loadReads(){
+  var READT = { at: 0, busy: false };
+  function loadReads(force){
     if (!readsOk || !ME) return;
+    if (!force && (READT.busy || Date.now() - READT.at < SMALL_MS)) return;   // 폴링 때마다가 아니라 12초마다 (2026-12-16 폴링 정리)
+    READT.at = Date.now(); READT.busy = true;
     api('/msg_reads?select=user_id,last_id').then(function(rows){
       var changed = applyReads(rows);
       if (syncMark()) updateBadges();   // 다른 기기에서 더 읽었으면 이 기기 숫자도 줄인다
       if (changed) paintReads();
-    }).catch(function(e){ if (e && (e.status === 404 || /msg_reads/.test(String(e.message)))) noReads(); });
+    }).catch(function(e){ if (e && (e.status === 404 || /msg_reads/.test(String(e.message)))) noReads(); }).then(function(){ READT.busy = false; });
   }
   // 여기까지 읽음 — 커질 때만 서버에 적는다(실패하면 다음 읽음 때 다시)
   function sendRead(last){
@@ -2060,7 +2079,7 @@
     });
   }
   // 읽음 확인 창 — [안 읽음 n][읽음 n][공감 n]
-  function readList(id, tab){ rdOpen = { id: id, tab: tab || 'unread' }; $('rdback').hidden = false; renderReadList(); loadReads(); }
+  function readList(id, tab){ rdOpen = { id: id, tab: tab || 'unread' }; $('rdback').hidden = false; renderReadList(); loadReads(true); }
   function renderReadList(){
     if (!rdOpen) return;
     var m = MSGS.get(rdOpen.id) || QCACHE[rdOpen.id]; if (!m){ closeReadList(); return; }
@@ -3015,6 +3034,7 @@
   // 기록용 '이번 주' 시작 = 오늘을 지나지 않은 가장 가까운 수요일 — weekWed는 수업 주차라 월·화에 다가오는 수요일을 주므로 그때는 7일을 뺀다(staff.html setPeriod('week')와 같음, Codex 검토)
   function hsWeekStart(y){ var w = weekWed(y); return w > y ? addDay(w, -7) : w; }
   window.__hsWeekStart = hsWeekStart;   // 검사용(messenger-e2e ㉛)
+  window.__msgPoll = { ms: pollMs, idle: pollIdle, cfg: { on: POLL_ON, idle: POLL_IDLE, off: POLL_OFF, idleAfter: IDLE_AFTER, small: SMALL_MS, home: HOME_MS }, act: function(t){ lastAct = t; } };   // 검사용(messenger-e2e ㉝)
   function hsTiles(done){
     var today = todayYmd(), weekStart = Date.parse(hsWeekStart(today) + 'T00:00:00+09:00'), monthStart = Date.parse(today.slice(0, 7) + '-01T00:00:00+09:00');
     var w = 0, m = 0, all = done.length;
@@ -3260,17 +3280,22 @@
     return r && !r.is_on && workYmd(r.changed_at) === workYmd() ? r : null;
   }
   // 기본 센터(202610220001) — 일정이 없는 날도 그 센터 카드에. 표가 없으면 빈 채로
-  var HOME = {}, homeOk = false;
-  function loadHome(){
+  var HOME = {}, homeOk = false, HOMET = { at: 0, busy: false };
+  function loadHome(force){
+    if (!force && (HOMET.busy || Date.now() - HOMET.at < HOME_MS)) return Promise.resolve();   // 거의 바뀌지 않는 표라 5분마다
+    HOMET.at = Date.now(); HOMET.busy = true;
     return api('/msg_home_loc?select=user_id,loc').then(function(rows){
       var next = {}; (rows || []).forEach(function(r){ next[r.user_id] = r.loc; });
       var ch = !homeOk || JSON.stringify(next) !== JSON.stringify(HOME);
       HOME = next; homeOk = true;
       if (ch){ renderPres(); if (ready) renderBoard(); }
-    }).catch(function(){});
+    }).catch(function(){}).then(function(){ HOMET.busy = false; });
   }
-  function loadPres(){
-    loadHome();
+  var PREST = { at: 0, busy: false };
+  function loadPres(force){
+    loadHome(force);
+    if (!force && (PREST.busy || Date.now() - PREST.at < SMALL_MS)) return Promise.resolve();   // 폴링 때마다가 아니라 12초마다
+    PREST.at = Date.now(); PREST.busy = true;
     return api('/msg_presence?select=user_id,name,loc,is_on,changed_at').then(function(rows){
       var next = {}; (rows || []).forEach(function(r){ next[r.user_id] = r; });
       // 날짜가 바뀌어도 다시 그린다 — 자정 넘어 열어 둔 화면에서 어제 출근이 ON으로 남지 않게 (Codex 검토)
@@ -3281,7 +3306,7 @@
     }).catch(function(e){
       // 표가 아직 없으면(마이그레이션 202610190004 전) 출근 기능(스위치)만 숨긴다
       if (e && (e.status === 404 || (e.data && e.data.code === 'PGRST205'))){ presOk = false; renderPres(); }
-    });
+    }).then(function(){ PREST.busy = false; });
   }
   // 오늘 근무표(조교 근무 일지 work_shifts) — 1분마다. 표가 없거나 못 읽으면 근무표 없이 그린다
   var SHIFT = { day: '', at: 0, by: {}, busy: false };
@@ -3393,7 +3418,7 @@
     $('pltitle').textContent = '오늘 출근 현황 · ' + md(new Date().toISOString()) + ' · ' + onN + '명';
     $('plbody').innerHTML = html.join('');
   }
-  function presList(open){ $('plback').hidden = !open; if (open){ renderPresList(); loadPres(); loadPresLog(); } }
+  function presList(open){ $('plback').hidden = !open; if (open){ renderPresList(); loadPres(true); loadPresLog(); } }
   $('presListBtn').onclick = function(){ presList(true); };
   $('plclose').onclick = function(){ presList(false); };
   $('plback').addEventListener('click', function(e){ if (e.target === $('plback')) presList(false); });
