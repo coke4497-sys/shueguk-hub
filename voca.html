@@ -57,6 +57,7 @@
   .toggle-box{background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--radius);
     padding:18px 20px;margin-bottom:16px;}
   .t-label{font-family:"Gowun Batang",serif;font-weight:700;font-size:1.05rem;margin:0;color:var(--ink);}
+  .t-sub{font-weight:400;color:var(--ink-soft);}
   .t-state{margin:4px 0 0;font-size:.84rem;color:var(--ink-soft);line-height:1.5;}
   .t-state.on{color:var(--accent);}
   .t-state.off{color:#B4544A;}
@@ -88,15 +89,25 @@
     <p class="intro">결과 확인과 종합 문제 출제를 선택하세요.</p>
   </header>
 
-  <!-- 학생 페이지 어휘 테스트 켜기/끄기 + 열린 주차 선택 -->
-  <div class="toggle-box">
-    <p class="t-label">학생 페이지 어휘 테스트</p>
-    <p class="t-state" id="vocaState">상태 불러오는 중…</p>
+  <!-- 학생 페이지 어휘 테스트 켜기/끄기 + 열린 주차 선택 — 중등·고등 따로 (2026-12-16 원장님) -->
+  <div class="toggle-box" data-level="중등">
+    <p class="t-label">학생 페이지 어휘 테스트 · <b>중등</b> <span class="t-sub">(중1~중3)</span></p>
+    <p class="t-state" id="vocaState-중등">상태 불러오는 중…</p>
     <div class="t-controls">
-      <label class="t-week" for="vocaWeekSel">열린 주차
-        <select id="vocaWeekSel" disabled><option>…</option></select>
+      <label class="t-week" for="vocaWeekSel-중등">열린 주차
+        <select id="vocaWeekSel-중등" disabled><option>…</option></select>
       </label>
-      <button type="button" class="t-btn" id="vocaBtn" disabled>…</button>
+      <button type="button" class="t-btn" id="vocaBtn-중등" disabled>…</button>
+    </div>
+  </div>
+  <div class="toggle-box" data-level="고등">
+    <p class="t-label">학생 페이지 어휘 테스트 · <b>고등</b> <span class="t-sub">(고1~고3)</span></p>
+    <p class="t-state" id="vocaState-고등">상태 불러오는 중…</p>
+    <div class="t-controls">
+      <label class="t-week" for="vocaWeekSel-고등">열린 주차
+        <select id="vocaWeekSel-고등" disabled><option>…</option></select>
+      </label>
+      <button type="button" class="t-btn" id="vocaBtn-고등" disabled>…</button>
     </div>
   </div>
 
@@ -135,55 +146,70 @@
 
 <script>
   // 리포트 백엔드(어휘 켜기/끄기 + 열린 주차 저장). s.html 과 동일한 엔드포인트.
+  // 중등·고등을 따로 켠다(2026-12-16 원장님 "중등 고등으로 구분") — 설정 항목 '어휘 테스트 중등' 등,
+  // 급 항목이 비어 있으면 공통 항목('어휘 테스트'·'어휘 주차')을 그대로 쓴다(백엔드 vocaCfg_).
   var REPORT_URL = "https://script.google.com/macros/s/AKfycbzhCncBwn-JlqXARC3wfrWUCuNHzlNK2df0bdhx-w78Xr8mzYUcIYZOJdRi9N4bHtsb/exec";
   var MAX_WEEK = 40;
-  var stateEl = document.getElementById("vocaState");
-  var btnEl = document.getElementById("vocaBtn");
-  var weekSel = document.getElementById("vocaWeekSel");
-  var vocaOpen = null, vocaWeek = null, savedPw = null;
+  var LEVELS = ["중등", "고등"];
+  var savedPw = null;
+  var ST = {};   // level → { open:true|false|null, week:n|null }
+  LEVELS.forEach(function(lv){ ST[lv] = { open: null, week: null }; });
+
+  function el(id, lv){ return document.getElementById(id + "-" + lv); }
 
   // 주차 드롭다운 채우기 (미설정 + 1~MAX_WEEK주차)
-  (function fillWeeks(){
+  LEVELS.forEach(function(lv){
     var html = '<option value="">주차 미설정</option>';
     for(var i=1;i<=MAX_WEEK;i++) html += '<option value="'+i+'">'+i+'주차</option>';
-    weekSel.innerHTML = html;
-  })();
+    el("vocaWeekSel", lv).innerHTML = html;
+  });
 
-  function render(){
-    if(vocaOpen === null){
+  function render(lv){
+    var stateEl = el("vocaState", lv), btnEl = el("vocaBtn", lv), weekSel = el("vocaWeekSel", lv);
+    var st = ST[lv];
+    if(st.open === null){
       stateEl.textContent = "상태를 불러올 수 없어요"; stateEl.className = "t-state";
       btnEl.textContent = "다시 시도"; btnEl.className = "t-btn"; btnEl.disabled = false;
       weekSel.disabled = true; return;
     }
-    var wkTxt = (vocaWeek >= 1) ? (vocaWeek + "주차") : "주차 미설정";
-    stateEl.textContent = vocaOpen
-      ? ("지금 켜져 있어요 — 학생은 " + wkTxt + " 시험만 열려요")
-      : "지금 꺼져 있어요 — 학생 카드가 '준비 중'으로 보여요";
-    stateEl.className = "t-state " + (vocaOpen ? "on" : "off");
-    btnEl.textContent = vocaOpen ? "끄기" : "켜기";
-    btnEl.className = "t-btn " + (vocaOpen ? "off" : "");
+    var wkTxt = (st.week >= 1) ? (st.week + "주차") : "주차 미설정";
+    stateEl.textContent = st.open
+      ? ("지금 켜져 있어요 — " + lv + " 학생은 " + wkTxt + " 시험만 열려요")
+      : ("지금 꺼져 있어요 — " + lv + " 학생 카드가 '준비 중'으로 보여요");
+    stateEl.className = "t-state " + (st.open ? "on" : "off");
+    btnEl.textContent = st.open ? "끄기" : "켜기";
+    btnEl.className = "t-btn " + (st.open ? "off" : "");
     btnEl.disabled = false;
-    weekSel.value = (vocaWeek >= 1) ? String(vocaWeek) : "";
+    weekSel.value = (st.week >= 1) ? String(st.week) : "";
     weekSel.disabled = false;
+  }
+  function renderAll(){ LEVELS.forEach(render); }
+
+  // 서버 응답(levels{중등,고등})을 ST에 담는다 — 옛 배포본(levels 없음)이면 공통 값을 둘 다에
+  function take(d){
+    LEVELS.forEach(function(lv){
+      var x = (d && d.levels && d.levels[lv]) ? d.levels[lv] : d;
+      ST[lv] = { open: !!x.open, week: x.week || null };
+    });
   }
 
   function load(){
-    btnEl.disabled = true; btnEl.textContent = "…"; weekSel.disabled = true;
+    LEVELS.forEach(function(lv){ el("vocaBtn", lv).disabled = true; el("vocaBtn", lv).textContent = "…"; el("vocaWeekSel", lv).disabled = true; });
     fetch(REPORT_URL + "?action=vocaStatus&t=" + Date.now())
       .then(function(r){ return r.json(); })
       .then(function(d){
-        if(d && d.result === "success"){ vocaOpen = !!d.open; vocaWeek = d.week || null; }
-        else { vocaOpen = null; }
-        render();
+        if(d && d.result === "success") take(d);
+        else LEVELS.forEach(function(lv){ ST[lv].open = null; });
+        renderAll();
       })
-      .catch(function(){ vocaOpen = null; render(); });
+      .catch(function(){ LEVELS.forEach(function(lv){ ST[lv].open = null; }); renderAll(); });
   }
 
   // 비밀번호: 한 번 맞으면 세션 동안 기억(매번 묻지 않음)
   function getPw(){ return savedPw !== null ? savedPw : prompt("비밀번호를 입력하세요"); }
 
   /* 수파베이스 미러 (2026-08-23 DB 이전) — 어휘 설정을 미러(report_config)에도 반영
-   * (학생 페이지 s.html이 읽음). 실패해도 무해 — 일일 점검이 복구. */
+   * (학생 페이지 s.html·voca_submit이 읽음). 실패해도 무해 — 일일 점검이 복구. */
   function sbMirrorVocaConfig(key, value){
     try {
       var K = "sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT";
@@ -196,37 +222,39 @@
     } catch (e) {}
   }
 
-  btnEl.addEventListener("click", function(){
-    if(vocaOpen === null){ load(); return; }
+  function toggle(lv){
+    var btnEl = el("vocaBtn", lv);
+    if(ST[lv].open === null){ load(); return; }
     var pw = getPw(); if(pw === null || pw === "") return;
-    var target = vocaOpen ? 0 : 1;
+    var target = ST[lv].open ? 0 : 1;
     btnEl.disabled = true; btnEl.textContent = "처리 중…";
-    fetch(REPORT_URL + "?action=setVoca&open=" + target + "&pw=" + encodeURIComponent(pw) + "&t=" + Date.now())
+    fetch(REPORT_URL + "?action=setVoca&level=" + encodeURIComponent(lv) + "&open=" + target + "&pw=" + encodeURIComponent(pw) + "&t=" + Date.now())
       .then(function(r){ return r.json(); })
       .then(function(d){
-        if(d && d.result === "success"){ savedPw = pw; vocaOpen = !!d.open; sbMirrorVocaConfig("어휘 테스트", d.open ? "열림" : "중단"); render(); }
-        else if(d && d.message === "unauthorized"){ savedPw = null; alert("비밀번호가 틀렸어요."); render(); }
-        else { alert("문제가 생겼어요. 다시 시도해 주세요."); render(); }
+        if(d && d.result === "success"){ savedPw = pw; ST[lv].open = !!d.open; sbMirrorVocaConfig("어휘 테스트 " + lv, d.open ? "열림" : "중단"); render(lv); }
+        else if(d && d.message === "unauthorized"){ savedPw = null; alert("비밀번호가 틀렸어요."); render(lv); }
+        else { alert("문제가 생겼어요. 다시 시도해 주세요."); render(lv); }
       })
-      .catch(function(){ alert("연결에 실패했어요."); render(); });
-  });
-
-  function saveWeek(w){
-    var pw = getPw(); if(pw === null || pw === ""){ render(); return; }
-    weekSel.disabled = true;
-    fetch(REPORT_URL + "?action=setVocaWeek&w=" + encodeURIComponent(w) + "&pw=" + encodeURIComponent(pw) + "&t=" + Date.now())
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        if(d && d.result === "success"){ savedPw = pw; vocaWeek = d.week; sbMirrorVocaConfig("어휘 주차", d.week == null ? "" : d.week); render(); }
-        else if(d && d.message === "unauthorized"){ savedPw = null; alert("비밀번호가 틀렸어요."); render(); }
-        else { alert("문제가 생겼어요. 다시 시도해 주세요."); render(); }
-      })
-      .catch(function(){ alert("연결에 실패했어요."); render(); });
+      .catch(function(){ alert("연결에 실패했어요."); render(lv); });
   }
 
-  weekSel.addEventListener("change", function(){
+  function saveWeek(lv, w){
+    var pw = getPw(); if(pw === null || pw === ""){ render(lv); return; }
+    el("vocaWeekSel", lv).disabled = true;
+    fetch(REPORT_URL + "?action=setVocaWeek&level=" + encodeURIComponent(lv) + "&w=" + encodeURIComponent(w) + "&pw=" + encodeURIComponent(pw) + "&t=" + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d && d.result === "success"){ savedPw = pw; ST[lv].week = d.week; sbMirrorVocaConfig("어휘 주차 " + lv, d.week == null ? "" : d.week); render(lv); }
+        else if(d && d.message === "unauthorized"){ savedPw = null; alert("비밀번호가 틀렸어요."); render(lv); }
+        else { alert("문제가 생겼어요. 다시 시도해 주세요."); render(lv); }
+      })
+      .catch(function(){ alert("연결에 실패했어요."); render(lv); });
+  }
+
+  function changeWeek(lv){
+    var weekSel = el("vocaWeekSel", lv);
     var w = weekSel.value;
-    if(!w){ render(); return; }   // '주차 미설정' 선택은 되돌림
+    if(!w){ render(lv); return; }   // '주차 미설정' 선택은 되돌림
     weekSel.disabled = true;
 
     // 저장 전에 서버의 현재 설정을 새로 확인 — 오래된 화면이 최신 값을 덮어쓰지 않도록.
@@ -234,26 +262,33 @@
       .then(function(r){ return r.json(); })
       .then(function(st){
         if(!(st && st.result === "success")) throw new Error("status");
-        var serverWeek = st.week || null;
-        vocaOpen = !!st.open;
+        var x = (st.levels && st.levels[lv]) ? st.levels[lv] : st;
+        var serverWeek = x.week || null;
+        var mine = ST[lv].week;
+        ST[lv].open = !!x.open;
 
-        if(String(serverWeek || "") !== String(vocaWeek || "")){
+        if(String(serverWeek || "") !== String(mine || "")){
           // 이 화면이 낡았음 — 저장하지 않고 최신 상태로 갱신만.
-          vocaWeek = serverWeek;
-          render();
-          alert("이 화면이 오래되어 최신 설정과 달랐어요.\n현재 설정(" + (serverWeek >= 1 ? serverWeek + "주차" : "주차 미설정") + ")으로 새로고침했어요.\n바꾸시려면 다시 선택해 주세요.");
+          ST[lv].week = serverWeek;
+          render(lv);
+          alert("이 화면이 오래되어 최신 설정과 달랐어요.\n현재 설정(" + lv + " " + (serverWeek >= 1 ? serverWeek + "주차" : "주차 미설정") + ")으로 새로고침했어요.\n바꾸시려면 다시 선택해 주세요.");
           return;
         }
-        if(String(w) === String(serverWeek)){ render(); return; }  // 이미 그 주차
+        if(String(w) === String(serverWeek)){ render(lv); return; }  // 이미 그 주차
 
-        var curTxt = (vocaWeek >= 1) ? (vocaWeek + "주차") : "주차 미설정";
-        if(!confirm("어휘 주차를 " + curTxt + " → " + w + "주차로 변경할까요?\n학생 페이지에 바로 반영됩니다.")){ render(); return; }
-        saveWeek(w);
+        var curTxt = (mine >= 1) ? (mine + "주차") : "주차 미설정";
+        if(!confirm(lv + " 어휘 주차를 " + curTxt + " → " + w + "주차로 변경할까요?\n" + lv + " 학생 페이지에 바로 반영됩니다.")){ render(lv); return; }
+        saveWeek(lv, w);
       })
       .catch(function(){
-        if(confirm("현재 설정을 확인하지 못했어요.\n그래도 " + w + "주차로 변경할까요?")) saveWeek(w);
-        else render();
+        if(confirm("현재 설정을 확인하지 못했어요.\n그래도 " + lv + " " + w + "주차로 변경할까요?")) saveWeek(lv, w);
+        else render(lv);
       });
+  }
+
+  LEVELS.forEach(function(lv){
+    el("vocaBtn", lv).addEventListener("click", function(){ toggle(lv); });
+    el("vocaWeekSel", lv).addEventListener("change", function(){ changeWeek(lv); });
   });
 
   // 다른 탭/기기에 갔다가 돌아오면 최신 설정을 다시 불러온다 (낡은 화면 방지)
