@@ -42,6 +42,11 @@
   .tile .v small{ font-size:15px; color:var(--muted); margin-left:2px; }
   .tile .s{ font-size:12px; color:var(--muted); }
   .tile.warn .v{ color:var(--pinkd); }
+  .tile.act{ cursor:pointer; }
+  .tile.act:hover{ background:#FBF7F6; }
+  .bar2.b2{ background:#C9B6DB; }
+  .ukg{ margin:4px 0 8px; }
+  .ukh{ font-size:12.5px; color:#4F5E57; margin-bottom:4px; }
   .card{ margin:0 16px 16px; background:#fff; border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
   .card h2{ margin:0; padding:12px 16px; font-family:'Gowun Batang',serif; font-size:16px; color:#33443c; background:#F3F7F5;
     display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
@@ -164,7 +169,7 @@
       api('/tt_log?select=book,from_class_id,apply_date,reason&kind=eq.' + encodeURIComponent('적용일변경') + '&order=apply_date.asc,id.asc&limit=3000').catch(function(){ return []; }),
       rpc('msg_members').catch(function(){ return []; })
     ]).then(function(r){
-      RAW = { tt: r[0], stu: r[1].filter(function(s){ return s.name && !LEFT_RE.test(String(s.enrolled || '').trim()); }),
+      RAW = { all: r[1], tt: r[0], stu: r[1].filter(function(s){ return s.name && !LEFT_RE.test(String(s.enrolled || '').trim()); }),
               per: r[2][0] || null, off: r[3], spans: r[4], mem: r[5], today: t, wed: wed };
       fillFilters();
       render();
@@ -280,10 +285,11 @@
     var h = '<div class="tiles">' +
       tile('반', CL.length, '개', week ? '이번 주 수업 ' + slots + '회' : '') +
       tile('주당 수업 시간', (minSum / 60).toFixed(minSum % 60 ? 1 : 0), '시간', '반 평균 ' + (CL.length ? Math.round(minSum / CL.length) : 0) + '분') +
-      tile('배치된 학생', stuNames.length, '명', '연인원 ' + CL.reduce(function(s, x){ return s + x.toks.length; }, 0) + '명') +
-      (S.loc ? '' : tile('반이 없는 재원생', none.length, '명', S.grade ? S.grade + ' 재원 ' + pool.length + '명 중' : '재원 ' + pool.length + '명 중', none.length > 0)) +
+      tile('배치된 학생', stuNames.length, '명', '반마다 세면 ' + CL.reduce(function(s, x){ return s + x.toks.length; }, 0) + '자리 (반이 둘인 학생은 두 번)') +
+      (S.loc ? '' : tile('반이 없는 재원생', none.length, '명', (S.grade ? S.grade + ' 재원 ' + pool.length + '명 중' : '재원 ' + pool.length + '명 중') + (none.length ? ' · 눌러서 명단 ' + (S.showNone ? '접기 ▴' : '보기 ▾') : ''), none.length > 0, none.length ? 'none' : '')) +
       (withCap.length ? tile('마감 반', fullN, '개', '여석 합계 ' + seats + '자리 · 정원 적힌 반 ' + withCap.length + '개', false) : '') +
       '</div>';
+    if (S.showNone && none.length && !S.loc) h += noneCard(none);
 
     h += teacherCard(CL, find);
     h += centerCard(CL, ses);
@@ -292,8 +298,8 @@
     $('view').innerHTML = h;
   }
 
-  function tile(l, v, u, s, warn){
-    return '<div class="tile' + (warn ? ' warn' : '') + '"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '<small>' + esc(u) + '</small></div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
+  function tile(l, v, u, s, warn, act){
+    return '<div class="tile' + (warn ? ' warn' : '') + (act ? ' act' : '') + '"' + (act ? ' data-tile="' + act + '" role="button" tabindex="0"' : '') + '><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '<small>' + esc(u) + '</small></div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
   }
 
   function gradeMix(toks, find, c){
@@ -310,6 +316,21 @@
     return left > 0 ? '<span class="chip ok">여석 ' + left + '</span>' : left === 0 ? '<span class="chip full">마감</span>' : '<span class="chip full">정원 초과 ' + (-left) + '</span>';
   }
 
+  // 반이 없는 재원생 명단 (요약 타일을 누르면)
+  function noneCard(none){
+    var by = {};
+    none.forEach(function(s){ var g = gradeShort(s.grade) || '학년 미상'; (by[g] = by[g] || []).push(s); });
+    var keys = Object.keys(by).sort(function(a, b){ var ia = GRADES.indexOf(a), ib = GRADES.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+    var rows = keys.map(function(g){
+      return by[g].sort(function(a, b){ return String(a.school || '').localeCompare(String(b.school || ''), 'ko') || a.name.localeCompare(b.name, 'ko'); }).map(function(s, i){
+        return '<tr>' + (i ? '' : '<td rowspan="' + by[g].length + '"><b>' + esc(g) + '</b> <span style="color:var(--muted)">' + by[g].length + '명</span></td>') +
+          '<td>' + esc(s.name) + '</td><td>' + esc(s.school || '') + '</td><td>' + esc(s.grade || '') + '</td></tr>';
+      }).join('');
+    }).join('');
+    return '<div class="card" id="noneCard"><h2>반이 없는 재원생 ' + none.length + '명<small>재원으로 남아 있지만 ' + (S.mode === 'week' ? '이번 주' : S.mode + ' 시간표') + ' 어느 반 명단에도 없는 학생 · 학년 → 학교 순</small><button type="button" class="btn" data-tile="none">접기</button></h2>' +
+      '<div class="tw"><table><thead><tr><th>학년</th><th>이름</th><th>학교</th><th>학생정보 학년</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }
+
   // 1. 강사별
   var T_ROWS = [];
   function teacherCard(CL, find){
@@ -320,30 +341,33 @@
       return la - lb || tRank(a) - tRank(b) || a.localeCompare(b, 'ko');
     });
     T_ROWS = [];
+    var maxStu = Math.max.apply(null, keys.map(function(k){ var u = {}; by[k].forEach(function(x){ x.toks.forEach(function(t){ u[plain(t)] = 1; }); }); return Object.keys(u).length; }).concat([1]));
     var maxMin = Math.max.apply(null, keys.map(function(k){ return by[k].reduce(function(s, x){ return s + x.min; }, 0); }).concat([1]));
     var rows = keys.map(function(k){
       var xs = by[k].slice().sort(function(a, b){ return DAYS.indexOf(a.c.day) - DAYS.indexOf(b.c.day) || mins(a.c.start_time) - mins(b.c.start_time); });
-      var locs = {}, uniq = {}, all = 0, mn = 0, toks = [];
+      var locs = {}, uniq = {}, all = 0, mn = 0, toks = [], pm = 0;
       var mix = {};
-      xs.forEach(function(x){ locs[x.c.location] = 1; mn += x.min; all += x.toks.length; x.toks.forEach(function(t){ uniq[plain(t)] = 1; toks.push(t); });
+      xs.forEach(function(x){ locs[x.c.location] = 1; mn += x.min; all += x.toks.length; pm += x.toks.length * x.min; x.toks.forEach(function(t){ uniq[plain(t)] = 1; toks.push(t); });
         var gm = gradeMix(x.toks, find, x.c); Object.keys(gm).forEach(function(g){ mix[g] = (mix[g] || 0) + gm[g]; }); });
       var uq = Object.keys(uniq).length, name = teacherName(k), locTxt = Object.keys(locs).map(locLbl).join(' · ');
-      T_ROWS.push([name, locTxt, xs.length, dur(mn), uq, all]);
+      var avg = mn ? pm / mn : 0;   // 수업 1회 평균 인원 = 수업 시간으로 가중한 반 인원
+      T_ROWS.push([name, locTxt, xs.length, dur(mn), uq, avg.toFixed(1), Math.round(pm / 60)]);
       var open = S.open[k];
       var r = '<tr class="trow' + (open ? ' open' : '') + '" data-t="' + esc(k) + '"><td><b>' + esc(name) + '</b></td><td>' + esc(locTxt) + '</td>' +
         '<td class="r"><b>' + xs.length + '</b></td><td class="r">' + dur(mn) + ' <span class="bar2" style="width:' + Math.round(60 * mn / maxMin) + 'px"></span></td>' +
-        '<td class="r"><b>' + uq + '</b>명</td><td class="r">' + all + '명</td><td>' + mixHtml(mix) + '</td></tr>';
+        '<td class="r"><b>' + uq + '</b>명 <span class="bar2 b2" style="width:' + Math.round(60 * uq / maxStu) + 'px"></span></td>' +
+        '<td class="r">' + avg.toFixed(1) + '명</td><td class="r">' + Math.round(pm / 60) + '</td><td>' + mixHtml(mix) + '</td></tr>';
       if (open){
         r += xs.map(function(x){
           return '<tr class="sub"><td></td><td colspan="2">' + esc(x.c.day) + ' ' + esc(x.c.start_time) + '~' + esc(x.c.end_time) + (x.n > 1 ? ' (' + x.n + '회)' : '') + '</td>' +
-            '<td colspan="2">' + esc(x.c.name) + ' · ' + esc(locLbl(x.c.location)) + '</td><td class="r">' + x.toks.length + '명</td><td>' + seatHtml(x) + '</td></tr>';
+            '<td colspan="2">' + esc(x.c.name) + ' · ' + esc(locLbl(x.c.location)) + '</td><td class="r">' + x.toks.length + '명</td><td></td><td>' + seatHtml(x) + '</td></tr>';
         }).join('');
       }
       return r;
     }).join('');
-    return '<div class="card"><h2>1. 강사별<small>줄을 누르면 반 목록 · 학생 = 중복 뺀 인원, 연인원 = 반마다 센 합</small><button type="button" class="btn" data-copy="t">표 복사</button></h2>' +
-      '<div class="tw"><table><thead><tr><th>선생님</th><th>센터</th><th class="r">반</th><th class="r">주당 시간</th><th class="r">학생</th><th class="r">연인원</th><th>학년 구성</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="7">수업이 없습니다.</td></tr>') + '</tbody></table></div></div>';
+    return '<div class="card"><h2>1. 강사별<small>수업량(주당 시간)과 담당 학생을 나란히 봅니다 · 수업당 평균 = 한 번 수업에 들어오는 학생 수(수업 시간으로 가중) · 학생×시간 = 주당 시간 × 그 수업 인원의 합 · 줄을 누르면 반 목록</small><button type="button" class="btn" data-copy="t">표 복사</button></h2>' +
+      '<div class="tw"><table><thead><tr><th>선생님</th><th>센터</th><th class="r">반</th><th class="r">주당 시간</th><th class="r">담당 학생</th><th class="r">수업당 평균</th><th class="r">학생×시간</th><th>학년 구성</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="8">수업이 없습니다.</td></tr>') + '</tbody></table></div></div>';
   }
 
   // 2. 센터별
@@ -357,7 +381,7 @@
       return '<tr><td><b>' + esc(locLbl(l)) + '</b></td><td class="r"><b>' + b.cls + '</b></td><td class="r">' + dur(b.min) + '</td><td class="r"><b>' + Object.keys(b.uniq).length + '</b>명</td><td class="r">' + b.all + '명</td>' +
         DAYS.map(function(d){ return '<td class="r">' + (b.day[d] || '<span style="color:#C9D2CD">0</span>') + '</td>'; }).join('') + '</tr>';
     }).join('');
-    return '<div class="card"><h2>2. 센터별<small>요일 칸 = 그 요일 수업 수</small></h2><div class="tw"><table><thead><tr><th>센터</th><th class="r">반</th><th class="r">주당 시간</th><th class="r">학생</th><th class="r">연인원</th>' +
+    return '<div class="card"><h2>2. 센터별<small>요일 칸 = 그 요일 수업 수 · 반별 인원 합 = 반마다 센 인원을 더한 값(반이 둘인 학생은 두 번)</small></h2><div class="tw"><table><thead><tr><th>센터</th><th class="r">반</th><th class="r">주당 시간</th><th class="r">학생</th><th class="r">반별 인원 합</th>' +
       DAYS.map(function(d){ return '<th class="r">' + d + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
 
@@ -380,18 +404,49 @@
     }).join('');
     var lackList = Object.keys(perStu).filter(function(n){ var p = perStu[n]; return p.n < mode[p.g]; })
       .sort(function(a, b){ return GRADES.indexOf(perStu[a].g) - GRADES.indexOf(perStu[b].g) || a.localeCompare(b, 'ko'); });
-    var unknown = Object.keys(perStu).filter(function(n){ return n && !find(n); }).sort(function(a, b){ return a.localeCompare(b, 'ko'); });
+    var unknown = unknownNames(CL, find);
     var miss = '<div class="miss">' +
       '<h3>반이 모자란 학생 (' + lackList.length + '명) — 같은 학년 대부분보다 반이 적음</h3>' +
       (lackList.length ? lackList.map(function(n){ var p = perStu[n]; return '<span class="chip" title="' + esc(p.cls.join(' / ')) + '">' + esc(p.g) + ' ' + esc(n) + ' · ' + p.n + '개</span>'; }).join('') : '<span style="color:var(--muted)">없습니다.</span>') +
       (S.loc ? '' : '<h3>반이 하나도 없는 재원생 (' + none.length + '명)</h3>' +
         (none.length ? none.sort(function(a, b){ return String(gradeShort(a.grade)).localeCompare(gradeShort(b.grade)) || a.name.localeCompare(b.name, 'ko'); })
           .map(function(s){ return '<span class="chip">' + esc(gradeShort(s.grade)) + ' ' + esc(s.name) + ' · ' + esc(s.school || '') + '</span>'; }).join('') : '<span style="color:var(--muted)">없습니다.</span>')) +
-      '<h3>명단에 있지만 재원 명단과 잇지 못한 이름 (' + unknown.length + '명) — 입학예정·동명이인 등</h3>' +
-      (unknown.length ? unknown.map(function(n){ return '<span class="chip">' + esc(n) + '</span>'; }).join('') : '<span style="color:var(--muted)">없습니다.</span>') +
+      '<h3>시간표 명단에 있지만 재원 명단과 잇지 못한 이름 (' + unknown.length + '명)</h3>' +
+      (unknown.length ? unknownHtml(unknown) : '<span style="color:var(--muted)">없습니다.</span>') +
       '</div>';
     return '<div class="card"><h2>3. 학년별<small>반 이름의 학년으로 묶음 · 보통 = 그 학년 학생 대부분의 반 수</small></h2><div class="tw"><table><thead><tr><th>학년</th><th class="r">반</th><th class="r">학생</th><th class="r">보통</th><th class="r">반이 모자란 학생</th></tr></thead><tbody>' +
       rows + '</tbody></table></div>' + miss + '</div>';
+  }
+
+  // 잇지 못한 이름 — 왜 못 이었는지 함께
+  var PENDING_RE = /\([^)]*(입학|예비|미정|입테|상담|체험)[^)]*\)/;   // 앞·뒤 괄호 어디든
+  function unknownNames(CL, find){
+    var seen = {}, out = [];
+    var allBy = {};
+    (RAW.all || []).forEach(function(s){ var n = String(s.name || '').trim(); (allBy[n] = allBy[n] || []).push(s); });
+    var liveBy = {};
+    RAW.stu.forEach(function(s){ var n = String(s.name).trim(); (liveBy[n] = liveBy[n] || []).push(s); });
+    CL.forEach(function(x){ x.toks.forEach(function(t){
+      var n = plain(t); if (!n || find(n) || seen[n]) return; seen[n] = 1;
+      var live = liveBy[n] || (/A$/.test(n) ? liveBy[n.slice(0, -1)] : liveBy[n + 'A']) || [];
+      var past = (allBy[n] || (/A$/.test(n) ? allBy[n.slice(0, -1)] : allBy[n + 'A']) || []).filter(function(s){ return LEFT_RE.test(String(s.enrolled || '').trim()); });
+      var why, kind;
+      if (PENDING_RE.test(t)) { kind = 'p'; why = '등록 전 표기 — 아직 학생정보에 등록하지 않은 학생'; }
+      else if (live.length > 1) { kind = 'd'; why = '같은 이름 재원생 ' + live.length + '명 (' + live.map(function(s){ return s.school || '학교 미상'; }).join(' · ') + ') — 명단에 학교 구분이 없어 못 가림'; }
+      else if (past.length) { kind = 'l'; why = '학생정보에는 ' + past.map(function(s){ return (s.enrolled || '') + (s.school ? ' · ' + s.school : ''); }).join(', ') + '로 되어 있음 — 시간표 명단에서 빼야 할 수 있음'; }
+      else { kind = 'n'; why = '학생정보에 이 이름이 없음 — 이름 표기가 다르거나 미등록'; }
+      out.push({ n: n, t: t, why: why, kind: kind, cls: x.c.name });
+    }); });
+    var ord = { p: 0, d: 1, l: 2, n: 3 };
+    return out.sort(function(a, b){ return ord[a.kind] - ord[b.kind] || a.n.localeCompare(b.n, 'ko'); });
+  }
+  function unknownHtml(list){
+    var G = { p: '등록 전 표기(입학예정 등)', d: '동명이인', l: '졸업·퇴원으로 되어 있음', n: '학생정보에 없음' }, by = {};
+    list.forEach(function(u){ (by[u.kind] = by[u.kind] || []).push(u); });
+    return ['p', 'd', 'l', 'n'].filter(function(k){ return by[k]; }).map(function(k){
+      return '<div class="ukg"><div class="ukh">' + esc(G[k]) + ' ' + by[k].length + '명 — ' + esc(by[k][0].why.split(' — ')[1] || by[k][0].why) + '</div>' +
+        by[k].map(function(u){ return '<span class="chip" title="' + esc(u.why + ' · ' + u.cls) + '">' + esc(u.t) + '</span>'; }).join('') + '</div>';
+    }).join('');
   }
 
   // 4. 요일 × 시작 시간
@@ -422,11 +477,13 @@
   $('fGrade').addEventListener('change', function(){ S.grade = this.value; render(); });
   $('reload').addEventListener('click', load);
   $('view').addEventListener('click', function(e){
+    var tl = e.target.closest('[data-tile="none"]');
+    if (tl){ S.showNone = !S.showNone; render(); if (S.showNone){ var nc = $('noneCard'); if (nc) nc.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
     var r = e.target.closest('tr.trow[data-t]');
     if (r){ var k = r.getAttribute('data-t'); S.open[k] = !S.open[k]; render(); return; }
     var c = e.target.closest('[data-copy]');
     if (c){
-      var txt = ['선생님\t센터\t반\t주당 시간\t학생(중복 제외)\t연인원'].concat(T_ROWS.map(function(r){ return r.join('\t'); })).join('\n');
+      var txt = ['선생님\t센터\t반\t주당 시간\t담당 학생(중복 제외)\t수업당 평균 인원\t학생×시간'].concat(T_ROWS.map(function(r){ return r.join('\t'); })).join('\n');
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){ toast('표를 복사했습니다. 구글 시트에 붙여 넣어 주세요.'); }, function(){ toast('복사하지 못했습니다.'); });
     }
   });

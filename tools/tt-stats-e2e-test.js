@@ -87,6 +87,15 @@ const SPANS = [{ book: '정규', from_class_id: 'r9', apply_date: '2026-11-07', 
   ok(/빈자리/.test(miss), '반 없는 재원생 이름');
   ok(/잇지 못한 이름 \(1명\)/.test(miss) && /홍마/.test(miss), '잇지 못한 이름 = 입학예정');
   ok(/정바/.test(miss) === false || !/잇지 못한 이름 \(\d+명\)[^반]*정바/.test(miss), '정바 ↔ 정바A 이음');
+  ok(/등록 전 표기/.test(miss) && /\(입학예정\)홍마/.test(miss), '잇지 못한 이유 = 등록 전 표기, 원래 표기: ' + miss.slice(-120));
+  const head = t(await pg.textContent('.card'));
+  ok(/담당 학생/.test(head) && /수업당 평균/.test(head) && /학생×시간/.test(head) && !/연인원/.test(t(await pg.textContent('#view'))), '강사별 = 수업량·담당 학생 열, 연인원 표현 없음');
+  ok(/1\.\d명/.test(trows[0]) || /\d\.\d명/.test(trows[0]), '수업당 평균 인원: ' + trows[0]);
+  ok(!(await pg.$('#noneCard')), '반 없는 재원생 명단은 처음엔 접힘');
+  await pg.click('.tile[data-tile="none"]'); await pg.waitForTimeout(150);
+  ok(/빈자리/.test(t(await pg.textContent('#noneCard'))), '타일을 누르면 반 없는 재원생 명단');
+  await pg.click('#noneCard button[data-tile="none"]'); await pg.waitForTimeout(100);
+  ok(!(await pg.$('#noneCard')), '[접기]로 닫힘');
   const grid = t(await pg.textContent('table.grid'));
   ok(/6:00/.test(grid) && /6명/.test(grid), '요일×시간 토 6:00 칸 6명');
   // 센터 거르기
