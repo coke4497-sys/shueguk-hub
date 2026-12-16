@@ -140,7 +140,7 @@
   .memo1{background:#fbf3d9;border-radius:10px;padding:6px 10px;font-size:13px;margin-top:8px;white-space:pre-wrap}
   .btn.sm{padding:5px 12px;font-size:12.5px}.btn.danger{background:#b0525d;color:#fff}
   .lnk{border:0;background:none;color:var(--lav-d);text-decoration:underline;font:inherit;font-size:12.5px;cursor:pointer;padding:0}
-  .callline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px;margin:0 0 10px}.callline .ok{color:#3d675d;font-weight:700}
+  .callline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px;margin:0 0 10px}.callline .ok{color:#3d675d}
   .cres{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.cres > span{font-size:13px;color:var(--muted);margin-right:4px}
   .cres .pill{background:#fff}.cres .pill.on{background:#4a4266;color:#fff}.cres .pill.cr-black.on{background:#b0525d}
   .callbox .cb-sched,.callbox .cb-why,.callbox .cb-send{display:none}
@@ -148,13 +148,13 @@
   .callbox[data-cres="stop"] .cb-why,.callbox[data-cres="black"] .cb-why{display:block}
   .send{font-size:12.5px;color:var(--muted);display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}.send small{color:#9aa49e}
   .sc input{display:none}.sc span{cursor:pointer;color:#3d4a44;border-bottom:1px dashed #b9b0d6}.sc input:not(:checked) + span{text-decoration:line-through;color:#a9b1ac;border-bottom-color:transparent}
-  .schedbox{background:#f6f7f4;border-radius:14px;padding:12px 16px;margin:4px 0 12px}.schedbox .cbh{font-weight:700;margin-bottom:6px}
+  .schedbox{background:#f6f7f4;border-radius:14px;padding:12px 16px;margin:4px 0 12px}.schedbox .cbh{margin-bottom:6px}
   .schedcard{background:#f3eff8;border-radius:14px;padding:12px 16px;margin:4px 0 12px}.schedcard .sc1{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
   .schedcard .sc1 .lb{font-size:12px;background:#4a4266;color:#fff;border-radius:999px;padding:2px 10px}.schedcard .sc1 b{font-family:'Do Hyeon';font-weight:400;font-size:18px}.schedcard .sc1 .btn{margin-left:auto}
   .schedcard .sc2{font-size:13px;margin-top:6px}.schedcard .sc2 .ok{color:#3d675d}.schedcard .sc2 .warn{color:#b0736a}.schedcard .admalim{margin-top:6px}
   .csfold,.logfold{margin-top:10px}.csfold > summary,.logfold > summary{cursor:pointer;font-size:13.5px;color:var(--lav-d)}.csfold[open] > summary{margin-bottom:8px}
   .quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;font-size:12.5px}.quick span{color:var(--muted);margin-left:4px}.quick .qp{border:0;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer}.quick .qp.on{background:#4a4266;color:#fff}
-  .admalim{margin-top:12px;background:#f3f7f4;border-radius:12px;padding:10px 12px}.admalim .ah{font-weight:700;font-size:14px}.admalim summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin:4px 0}.admalim .apv{white-space:pre-wrap;font:13px/1.55 'Gowun Dodum',sans-serif;background:#fff;border-radius:10px;padding:10px;margin:6px 0}
+  .admalim{margin-top:12px;background:#f3f7f4;border-radius:12px;padding:10px 12px}.admalim .ah{font-size:14px}.admalim summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin:4px 0}.admalim .apv{white-space:pre-wrap;font:13px/1.55 'Gowun Dodum',sans-serif;background:#fff;border-radius:10px;padding:10px;margin:6px 0}
   .log{font-size:12.5px;color:var(--muted);margin:8px 0 0;padding:0;list-style:none;max-height:140px;overflow:auto}
   .log li{padding:2px 0}
   .modal{position:fixed;inset:0;background:rgba(42,51,47,.35);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;z-index:50;overflow:auto}
@@ -661,7 +661,11 @@ function openRow(id){
   var r = cur(); if (!r){ $('det').innerHTML = '<div class="box empty">학생을 찾지 못했습니다.</div>'; return; }
   history.replaceState(null, '', '?w=' + id);
   drawDet();
-  Promise.all([loadResults(id), loadIntakes(id).catch(function(){})]).then(drawDet, function(){}).then(function(){
+  // 등록해 둔 학생(student_id)이 있으면 그 학생의 실제 이름·학교로 반 배치·신입생 안내를 그린다 — 다시 열어도 '이윤서A'가 '이윤서'로 바뀌지 않게(PR #467 Codex 검토)
+  var regP = (r.student_id && !(S.reg && S.reg.wid === r.id)) ? sb('GET', '/students?id=eq.' + r.student_id + '&select=id,name,school,grade,code').then(function(rows){
+    var s0 = rows && rows[0]; if (s0 && S.sel === id && !(S.reg && S.reg.wid === r.id)) S.reg = { wid: r.id, token: s0.code, name: s0.name, stuId: s0.id, school: s0.school, grade: s0.grade };
+  }).catch(function(){}) : Promise.resolve();
+  Promise.all([loadResults(id), loadIntakes(id).catch(function(){}), regP]).then(drawDet, function(){}).then(function(){
     if (!S.callKick) return; S.callKick = false;
     var b = $('callBox') || $('t-date'); if (b){ b.scrollIntoView({ block: 'center' }); var f = $('cb-memo') || $('t-date'); if (f) f.focus(); }
   });
@@ -746,6 +750,11 @@ function curStep(r){
   if (r.test_result) return r.test_result === '합격' ? 6 : 5;
   var res = S.res[r.id]; if (res && res.some(function(x){ return x.status === '제출'; })) return 4;
   return r.test_at ? 3 : 2;
+}
+function stepFold(n, fold){
+  var h = document.querySelector('#det .step h2[data-step="' + n + '"]'), st = h && h.closest('.step'); if (!st) return;
+  try { if (localStorage.getItem('adm_unfold') === '1') fold = false; } catch (e){}
+  st.classList.toggle('fold', fold); var tg = h.querySelector('.tg'); if (tg) tg.textContent = fold ? '펼치기 ▾' : '접기 ▴';
 }
 function foldSteps(r){
   var cs = curStep(r), all = false; try { all = localStorage.getItem('adm_unfold') === '1'; } catch (e){}
@@ -1022,10 +1031,12 @@ var ALIM_HINT = '학부모님 일정 알림톡은 아래 [학부모님께 알림
 function admAlimVars(r){
   return { '학생명': String(r.name || '').replace(/[A-Z]$/, ''), '일시': r.test_at ? dtLabel(r.test_at) : '', '장소': ADM_PLACE[r.test_loc] || r.test_loc || '', '학원번호': ADM_TEL[r.test_loc] || ADM_TEL['본원'] };
 }
-function admAlimKey(r){ return 'A:' + r.id + '|' + kstLocal(r.test_at).slice(0, 16); }
+// 장소만 바꿔도 새 안내로 친다(PR #452 Codex 검토) — 기록 줄은 '알림톡 · 입테 일정 일시 · 장소', 장소 없는 옛 줄은 그 일시의 안내로 본다
+function admAlimKey(r){ return 'A:' + r.id + '|' + kstLocal(r.test_at).slice(0, 16) + (r.test_loc ? '|' + r.test_loc : ''); }
+function admAlimLog(r){ return '알림톡 · 입테 일정 ' + kstLocal(r.test_at).slice(0, 16) + (r.test_loc ? ' · ' + r.test_loc : ''); }
 function admAlimSent(r){
-  var k = kstLocal(r.test_at).slice(0, 16);
-  return (r.cs_log || []).filter(function(l){ return /^알림톡 · 입테 일정/.test(String(l && l.what || '')) && String(l.what).indexOf(k) >= 0; }).pop() || null;
+  var base = '알림톡 · 입테 일정 ' + kstLocal(r.test_at).slice(0, 16), full = admAlimLog(r);
+  return (r.cs_log || []).filter(function(l){ var w = String(l && l.what || '').trim(); return w === full || w === base; }).pop() || null;
 }
 function admAlimHtml(r){
   if (!r.test_at) return '';
@@ -1050,7 +1061,7 @@ function admAlimSend(r, quiet){
       var ok = d && d.result === 'success' && (d.sent || []).some(function(s){ return s.ok || s.dup; });
       if (!ok) throw new Error((d && (d.message || (d.sent && d.sent[0] && d.sent[0].message))) || '보내지 못했습니다');
       act('입테 일정 알림톡', r.name, v['일시'] + ' · ' + (r.test_loc || ''), true);
-      return patchRow(r, { updated_by_name: myName() }, '알림톡 · 입테 일정 ' + kstLocal(r.test_at).slice(0, 16)).then(function(){
+      return patchRow(r, { updated_by_name: myName() }, admAlimLog(r)).then(function(){
         if (quiet) return '학부모님께 일정 알림톡을 보냈습니다.'; drawDet(); setMsg('m-alim', '학부모님께 알림톡을 보냈습니다.', 'ok'); return ''; });
     }).catch(function(e){ if (quiet) return '알림톡은 보내지 못했습니다(' + e.message + ') — 아래 [알림톡 다시 보내기]로 보내 주세요.'; setMsg('m-alim', '보내지 못했습니다 — ' + e.message, 'err'); return ''; });
 }
@@ -1516,9 +1527,15 @@ function nsMins(t){
 function nsYmd(d){ return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
 function nsWed(d){ return new Date(d.getTime() + (2 - (d.getUTCDay() + 6) % 7) * 864e5); }
 function nsTokPlain(t){ return String(t).replace(/^\s*\([^)]*\)\s*/, '').replace(/\(.*\)$/, ''); }
+// 반마다 등원 시작일(이름 뒤 'M/D부터') — 반이 달라 시작일이 다르면 그 반은 그 날부터만 첫 수업 후보(PR #454 Codex 검토)
 function nsStartOf(tt, nm){
+  var st = '', now = false;
+  tt.forEach(function(c){ var v = nsClassStart(c, nm); if (!v) now = true; else if (!st || v < st) st = v; });
+  return now ? '' : st;   // 시작일 없는 반이 있으면 오늘부터 찾는다
+}
+function nsClassStart(c, nm){
   var st = '';
-  tt.forEach(function(c){ String(c.roster || '').split(/\s+/).forEach(function(t){
+  [c].forEach(function(c){ String(c.roster || '').split(/\s+/).forEach(function(t){
     if (nsTokPlain(t) !== nm) return; var m = /\((\d{1,2})\/(\d{1,2})부터\)$/.exec(t); if (!m) return;
     var y = todayKst().slice(0, 4), v = y + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
     if (v < todayKst() && (Date.parse(todayKst()) - Date.parse(v)) > 180 * 864e5) v = (+y + 1) + v.slice(4);
@@ -1526,7 +1543,7 @@ function nsStartOf(tt, nm){
   }); });
   return st;
 }
-function nsFirst(picks, P, grade, startYmd){
+function nsFirst(picks, P, grade, startYmd, nm, off){
   var t = todayKst(), fromToday = !(startYmd && startYmd > t), base = new Date((fromToday ? t : startYmd) + 'T00:00:00Z');
   var kst = new Date(Date.now() + 9 * 3600e3), nowM = kst.getUTCHours() * 60 + kst.getUTCMinutes();
   for (var i = 0; i < 28; i++){
@@ -1535,6 +1552,9 @@ function nsFirst(picks, P, grade, startYmd){
     picks.forEach(function(c){
       if (String(c.day || '').charAt(0) !== dayCh) return;
       if (P && c.book && c.book !== bk) return;
+      var ymd = nsYmd(d), cs = nm ? nsClassStart(c, nm) : '';
+      if (cs && ymd < cs) return;                                 // 이 반은 아직 등원 전
+      if (off && off[c.class_id + '|' + ymd]) return;              // 그 날 휴강·옮긴 수업(messenger loadLessons 와 같은 기록)
       var m = nsMins(c.start_time);
       if (fromToday && i === 0 && m <= nowM) return;
       if (!best || m < best.m) best = { m: m, c: c };
@@ -1557,14 +1577,16 @@ function nsLoadStu(r){
 function fillNs(r){
   var box = $('ns-box'); if (!box) return;
   var nm = (S.reg && S.reg.wid === r.id && S.reg.name) || r.name, nowG = shiftGrade(r.grade, nowYear() - (r.year || nowYear()));
-  Promise.all([nsLoadStu(r), loadTT(), sb('GET', '/tt_period?select=week_wednesday,book,overrides&week_wednesday=gte.' + nsYmd(nsWed(new Date(todayKst() + 'T00:00:00Z'))) + '&limit=20').catch(function(){ return null; })])
+  Promise.all([nsLoadStu(r), loadTT(), sb('GET', '/tt_period?select=week_wednesday,book,overrides&week_wednesday=gte.' + nsYmd(nsWed(new Date(todayKst() + 'T00:00:00Z'))) + '&limit=20').catch(function(){ return null; }),
+      sb('GET', '/tt_log?select=kind,from_class_id,apply_date&kind=in.(' + encodeURIComponent('주간반휴강,주간반이동') + ')&apply_date=gte.' + todayKst() + '&limit=1000').catch(function(){ return null; })])
   .then(function(a){
     if (!$('ns-box') || !cur() || cur().id !== r.id) return;
     var stu = a[0], tt = a[1] || [], P = null;
     if (a[2]){ P = {}; a[2].forEach(function(x){ P[String(x.week_wednesday).slice(0, 10)] = x; }); }
     if (!stu){ $('ns-box').innerHTML = '<div class="admalim"><div class="ah">신입생 안내 알림톡</div><div class="note warn">학생정보에서 이 학생을 하나로 찾지 못했습니다 — 슈퍼스타 관리 슈스 링크에서 확인해 주세요.</div></div>'; return; }
     var picks = tt.filter(function(c){ return String(c.roster || '').split(/\s+/).some(function(t){ return nsTokPlain(t) === nm; }); });
-    var f = picks.length ? nsFirst(picks, P, nowG, nsStartOf(picks, nm)) : null;
+    var off = {}; (a[3] || []).forEach(function(x){ if (x.from_class_id && x.apply_date) off[x.from_class_id + '|' + String(x.apply_date).slice(0, 10)] = 1; });
+    var f = picks.length ? nsFirst(picks, P, nowG, nsStartOf(picks, nm), nm, off) : null;
     NS = { r: r, name: nm, token: stu.code || '' };
     var sent = nsSent(r);
     var whos = [['학생', '학생', stu.phone_student], ['학부모1', '학부모님1', stu.phone_parent1], ['학부모2', '학부모님2', stu.phone_parent2]];
@@ -1768,8 +1790,9 @@ function saveNew(){
 document.addEventListener('click', function(e){
   var hs = !e.target.closest('button,a,input,select,label') && e.target.closest('h2[data-step],#flow span[data-jump]');
   if (hs && cur()){ var rr = cur(), sn = +(hs.getAttribute('data-step') || hs.getAttribute('data-jump'));
-    if (hs.hasAttribute('data-jump')){ S.open = S.open || {}; if (sn > 1) S.open[sn] = true; drawDet(); var tgt = document.querySelectorAll('#det .step')[sn - 1]; if (tgt) tgt.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
-    if (sn !== curStep(rr)){ S.open = S.open || {}; S.open[sn] = !S.open[sn]; drawDet(); } return; }
+    // 펼치기·접기는 그 단계 표시만 바꾼다 — 상세 화면을 다시 그리면 저장 전 입력(통화 메모·의견 등)이 사라진다(PR #451 Codex 검토)
+    if (hs.hasAttribute('data-jump')){ S.open = S.open || {}; if (sn > 1){ S.open[sn] = true; stepFold(sn, false); } var tgt = document.querySelectorAll('#det .step')[sn - 1]; if (tgt) tgt.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (sn !== curStep(rr)){ S.open = S.open || {}; S.open[sn] = !S.open[sn]; stepFold(sn, !S.open[sn]); } return; }
   var t = e.target.closest('button,a'); if (!t) return;
   var r = cur(), d = t.dataset;
   if (d.fil){ S.fil = d.fil; drawFil(); drawList(); return; }

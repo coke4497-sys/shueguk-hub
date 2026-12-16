@@ -12,7 +12,7 @@
      · 학생 = 명단 토큰의 앞뒤 괄호를 뗀 이름. 재원 명단(students)과는 이름(끝 A 떼고/붙여서)으로만 대조하고 학년은 명단 쪽 학년을 쓴다. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&family=Sacramento&display=swap" rel="stylesheet">
 <style>
   :root{ --ink:#2A332F; --muted:#65726B; --line:#E5EDE8; --paper:#EEF3F0; --card:#fff; --sage:#4C6E66;
     --lav:#EDE4F4; --lavd:#5A4A6A; --pink:#F7E2DE; --pinkd:#9A4A3E; --mint:#E2F4EC; --mintd:#3E8E77;
@@ -23,7 +23,7 @@
   button,input,select{ font-family:inherit; }
   .brand{ background:linear-gradient(135deg,#d6e4dd 0%,#c4d4cc 100%); padding:20px 24px 16px; border-radius:0 0 22px 22px;
     box-shadow:var(--shadow); display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
-  .brand .name{ font-family:'Gowun Batang',serif; font-weight:700; font-size:24px; letter-spacing:2px; color:#33443c; }
+  .brand .name{ font-family:'Sacramento',cursive; font-weight:400; font-size:32px; line-height:1.4; color:#33443c; }
   .brand .sub{ font-family:'Gowun Batang',serif; font-size:14px; color:#4F5E57; letter-spacing:1px; }
   .brand .links{ margin-left:auto; display:flex; gap:14px; font-size:13px; }
   .brand .links a{ color:#33443c; text-decoration:none; border-bottom:1px solid rgba(51,68,60,.35); }
@@ -129,6 +129,7 @@
   function addDay(y, n){ var d = new Date(y + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function wdOf(y){ return new Date(y + 'T00:00:00Z').getUTCDay(); }
   function weekWed(y){ var k = wdOf(y); return addDay(y, (k === 1 || k === 2) ? 3 - k : -((k - 3 + 7) % 7)); }
+  function curWed(y){ var w = weekWed(y); return w > y ? addDay(w, -7) : w; }   // 월·화는 지난 수요일 주 — 오늘이 든 수~화(staff.html 이번 주와 같음, PR #477 Codex 검토)
   function mins(t){   // timetable.html mins 와 같은 규칙 — '5:30'·'오전9:30'·'밤10:00'
     var s = String(t || '').trim(), am = s.indexOf('오전') === 0, night = s.indexOf('밤') === 0;
     var p = s.replace(/^(오전|밤)\s*/, '').split(':'), h = parseInt(p[0], 10) || 0, m = parseInt(p[1], 10) || 0;
@@ -166,9 +167,12 @@
 
   function load(){
     $('view').innerHTML = '<div class="loading">시간표를 불러오는 중…</div>';
-    var t = kstToday(), wed = weekWed(t);
+    var t = kstToday(), wed = curWed(t);
     Promise.all([
-      all('/tt_classes?select=book,class_id,name,day,start_time,end_time,teacher,location,roster,cap&order=class_id'),
+      // 고정 시간표는 '이 주만' 반을 빼고, 이번 주 날짜의 '이 주만' 반만 따로 받아 합친다(AGENTS.md 조회 규칙, PR #477 Codex 검토)
+      Promise.all([all('/tt_classes?select=book,class_id,name,day,start_time,end_time,teacher,location,roster,cap&class_id=not.like.w*&order=class_id'),
+        all('/tt_classes?select=book,class_id,name,day,start_time,end_time,teacher,location,roster,cap&class_id=gte.w' + wed.slice(2).replace(/-/g, '') + '&class_id=lt.w' + addDay(wed, 7).slice(2).replace(/-/g, '') + '&order=class_id')])
+        .then(function(a){ return a[0].concat(a[1]); }),
       all('/students?select=name,school,grade,enrolled&order=id'),
       api('/tt_period?select=week_wednesday,book,overrides&week_wednesday=eq.' + wed).catch(function(){ return []; }),
       api('/tt_log?select=kind,from_class_id,apply_date&kind=in.(' + encodeURIComponent('주간반휴강,주간반이동') + ')&apply_date=gte.' + wed + '&apply_date=lte.' + addDay(wed, 6) + '&limit=2000').catch(function(){ return []; }),
@@ -189,7 +193,7 @@
       var i = String(g.reason || '').indexOf('\n#spec '), sp = null;
       if (i >= 0){ try { sp = JSON.parse(String(g.reason).slice(i + 7)); } catch(e){} }
       if (!sp || !/^\d{4}-\d{2}-\d{2}$/.test(String(g.apply_date || ''))) return;
-      (m[g.book + '|' + g.from_class_id] = m[g.book + '|' + g.from_class_id] || []).push({ d: g.apply_date, end: !!sp.end, start: !!sp.start, after: sp.after || null });
+      (m[g.book + '|' + g.from_class_id] = m[g.book + '|' + g.from_class_id] || []).push({ d: g.apply_date, end: !!sp.end, start: !!sp.start, before: sp.before || null, after: sp.after || null });
     });
     return m;
   }
@@ -200,6 +204,13 @@
     return !ls[0].start;
   }
 
+  // 그 날짜의 담당 — 변경일 전은 before, 변경일부터는 after(staff.html spanAt 과 같은 규칙, PR #477 Codex 검토)
+  function onDay(c, ls, y){
+    if (!ls) return c;
+    var t = null; ls.forEach(function(s){ if (s.d <= y){ if (s.after && s.after.teacher != null) t = s.after.teacher; } else if (t == null && s.before && s.before.teacher != null) t = s.before.teacher; });
+    if (t == null || t === c.teacher) return c;
+    var o = {}; for (var k in c) o[k] = c[k]; o.teacher = t; return o;
+  }
   // 지금 보기의 수업 목록 — [{c, ymd}] (정규·내신은 ymd 없음)
   function sessions(){
     var sp = spanMap(), out = [];
@@ -207,7 +218,7 @@
       RAW.tt.forEach(function(c){
         if (c.book !== S.mode || /^w/.test(c.class_id)) return;
         if (!alive(sp[c.book + '|' + c.class_id], RAW.today)) return;
-        out.push({ c: c });
+        out.push({ c: onDay(c, sp[c.book + '|' + c.class_id], RAW.today) });
       });
       return out;
     }
@@ -224,7 +235,7 @@
           if (!alive(sp[c.book + '|' + c.class_id], y)) return;
         }
         if (off[y + '|' + c.class_id]) return;
-        out.push({ c: c, ymd: y });
+        out.push({ c: onDay(c, sp[c.book + '|' + c.class_id], y), ymd: y });
       });
     }
     return out;
@@ -250,6 +261,9 @@
     };
   }
 
+  // 학생을 세는 열쇠 — 재원 명단과 하나로 이어지면 그 학생(정바·정바A 를 한 사람으로), 아니면 표기 그대로(PR #477 Codex 검토)
+  function stuKey(t, find){ var n = plain(t), s = n && find(n); return s ? '@' + s.name + '|' + (s.school || '') : n; }
+  function keyName(k){ return k.charAt(0) === '@' ? k.slice(1).split('|')[0] : k; }
   function teacherName(key){
     var hit = (RAW.mem || []).filter(function(m){ return teacherKey(m.name) === key; });
     return hit.length === 1 ? hit[0].name : key + 'T';
@@ -276,7 +290,7 @@
       slots++; minSum += m;
       if (!cls[k]){ cls[k] = { c: c, n: 0, min: 0, toks: String(c.roster || '').split(/\s+/).filter(Boolean) }; }
       cls[k].n++; cls[k].min += m;
-      cls[k].toks.forEach(function(t){ stuSet[plain(t)] = 1; });
+      cls[k].toks.forEach(function(t){ stuSet[stuKey(t, find)] = 1; });
     });
     var CL = Object.keys(cls).map(function(k){ return cls[k]; });
     var stuNames = Object.keys(stuSet).filter(Boolean);
@@ -284,7 +298,7 @@
     var fullN = withCap.filter(function(x){ return x.toks.length >= x.c.cap; }).length;
     var seats = withCap.reduce(function(s, x){ return s + Math.max(0, x.c.cap - x.toks.length); }, 0);
     // 재원생 중 반 없는 학생 (센터·학년 거르기 없을 때 의미가 있다 — 학년 거르기면 그 학년만)
-    var placed = {}; stuNames.forEach(function(n){ var s = find(n); if (s) placed[s.name] = 1; });
+    var placed = {}; stuNames.forEach(function(n){ if (n.charAt(0) === '@') placed[keyName(n)] = 1; });
     var pool = RAW.stu.filter(function(s){ var g = gradeShort(s.grade); return (!S.grade || g === S.grade) && g && g[0] !== '초'; });
     var none = S.loc ? [] : pool.filter(function(s){ return !placed[s.name]; });
 
@@ -298,7 +312,7 @@
     if (S.showNone && none.length && !S.loc) h += noneCard(none);
 
     h += teacherCard(CL, find);
-    h += centerCard(CL, ses);
+    h += centerCard(CL, ses, find);
     h += gradeCard(CL, find, none);
     h += gridCard(ses, week);
     $('view').innerHTML = h;
@@ -353,7 +367,7 @@
       var xs = by[k].slice().sort(function(a, b){ return DAYS.indexOf(a.c.day) - DAYS.indexOf(b.c.day) || mins(a.c.start_time) - mins(b.c.start_time); });
       var locs = {}, uniq = {}, all = 0, mn = 0, toks = [], pm = 0;
       var mix = {};
-      xs.forEach(function(x){ locs[x.c.location] = 1; mn += x.min; all += x.toks.length; pm += x.toks.length * x.min; x.toks.forEach(function(t){ uniq[plain(t)] = 1; toks.push(t); });
+      xs.forEach(function(x){ locs[x.c.location] = 1; mn += x.min; all += x.toks.length; pm += x.toks.length * x.min; x.toks.forEach(function(t){ uniq[stuKey(t, find)] = 1; toks.push(t); });
         var gm = gradeMix(x.toks, find, x.c); Object.keys(gm).forEach(function(g){ mix[g] = (mix[g] || 0) + gm[g]; }); });
       var uq = Object.keys(uniq).length, name = teacherName(k), locTxt = Object.keys(locs).map(locLbl).join(' · ');
       var avg = mn ? pm / mn : 0;   // 수업 1회 평균 인원 = 수업 시간으로 가중한 반 인원
@@ -377,10 +391,10 @@
   }
 
   // 2. 센터별
-  function centerCard(CL, ses){
+  function centerCard(CL, ses, find){
     var by = {};
     CL.forEach(function(x){ var l = x.c.location || ''; (by[l] = by[l] || { cls: 0, uniq: {}, all: 0, min: 0, day: {} }); var b = by[l];
-      b.cls++; b.min += x.min; b.all += x.toks.length; x.toks.forEach(function(t){ b.uniq[plain(t)] = 1; }); });
+      b.cls++; b.min += x.min; b.all += x.toks.length; x.toks.forEach(function(t){ b.uniq[stuKey(t, find)] = 1; }); });
     ses.forEach(function(s){ var b = by[s.c.location || '']; if (b) b.day[s.c.day] = (b.day[s.c.day] || 0) + 1; });
     var keys = Object.keys(by).sort(function(a, b){ return lRank(a) - lRank(b); });
     var rows = keys.map(function(l){ var b = by[l];
@@ -397,7 +411,7 @@
     CL.forEach(function(x){
       var g = gradeOfName(x.c.name) || '기타';
       var b = (by[g] = by[g] || { cls: 0, uniq: {} }); b.cls++;
-      x.toks.forEach(function(t){ var n = plain(t); b.uniq[n] = 1; (perStu[n] = perStu[n] || { g: g, n: 0, cls: [] }); perStu[n].n++; perStu[n].cls.push(x.c.day + x.c.start_time + ' ' + x.c.name); });
+      x.toks.forEach(function(t){ var n = stuKey(t, find); b.uniq[n] = 1; (perStu[n] = perStu[n] || { g: g, n: 0, cls: [] }); perStu[n].n++; perStu[n].cls.push(x.c.day + x.c.start_time + ' ' + x.c.name); });
     });
     // 학년마다 보통 반 수(가장 많은 경우) — 그보다 적은 학생을 모은다
     var cnt = {}; Object.keys(perStu).forEach(function(n){ var p = perStu[n]; (cnt[p.g] = cnt[p.g] || {}); cnt[p.g][p.n] = (cnt[p.g][p.n] || 0) + 1; });
@@ -409,11 +423,11 @@
         '<td class="r">' + (lack ? '<span class="chip full">' + lack + '명</span>' : '0') + '</td></tr>';
     }).join('');
     var lackList = Object.keys(perStu).filter(function(n){ var p = perStu[n]; return p.n < mode[p.g]; })
-      .sort(function(a, b){ return GRADES.indexOf(perStu[a].g) - GRADES.indexOf(perStu[b].g) || a.localeCompare(b, 'ko'); });
+      .sort(function(a, b){ return GRADES.indexOf(perStu[a].g) - GRADES.indexOf(perStu[b].g) || keyName(a).localeCompare(keyName(b), 'ko'); });
     var unknown = unknownNames(CL, find);
     var miss = '<div class="miss">' +
       '<h3>반이 모자란 학생 (' + lackList.length + '명) — 같은 학년 대부분보다 반이 적음</h3>' +
-      (lackList.length ? lackList.map(function(n){ var p = perStu[n]; return '<span class="chip" title="' + esc(p.cls.join(' / ')) + '">' + esc(p.g) + ' ' + esc(n) + ' · ' + p.n + '개</span>'; }).join('') : '<span style="color:var(--muted)">없습니다.</span>') +
+      (lackList.length ? lackList.map(function(n){ var p = perStu[n]; return '<span class="chip" title="' + esc(p.cls.join(' / ')) + '">' + esc(p.g) + ' ' + esc(keyName(n)) + ' · ' + p.n + '개</span>'; }).join('') : '<span style="color:var(--muted)">없습니다.</span>') +
       (S.loc ? '' : '<h3>반이 하나도 없는 재원생 (' + none.length + '명)</h3>' +
         (none.length ? none.sort(function(a, b){ return String(gradeShort(a.grade)).localeCompare(gradeShort(b.grade)) || a.name.localeCompare(b.name, 'ko'); })
           .map(function(s){ return '<span class="chip">' + esc(gradeShort(s.grade)) + ' ' + esc(s.name) + ' · ' + esc(s.school || '') + '</span>'; }).join('') : '<span style="color:var(--muted)">없습니다.</span>')) +
