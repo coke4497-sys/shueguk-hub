@@ -148,8 +148,8 @@ def leave_info(name, school='', today=None):
     if last and ps.isoformat() <= last['date']:
         k = week_no(DT.date.fromisoformat(last['date']))
         out['pay_weeks'] = k
-        lines.append('수납할 주차: %d월 1주차~%d주차 (%d주 · 이 기간 등원 %d회%s)' % (
-            mon, k, k, len(came_p), (' · 결석 %d회' % len(abs_p)) if abs_p else ''))
+        lines.append('수납할 주차: %d월 %s (%d주 · 이 기간 등원 %d회%s)' % (
+            mon, '1주차' if k == 1 else '1주차~%d주차' % k, k, len(came_p), (' · 결석 %d회' % len(abs_p)) if abs_p else ''))
     else:
         out['pay_weeks'] = 0
         lines.append('수납할 주차: 없음 — 이달 수강 기간에 등원 기록이 없습니다.')
