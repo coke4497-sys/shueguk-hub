@@ -847,7 +847,7 @@ async function showTask(pg, sel){
   lvNote.author_name = '클로슈'; lvNote.bot = { kind: 'note', ai: true }; lvNote.reply_to = lvSrc.id;
   await page.waitForSelector('#m' + lvNote.id + ' a.bopt', { timeout: 15000 });
   const lvHref = await page.locator('#m' + lvNote.id + ' a.bopt').getAttribute('href');
-  ok(/superstar\.html\?leave=%EA%B9%80%EB%AF%BC%EC%A4%80&school=%EC%84%9C%EC%A0%95%EC%A4%91#out$/.test(lvHref) && (await page.locator('#m' + lvNote.id + ' a.bopt').textContent()).includes('퇴원 처리하기'), '정리 글 아래 [퇴원 처리하기] — 아웃 슈스로 (' + lvHref + ')');
+  ok(lvHref.endsWith('superstar.html?leave=%EA%B9%80%EB%AF%BC%EC%A4%80&school=%EC%84%9C%EC%A0%95%EC%A4%91&msg=' + lvNote.id + '#out') && (await page.locator('#m' + lvNote.id + ' a.bopt').textContent()).includes('퇴원 처리하기'), '정리 글 아래 [퇴원 처리하기] — 아웃 슈스로 (' + lvHref + ')');
   STUDENTS[0].enrolled = '퇴원';   // 아웃 슈스에서 퇴원 처리를 마치면 버튼 대신 완료 안내(2026-12-17)
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await page.waitForSelector('#m' + lvNote.id + ' .bdone', { timeout: 8000 });
