@@ -3270,7 +3270,7 @@
     var lv = leaveOf(m);
     if (!lv) return '';
     if (LEAVE_ST[leaveKey(lv.name, lv.school)] === '퇴원') return '<div class="bdone">✓ ' + esc(lv.name) + ' 학생의 퇴원 처리가 완료되었습니다.</div>';
-    var href = LEAVE_URL + '?leave=' + encodeURIComponent(lv.name) + (/미상/.test(lv.school) ? '' : '&school=' + encodeURIComponent(lv.school)) + '#out';
+    var href = LEAVE_URL + '?leave=' + encodeURIComponent(lv.name) + (/미상/.test(lv.school) ? '' : '&school=' + encodeURIComponent(lv.school)) + '&msg=' + m.id + '#out';   // msg = 이 정리 글 — 처리를 마치면 슈퍼스타 관리가 그 답글로 완료 글을 올린다
     return '<div class="bopts"><a class="bopt" href="' + esc(href) + '" target="_blank" rel="noopener">퇴원 처리하기 ↗</a></div>';
   }
   function botPick(v, btn){
