@@ -438,3 +438,8 @@
 - **student_qa.html**(protected) = 학생이 학생 페이지 [선생님께 질문]에 남긴 1:1 대화. 답장 기다림 먼저, `?c=접근코드`로 바로 열기, 답장(사진 가능) = student_qa POST who '선생님'·author_name 로그인 이름 → 트리거가 슈톡 '영상보충 질문' 할 일 완료. 입구 = review.html 머리 [학생 질문].
 - `_shared/push.ts` `STU_KINDS` — 'H WORK 질문'·'영상보충 질문'·'영상보충 필기' 할 일은 글 속 주소로 알림. hwork-ask 가 세 종류를 받는다. **hwork-ask 재배포 필요**(2026-12-17 자동 모드가 배포를 막아 원장님 승인 대기).
 - 검증: `LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/review-note-qa-e2e.js`(19건) + review-e2e-test(90) + `deno test -A supabase/functions/msg-push/test.ts`(12).
+
+## 특강 신청 — special.html (2026-12-17 원장님, 리포트 마이그레이션 120)
+- 슈국 운영 → [특강 신청]. 특강 고르기 알약(+ 새 특강) → **특강 칸**(이름·짧은 이름(시간표 반 이름)·시즌·시작일·끝날·대상 학년 칩·안내·[신청 받기]·[외부 학생도 받기] → `sc_course_save`, 반이 없으면 신청을 열지 않음) → **신청 안내 글**(시즌 × 학년 — 특강 대상 학년이 하나면 그 학년, 여럿이면 모든 학년, `sc_note_save`, 학생·공개 화면 맨 위에 그대로) → **반**(반 이름·요일·시작·끝(30분, 시간표와 같은 표기 `timeValOf`)·선생님·센터·정원 → `sc_class_save` — 저장하면 시간표 반 r### 이 특강 기간에만 생김, [지우기]는 신청이 없을 때만) → **반별 명단**(신청 순서·재원/외부·학교 학년·학부모님 연락처·신청 시각, [빼기] `sc_signup_drop`(명단에서도 뺌), 재원생 이름 찾아 넣기 `sc_signup_add`(정원을 넘어도 넣음), [표 복사]) → 외부 공개 신청 주소(리포트 special_apply.html) 복사.
+- 자세한 규칙·DB 는 리포트 CLAUDE.md '방학 특강 신청 — 120' 절. sessions.html 은 kind '특강' 반을 수강료 회차에서 뺀다.
+- 검증: `NODE_PATH=$(npm root -g) node tools/special-e2e-test.js [캡처 폴더]`(10건).
