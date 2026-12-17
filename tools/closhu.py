@@ -7,8 +7,12 @@
 #   python3 tools/closhu.py task 이수경 "솔라피 승인 확인" --due "2026-10-30 15:00" --note "알림톡 마무리" --key task:alim-1030
 #                                                                 그 사람 업무 카드에 할 일 한 줄(메시지 없음, --due 는 한국 시각 'YYYY-MM-DD HH:MM')
 #   python3 tools/closhu.py cursor 456                            여기까지 읽음
+#   python3 tools/closhu.py leave 김민준 --school 화정고           [퇴원] 글 정리 — 마지막 등원일·이달 수납 주차 + 올릴 글(text)
+#                                                                 (클로슈 계정으로 출석 기록을 읽기만 한다 — 2026-12-17 원장님)
 # 비밀값은 환경 변수 CLOSHU_TOKEN 에서만 읽는다(저장소·대화에 넣지 않는다).
 import argparse
+import datetime as DT
+import hashlib
 import json
 import os
 import re
@@ -17,6 +21,10 @@ import urllib.error
 import urllib.request
 
 URL = 'https://bangdbhqpphqqdwcledg.supabase.co/functions/v1/closhu'
+SB = 'https://bangdbhqpphqqdwcledg.supabase.co'
+KEY = 'sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT'
+WD = '월화수목금토일'
+LEFT_RE = re.compile(r'^(퇴원|n|no|off|x|중단|비재원|졸업)$', re.I)
 
 
 def call(body):
@@ -35,6 +43,124 @@ def call(body):
             return e.code, None
 
 
+# ── [퇴원] 정리 (2026-12-17 원장님 "마지막 등원일과 수납해야 하는 이달의 주차를 슈톡에 올리고 퇴원처리할까요?를 물어봐 주세요.
+#    통통통에서는 따로 처리해야 합니다") ── 출석 기록은 엣지 함수가 내주지 않아 클로슈 계정으로 직접 읽는다(읽기만).
+def rest(path, _t={}):
+    import urllib.parse  # noqa: F401
+    if 'tok' not in _t:
+        tok = os.environ.get('CLOSHU_TOKEN', '')
+        if not tok:
+            sys.exit('CLOSHU_TOKEN 환경 변수가 없습니다.')
+        pw = hashlib.sha256(('shueguk-closhu-sb:' + tok).encode()).hexdigest()
+        req = urllib.request.Request(SB + '/auth/v1/token?grant_type=password', method='POST',
+                                     data=json.dumps({'email': 'closhu@shueguk.internal', 'password': pw}).encode(),
+                                     headers={'apikey': KEY, 'Content-Type': 'application/json'})
+        _t['tok'] = json.load(urllib.request.urlopen(req, timeout=30))['access_token']
+    req = urllib.request.Request(SB + '/rest/v1' + path, headers={'apikey': KEY, 'Authorization': 'Bearer ' + _t['tok']})
+    return json.load(urllib.request.urlopen(req, timeout=60))
+
+
+def q(v):
+    import urllib.parse
+    return urllib.parse.quote(v, safe='')
+
+
+def sch_short(x):
+    x = re.sub(r'\s+', '', str(x or ''))
+    return re.sub(r'(고등학교|중학교|초등학교)$', lambda m: m.group(1)[0], x)
+
+
+def md(d):
+    return '%d/%d (%s)' % (d.month, d.day, WD[d.weekday()])
+
+
+def tuition_period(today, middle):
+    # 월별 수업 회차(sessions.html)와 같은 규칙 — 중등 1일~말일, 고등 7일~다음 달 6일
+    if middle:
+        s = today.replace(day=1)
+        e = (s.replace(day=28) + DT.timedelta(days=4)).replace(day=1) - DT.timedelta(days=1)
+        return s, e, s.month
+    s = today.replace(day=7) if today.day >= 7 else (today.replace(day=1) - DT.timedelta(days=1)).replace(day=7)
+    e = (s.replace(day=28) + DT.timedelta(days=10)).replace(day=6)
+    return s, e, s.month
+
+
+def leave_info(name, school='', today=None):
+    today = today or (DT.datetime.now(DT.timezone.utc) + DT.timedelta(hours=9)).date()
+    name = re.sub(r'\s+', '', name)
+    base = re.sub(r'[A-Z]$', '', name)
+    stus = [x for x in rest('/students?select=name,school,grade,enrolled,teacher&limit=5000') if x.get('name')]
+    def b(x): return re.sub(r'[A-Z]$', '', re.sub(r'\s+', '', x['name']))
+    cand = [x for x in stus if (x['name'] == name if name != base else b(x) == base)]
+    if school:
+        ss = sch_short(school)
+        cand = [x for x in cand if sch_short(x.get('school')).startswith(ss) or ss.startswith(sch_short(x.get('school')) or '-')]
+    if len(cand) > 1:
+        live = [x for x in cand if not LEFT_RE.match(str(x.get('enrolled') or '').strip())]
+        if len(live) == 1:
+            cand = live
+    if not cand:
+        return {'error': 'not_found', 'name': name, 'school': school}
+    if len(cand) > 1:
+        return {'error': 'ambiguous', 'candidates': ['%s · %s · %s' % (x['name'], x.get('school') or '', x.get('grade') or '') for x in cand]}
+    st = cand[0]
+    # 출석 이름: 정확히 + (같은 바탕 이름이 이 학생뿐이면) 끝 A 를 떼거나 붙인 이름 — 학교가 다른 학생과 잇지 않는다
+    names = [st['name']]
+    same = [x for x in stus if b(x) == b(st)]
+    if len(same) == 1:
+        names += [b(st), b(st) + 'A']
+    names = sorted(set(names))
+    att = rest('/attendance?select=date,class_id,book,status,memo&student_plain=in.(' + ','.join(q('"%s"' % n) for n in names) + ')'
+               + '&date=lte.' + today.isoformat() + '&order=date.desc&limit=1000')
+    cids = sorted({a['class_id'] for a in att if a.get('class_id')})
+    cls = {}
+    if cids:
+        for c in rest('/tt_classes?select=class_id,name,day,start_time&class_id=in.(' + ','.join(q(c) for c in cids) + ')'):
+            cls[c['class_id']] = c
+    def cname(a):
+        c = cls.get(a.get('class_id'))
+        return (c['name'] + ' ' + c['day'] + c['start_time']) if c else ('수업(' + str(a.get('class_id')) + ')')
+    came = [a for a in att if a.get('status') in ('출석', '지각')]
+    last = came[0] if came else None
+    middle = '중' in str(st.get('grade') or '') and '고' not in str(st.get('grade') or '')
+    ps, pe, mon = tuition_period(today, middle)
+    # 수업 주차는 수요일 시작(수~화) — 그 주 금요일이 이 기간에 들면 이달 주차로 센다(수~일 수업 날의 가운데)
+    weds = [ps + DT.timedelta(days=i) for i in range(-6, (pe - ps).days + 1)
+            if (ps + DT.timedelta(days=i)).weekday() == 2 and ps <= ps + DT.timedelta(days=i + 2) <= pe]
+    def week_no(d): return max(1, sum(1 for w in weds if w <= d))
+    in_p = [a for a in att if ps.isoformat() <= a['date'] <= pe.isoformat()]
+    came_p = [a for a in in_p if a.get('status') in ('출석', '지각')]
+    abs_p = [a for a in in_p if a.get('status') == '결석']
+    out = {'student': {'name': st['name'], 'school': st.get('school') or '', 'grade': st.get('grade') or '',
+                       'enrolled': st.get('enrolled') or '', 'teacher': st.get('teacher') or ''},
+           'att_names': names, 'today': today.isoformat(),
+           'period': {'month': mon, 'from': ps.isoformat(), 'to': pe.isoformat(), 'level': '중등' if middle else '고등',
+                      'weeks': [w.isoformat() for w in weds]},
+           'last_attend': ({'date': last['date'], 'class': cname(last), 'status': last['status']} if last else None),
+           'in_period': {'came': [a['date'] for a in came_p], 'absent': [a['date'] for a in abs_p]}}
+    lines = ['[퇴원 정리] %s · %s · %s' % (st['name'], st.get('school') or '학교 미상', st.get('grade') or '')]
+    if last:
+        ld = DT.date.fromisoformat(last['date'])
+        lines.append('마지막 등원: %s %s (%s)' % (md(ld), cname(last), last['status']))
+    else:
+        lines.append('마지막 등원: 출석 기록이 없습니다.')
+    lines.append('이달 수강 기간: %d월 (%d/%d~%d/%d, %s 기준) · %d주' % (mon, ps.month, ps.day, pe.month, pe.day, out['period']['level'], len(weds)))
+    if last and ps.isoformat() <= last['date']:
+        k = week_no(DT.date.fromisoformat(last['date']))
+        out['pay_weeks'] = k
+        lines.append('수납할 주차: %d월 1주차~%d주차 (%d주 · 이 기간 등원 %d회%s)' % (
+            mon, k, k, len(came_p), (' · 결석 %d회' % len(abs_p)) if abs_p else ''))
+    else:
+        out['pay_weeks'] = 0
+        lines.append('수납할 주차: 없음 — 이달 수강 기간에 등원 기록이 없습니다.')
+    if LEFT_RE.match(str(st.get('enrolled') or '').strip()):
+        lines.append('이미 학생정보에는 \'%s\'로 되어 있습니다.' % st.get('enrolled'))
+    lines.append('퇴원 처리할까요? 아래 [퇴원 처리하기]를 누르면 슈퍼스타 관리에서 처리할 수 있어요.')
+    lines.append('통통통에서는 따로 처리해야 합니다.')
+    out['text'] = '\n'.join(lines)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -50,7 +176,13 @@ def main():
     t.add_argument('--due', help="언제까지 — 한국 시각 'YYYY-MM-DD HH:MM'")
     t.add_argument('--note', default=''); t.add_argument('--key')
     c = sub.add_parser('cursor'); c.add_argument('id', type=int)
+    lv = sub.add_parser('leave'); lv.add_argument('name'); lv.add_argument('--school', default='')
+    lv.add_argument('--today', help='검사용 — YYYY-MM-DD')
     a = ap.parse_args()
+    if a.cmd == 'leave':
+        out = leave_info(a.name, a.school, DT.date.fromisoformat(a.today) if a.today else None)
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+        return
     if a.cmd == 'feed':
         st, out = call({'action': 'feed'})
     elif a.cmd == 'get':

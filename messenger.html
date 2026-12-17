@@ -184,6 +184,7 @@
   .m.act .bb{background:#F3EEF8;}   /* 티쳐스 활동 알림(202610270001 — 10/29 전 슈톡 글, 지금은 activity.html 로 따로) */
   .bopts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
   .bopt{border:0;border-radius:999px;background:var(--lav);color:var(--lavInk);font-size:13px;padding:6px 12px;}
+  a.bopt{text-decoration:none;display:inline-block;}
   .bdone{font-size:12.5px;color:var(--okInk);background:var(--ok);border-radius:10px;padding:5px 10px;margin-top:6px;display:inline-block;}
   .bwait{font-size:12px;color:var(--cap);margin-top:4px;}
   /* 결석·지각·이동 확인 요청 안내 (202610200003) */
@@ -269,6 +270,7 @@
   .tg.c6{background:#FBE3CF;color:#8A5320;}
   .tg.c7{background:#E6EAE8;color:#4F5C56;}
   .tg.c8{background:#D9EEF0;color:#2E6168;}
+  .tg.c9{background:#E6E3DF;color:#5B524A;}
   .hint b{color:var(--lavInk);}
   #pend{display:flex;flex-wrap:wrap;gap:6px;}
   #pend:empty{display:none;}
@@ -447,6 +449,7 @@
   .tg.c6{background:#f7e3c8;color:#8a6a35;}
   .tg.c7{background:#f7e3c8;color:#8a6a35;}
   .tg.c8{background:#dcebf0;color:#4b6157;}
+  .tg.c9{background:#e8e4df;color:#5b524a;}
   .tg.cl{background:var(--lav);color:var(--lavInk);}
   .crow{background:var(--soft);border-radius:16px;padding:8px 8px 8px 16px;align-items:center;gap:8px;}
   .ctag{flex:none;font-size:12px;padding:3px 9px;border-radius:999px;background:#bfeedd;color:#245f4b;}
@@ -824,6 +827,7 @@
   .tg.c6{background:var(--pYel);color:var(--pYelI);}
   .tg.c7{background:var(--pPink);color:var(--pPinkI);}
   .tg.c8{background:var(--pPeri);color:var(--pPeriI);}
+  .tg.c9{background:#ECE8E3;color:#5E554C;}
   .tg.cl{background:var(--pSage);color:var(--pSageI);}
   .ctag{background:var(--dsage);color:#fff;font-family:var(--fName);}
   .crow{background:var(--s1);border-radius:14px;}
@@ -1615,7 +1619,7 @@
   // ── 꼬리표 (입학상담·결석·지각·이동·상담요청·공지·기타요청·질문) ─────────
   // 저장 값(본문 앞 '[기타요청]')은 그대로 두고 화면 이름만 '요청'(2026-10-21 화면 개선안) — 근무 일지 서버도 '[기타요청]'으로 쓴다
   // 입력 알약 순서(2026-10-21 리디자인): 결석·지각·이동·입학상담·요청·공지·질문. '상담요청'은 넷째 값(1)으로 입력 알약에서 뺐다 — 지난 메시지 표시·찾기에는 그대로
-  var TAGS = [['결석', 'c2'], ['지각', 'c3'], ['이동', 'c4'], ['입학상담', 'c1'], ['기타요청', 'c7', '요청'], ['공지', 'c6'], ['질문', 'c8'], ['상담요청', 'c5', '', 1]];
+  var TAGS = [['결석', 'c2'], ['지각', 'c3'], ['이동', 'c4'], ['입학상담', 'c1'], ['기타요청', 'c7', '요청'], ['공지', 'c6'], ['질문', 'c8'], ['퇴원', 'c9'], ['상담요청', 'c5', '', 1]];
   var TAG_CLS = {}, TAG_LBL = {}; TAGS.forEach(function(x){ TAG_CLS[x[0]] = x[1]; TAG_LBL[x[0]] = x[2] || x[0]; });
   var curTag = '';
   function tagSplit(text){
@@ -1672,6 +1676,12 @@
   }
   function attHint(){   // 가벼운 계산이라 입력마다 바로 그린다
     var el = $('ahint'), body = inp.value, tag = attTagOf(body);
+    // [퇴원] — 클로슈가 마지막 등원일·이달 수납 주차를 정리해 올리고 퇴원 처리를 묻는다(2026-12-17 원장님)
+    if (!tag && ME && (tagSplit(body).tag || curTag) === '퇴원'){
+      el.className = 'ahint'; el.hidden = false;
+      el.textContent = '학생 이름(학교)을 적어 주세요. 클로슈가 마지막 등원일과 이달 수납할 주차를 정리해 올리고, 퇴원 처리할지 여쭤봐요(순찰은 한 시간마다).';
+      return;
+    }
     if (!tag || !ME){ el.hidden = true; return; }
     var set = function(cls, txt){ el.className = 'ahint' + (cls ? ' ' + cls : ''); el.textContent = txt; el.hidden = false; };
     if (hasMention(body)){ set('', '[' + tag + '] @로 부른 사람에게 확인 요청이 갑니다. 받은 사람은 [확인]만 누르면 끝나요.'); return; }
@@ -1806,7 +1816,7 @@
       + (m.deleted_at || !('reply_to' in m) ? '' : '<button class="mact" type="button" data-reply="' + m.id + '">답장</button>')   // reply_to 열이 없으면(0006 전) 답장 버튼을 숨김
       + (canEdit ? '<button class="mact" type="button" data-edit="' + m.id + '">수정</button>' : '')
       + (canDel ? '<button class="mact" type="button" data-del="' + m.id + '">지우기</button>' : '') + '</div>'
-      + (m.deleted_at ? '' : filesHtml(m.files)) + (m.bot ? botAskHtml(m) : '') + (mine && !m.deleted_at ? '<span class="t mt">' + hm(m.created_at) + edHtml(m) + '</span>' : '') + '</div></div>';
+      + (m.deleted_at ? '' : filesHtml(m.files)) + (m.bot ? botAskHtml(m) + leaveAskHtml(m) : '') + (mine && !m.deleted_at ? '<span class="t mt">' + hm(m.created_at) + edHtml(m) + '</span>' : '') + '</div></div>';
   }
   // 고친 글은 시각 옆에 '수정됨'(마우스를 올리면 고친 때) — 202610290002
   function edHtml(m){ return m.edited_at ? ' <span class="edl" title="' + esc(hm(m.edited_at)) + '에 고침">수정됨</span>' : ''; }
@@ -3228,6 +3238,21 @@
       return '<button class="bopt" type="button" data-pick="' + m.id + '|' + esc(o.uid) + '">' + esc(o.label) + '</button>';
     }).join('');
     return btns ? '<div class="bopts">' + btns + '</div>' : '<div class="bwait">글쓴 사람이나 보기의 선생님이 고를 수 있어요.</div>';
+  }
+  // [퇴원] 정리 글(클로슈 note — 첫 줄 '[퇴원 정리] 이름 · 학교') 아래 [퇴원 처리하기] — 슈퍼스타 관리 아웃 슈스에서 그 학생을 찾아 연다.
+  // 퇴원 처리 자체(재원 여부·시간표 명단)는 그 화면에서 선생님이 확인하고 누른다(2026-12-17 원장님 "퇴원처리할까요?").
+  var LEAVE_URL = 'https://coke4497-sys.github.io/shueguk-report/superstar.html';
+  function leaveOf(m){
+    var b = m.bot || {};
+    if (b.kind !== 'note' || m.deleted_at) return null;
+    var mm = /^\[퇴원 정리\]\s*([^·\n]+?)\s*·\s*([^·\n]+?)(?:\s*·|\n|$)/.exec(String(m.body || ''));
+    return mm ? { name: mm[1].trim(), school: mm[2].trim() } : null;
+  }
+  function leaveAskHtml(m){
+    var lv = leaveOf(m);
+    if (!lv) return '';
+    var href = LEAVE_URL + '?leave=' + encodeURIComponent(lv.name) + (/미상/.test(lv.school) ? '' : '&school=' + encodeURIComponent(lv.school)) + '#out';
+    return '<div class="bopts"><a class="bopt" href="' + esc(href) + '" target="_blank" rel="noopener">퇴원 처리하기 ↗</a></div>';
   }
   function botPick(v, btn){
     var p = v.split('|'), ask = Number(p[0]), uid = p[1];
