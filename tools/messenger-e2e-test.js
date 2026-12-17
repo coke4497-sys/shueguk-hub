@@ -818,7 +818,7 @@ async function showTask(pg, sel){
   console.log('⑰ 꼬리표 알약');
   ({ ctx, page } = await open());
   await page.waitForSelector('#m' + m3.id);
-  ok(await page.locator('#tags .tg').count() === 7 && (await page.locator('#tags').textContent()) === '결석지각이동입학상담요청공지질문' && await page.locator('#tags [data-tag="기타요청"]').textContent() === '요청', '알약 7개 — 시안 순서, 상담요청은 입력에서 뺌(기타요청은 화면에 \'요청\')');
+  ok(await page.locator('#tags .tg').count() === 8 && (await page.locator('#tags').textContent()) === '결석지각이동입학상담요청공지질문퇴원' && await page.locator('#tags [data-tag="기타요청"]').textContent() === '요청', '알약 8개 — 시안 순서 + 질문 옆 퇴원, 상담요청은 입력에서 뺌(기타요청은 화면에 \'요청\')');
   await page.click('#tags [data-tag="지각"]'); await page.click('#tags [data-tag="지각"]');
   ok(await page.locator('#tags .tg.on').count() === 0, '같은 알약을 다시 누르면 빠짐');
   await page.click('#tags [data-tag="결석"]');
@@ -837,6 +837,17 @@ async function showTask(pg, sel){
   await page.click('#inp'); await page.keyboard.type('[모르는말] 그대로'); await page.click('#send');
   await page.waitForFunction(() => document.querySelector('#inp').value === '');
   ok((await page.locator('#m' + MSGS[MSGS.length - 1].id + ' .bb').textContent()).includes('[모르는말]'), '목록에 없는 대괄호는 글 그대로');
+  // [퇴원] (2026-12-17 원장님) — 고르면 안내 줄, 클로슈 정리 글(첫 줄 '[퇴원 정리] 이름 · 학교') 아래 [퇴원 처리하기]
+  await page.click('#tags [data-tag="퇴원"]'); await page.fill('#inp', '김민준 이번 주까지만 다녀요'); await page.dispatchEvent('#inp', 'input'); await sleep(200);
+  ok(/클로슈가 마지막 등원일과 이달 수납할 주차/.test(await page.locator('#ahint').textContent()) && await page.locator('#ahint').isVisible(), '퇴원 알약 → 안내 줄');
+  await page.click('#send'); await page.waitForFunction(() => document.querySelector('#inp').value === '');
+  const lvSrc = MSGS[MSGS.length - 1];
+  ok(lvSrc.body === '[퇴원] 김민준 이번 주까지만 다녀요' && (await page.locator('#m' + lvSrc.id + ' .bb span.tg.c9').textContent()) === '퇴원', '본문 앞에 [퇴원] · 대화에 퇴원 알약');
+  const lvNote = addMsg(null, '[퇴원 정리] 김민준 · 서정중 · 2027 중등 3학년\n마지막 등원: 12/15 (화)\n퇴원 처리할까요?\n통통통에서는 따로 처리해야 합니다.');
+  lvNote.author_name = '클로슈'; lvNote.bot = { kind: 'note', ai: true }; lvNote.reply_to = lvSrc.id;
+  await page.waitForSelector('#m' + lvNote.id + ' a.bopt', { timeout: 15000 });
+  const lvHref = await page.locator('#m' + lvNote.id + ' a.bopt').getAttribute('href');
+  ok(/superstar\.html\?leave=%EA%B9%80%EB%AF%BC%EC%A4%80&school=%EC%84%9C%EC%A0%95%EC%A4%91#out$/.test(lvHref) && (await page.locator('#m' + lvNote.id + ' a.bopt').textContent()).includes('퇴원 처리하기'), '정리 글 아래 [퇴원 처리하기] — 아웃 슈스로 (' + lvHref + ')');
   await ctx.close();
 
   console.log('⑱ 확인했습니다 · @모두');
