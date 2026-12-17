@@ -431,3 +431,9 @@
 
 ## wkly 어휘 = 한 문항씩 바로 정답 (2026-12-12 원장님 "어휘테스트도 빈칸 채우기와 유사하게 학생이 답안을 입력한 후 바로 정답을 확인해 지식을 쌓도록")
 - `vocaRows`가 어휘 문항마다 `card:true`와 해설 `ex`(어휘 데이터 explanation, 없으면 `vocaEx`가 정답 낱말의 한자·뜻·예문을 어휘 학습 자료에서 — 600자)를 싣는다 → H WORK 가 한 화면 한 문항, 답을 고르면(입력은 [제출]) 바로 정답·해설, 오답하기 없음(H WORK CLAUDE.md 같은 날 절, 리포트 108 hwork_meta 가 ex 를 보냄). 이미 낸 어휘 과제는 그대로 — 바꾸려면 그 과제 data.items 에 card·ex 를 넣어 다시 저장.
+
+## 영상보충 과제 필기 확인 · 학생 질문 — student_qa.html (2026-12-17 원장님, 리포트 118)
+- review.html 결과 표에 '과제 필기' 칸(`noteBtn`·`stHtml`·필기 확인 창 `#nv` — [확인했어요] = review_watch.note_checked_at·by(로그인 이름)·comment, [확인 취소]), 거르기 '필기 확인 기다림', 영상 요약 '필기 확인 기다림 n명', `review.html#v영상`으로 열면 그 영상의 기다림을 펼친다(슈톡 '영상보충 필기' 링크). 완료 = 75% 시청 + (note_req 영상이면) 필기 확인.
+- **student_qa.html**(protected) = 학생이 학생 페이지 [선생님께 질문]에 남긴 1:1 대화. 답장 기다림 먼저, `?c=접근코드`로 바로 열기, 답장(사진 가능) = student_qa POST who '선생님'·author_name 로그인 이름 → 트리거가 슈톡 '영상보충 질문' 할 일 완료. 입구 = review.html 머리 [학생 질문].
+- `_shared/push.ts` `STU_KINDS` — 'H WORK 질문'·'영상보충 질문'·'영상보충 필기' 할 일은 글 속 주소로 알림. hwork-ask 가 세 종류를 받는다. **hwork-ask 재배포 필요**(2026-12-17 자동 모드가 배포를 막아 원장님 승인 대기).
+- 검증: `LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/review-note-qa-e2e.js`(19건) + review-e2e-test(90) + `deno test -A supabase/functions/msg-push/test.ts`(12).
