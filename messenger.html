@@ -1510,9 +1510,9 @@
       if (mc || tc || deleted.length || qch){ renderMsgs(lastMsgId() > lastBefore ? 'new' : 'keep'); renderBoard(); }
       notifyNew(newMsgs.filter(function(m){ return m.id > lastBefore && m.author !== ME.id && !m.deleted_at; }));
     }).catch(function(){ setLive(false); }).then(function(){ polling = false; schedule(); });
-    loadPres(); loadLessons(); loadShifts(); botTick(); loadReads();
+    loadPres(); loadLessons(); loadShifts(); botTick(); loadReads(); leaveLoad();
   }
-  document.addEventListener('visibilitychange', function(){ if (document.hidden) tellReading(false); if (!document.hidden){ lastAct = Date.now(); unseen = 0; document.title = '슈톡 · Shuetalk'; markRead(); poll(); } });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) tellReading(false); if (!document.hidden){ lastAct = Date.now(); unseen = 0; document.title = '슈톡 · Shuetalk'; markRead(); poll(); leaveLoad(true); } });
 
   // ── 화면이 열려 있는 동안: 창 제목에 새 메시지 수 ─────────
   var unseen = 0;
@@ -3248,9 +3248,28 @@
     var mm = /^\[퇴원 정리\]\s*([^·\n]+?)\s*·\s*([^·\n]+?)(?:\s*·|\n|$)/.exec(String(m.body || ''));
     return mm ? { name: mm[1].trim(), school: mm[2].trim() } : null;
   }
+  // 퇴원 처리를 마쳤으면(students.enrolled '퇴원') 버튼 대신 '퇴원 처리가 완료되었습니다'(2026-12-17 원장님) — 1분마다·창으로 돌아올 때 확인
+  var LEAVE_ST = {}, LEAVE_AT = 0, LEAVE_BUSY = false, LEAVE_MS = 60000;
+  function leaveKey(n, sc){ return String(n || '').replace(/\s+/g, '') + '|' + String(sc || '').replace(/\s+/g, ''); }
+  function leaveLoad(force){
+    if (LEAVE_BUSY || (!force && Date.now() - LEAVE_AT < LEAVE_MS)) return;
+    var names = {};
+    MSGS.forEach(function(m){ var lv = leaveOf(m); if (lv) names[lv.name] = 1; });
+    var list = Object.keys(names);
+    if (!list.length) return;
+    LEAVE_BUSY = true; LEAVE_AT = Date.now();
+    api('/students?select=name,school,enrolled&name=in.(' + list.map(function(n){ return encodeURIComponent('"' + n + '"'); }).join(',') + ')').then(function(rows){
+      var next = {}, ch = false;
+      (rows || []).forEach(function(r){ next[leaveKey(r.name, r.school)] = String(r.enrolled || '').trim(); });
+      Object.keys(next).forEach(function(k){ if (LEAVE_ST[k] !== next[k]) ch = true; });
+      LEAVE_ST = next;
+      if (ch) renderMsgs('keep');
+    }).catch(function(){}).then(function(){ LEAVE_BUSY = false; });
+  }
   function leaveAskHtml(m){
     var lv = leaveOf(m);
     if (!lv) return '';
+    if (LEAVE_ST[leaveKey(lv.name, lv.school)] === '퇴원') return '<div class="bdone">✓ ' + esc(lv.name) + ' 학생의 퇴원 처리가 완료되었습니다.</div>';
     var href = LEAVE_URL + '?leave=' + encodeURIComponent(lv.name) + (/미상/.test(lv.school) ? '' : '&school=' + encodeURIComponent(lv.school)) + '#out';
     return '<div class="bopts"><a class="bopt" href="' + esc(href) + '" target="_blank" rel="noopener">퇴원 처리하기 ↗</a></div>';
   }
