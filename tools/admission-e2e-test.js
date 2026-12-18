@@ -291,6 +291,13 @@ let nextRes = 100;
     await pg.click('[data-reg="1"]'); await pg.waitForFunction(() => /이미 등록된 학생/.test(document.getElementById('g-warn').textContent));
     ok(DB.students.length === n0 && !(await pg.$('[data-reg="force"]')) && !!(await pg.$('[data-reg="link:77"]')), '같은 학생은 새로 등록하지 않고 [이미 등록된 학생으로 입학 처리]만');
     DB.students.splice(DB.students.indexOf(dup), 1); await pg.evaluate(() => { document.getElementById('g-warn').innerHTML = ''; }); }
+  { // 동명이인(다른 학교) — 다음 비어 있는 알파벳으로 등록하기 단추(퇴원생 B 도 건너뜀, 2026-12-18)
+    const w0 = DB.wait[0], o1 = { id: 78, seq: 38, name: w0.name, school: '다른중', grade: '2026 중등 2학년', student_id: '99990000', enrolled: '', code: 'samename01' },
+      o2 = { id: 79, seq: 37, name: w0.name + 'B', school: '먼중', grade: '2026 중등 1학년', student_id: '99990001', enrolled: '퇴원', code: 'samename02' };
+    DB.students.push(o1, o2); const n0 = DB.students.length;
+    await pg.click('[data-reg="1"]'); await pg.waitForFunction(() => /확인해 주세요/.test(document.getElementById('g-warn').textContent));
+    ok(DB.students.length === n0 && !!(await pg.$('[data-reg="as:' + w0.name + 'C"]')) && !!(await pg.$('[data-reg="force"]')), '동명이인이면 [' + w0.name + 'C(으)로 등록하기] — 퇴원생 B 를 건너뜀');
+    DB.students.splice(DB.students.indexOf(o1), 2); await pg.evaluate(() => { document.getElementById('g-warn').innerHTML = ''; }); }
   await pg.click('[data-reg="1"]'); await pg.waitForSelector('#pl-box select');
   const st = DB.students.find(s => s.name === '박보검');
   ok(st && /^[a-z0-9]{10}$/.test(st.code) && st.student_id === '12345678' && st.seq === 41 && st.grade === '2027 중등 1학년' && st.phone_parent1 === '01012345678' && st.phone_student === '01099998888', '학생 등록 · 접근코드·학생ID·순서·연락처(입학 카드)');
@@ -301,13 +308,13 @@ let nextRes = 100;
   console.log('⑦ 시간표 배치');
   const kinds = await pg.evaluate(() => ['p-a', 'p-b', 'p-p', 'p-c'].map(id => [].map.call(document.querySelectorAll('#' + id + ' option'), o => o.value).filter(Boolean).join(',')));
   ok(kinds.join(' / ') === '정규|r200 / 정규|r201 / 내신|n201,내신|n200 / 내신|n202', '드롭다운마다 그 종류 반만 (가·나·진도·확인) — ' + kinds.join(' / '));
-  await pg.selectOption('#p-a', '정규|r200'); await pg.selectOption('#p27g', 'jj-1');
+  await pg.selectOption('#p-a', '정규|r200'); const hasP27 = !!(await pg.$('#p27g')); if (hasP27) await pg.selectOption('#p27g', 'jj-1');   // 12/14 개편 뒤엔 2027 계획 칸이 없다
   await pg.click('[data-place="1"]'); await pg.waitForFunction(() => /넣었습니다/.test(document.getElementById('m-pl').textContent));
   ok(DB.tt[0].roster === '김재원 박보검', '반 명단에 붙임');
   ok(calls.ttlog[0] && calls.ttlog[0].kind === '추가' && calls.ttlog[0].to_class_id === 'r200', '시간표 기록');
   ok(calls.gas.some(g => g.action === 'timetableAdd' && g.toId === 'r200'), '시트 사본 timetableAdd');
   ok(calls.stuPatch && calls.stuPatch.body.class_a === '토11:00' && /id=eq\.50/.test(calls.stuPatch.q), '학생정보 정규 가 시간');
-  ok(DB.planStu[0] && DB.planStu[0].ga === 'jj-1' && DB.planStu[0].student === '박보검', '2027 계획에도');
+  if (hasP27) ok(DB.planStu[0] && DB.planStu[0].ga === 'jj-1' && DB.planStu[0].student === '박보검', '2027 계획에도');
   console.log('⑦-2 신입생 안내 알림톡');
   await pg.waitForSelector('[data-nssend]');
   const ns = await pg.evaluate(() => ({ first: document.getElementById('ns-first').value, place: document.getElementById('ns-place').value,
