@@ -28,7 +28,9 @@ const RI = [
 const GPAP = [{ id: 25, teacher: '이선생', title: 'Shuefit 문법: 음운 (3)', ids: [101, 102, 103], print_date: null, school: '', updated_at: '2026-11-28' }];
 const RPAP = [{ id: 7, subject: '독서', teacher: '이선생', title: 'Shuefit 독서: 가상 시장 (2)', ids: [1000, 1001], seq: [1000, 'm:r1:notes', 1001], updated_at: '2026-11-28' },
   { id: 8, subject: '문학', teacher: '이선생', title: 'Shuefit 문학: 가상 시 (2)', ids: [2000, 2001], seq: [2000, 2001], updated_at: '2026-11-28' },
-  { id: 9, subject: '문학', teacher: '이선생', title: 'Shuefit 문학: 작품 정리', ids: [], seq: ['m:l1:notes'], updated_at: '2026-11-28' }];
+  { id: 9, subject: '문학', teacher: '이선생', title: 'Shuefit 문학: 작품 정리', ids: [], seq: ['m:l1:notes'], updated_at: '2026-11-28' },
+  { id: 10, subject: '문학', teacher: '이선생', title: 'WKLY SHUEGUK 고2 1주차 · DAY04 문학', ids: [2000], seq: [2000], updated_at: '2026-11-28' },
+  { id: 11, subject: '문학', teacher: '이선생', title: 'WKLY SHUEGUK 고1 2주차 · DAY04 문학', ids: [2000], seq: [2000], updated_at: '2026-11-28' }];
 let ISSUES = [];
 const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', note: '', exam: '' }];
 
@@ -106,10 +108,26 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   await add(0, 'r:문학', 9);                        // 문학 수업교재 = 작품 정리
   await add(4, 'r:문학', 8);                        // DAY03 문학 + 독서
   await add(4, 'r:독서', 7);
-  await add(2, 'v', { w: 3, m: 'test' });          // DAY01 어휘
+  await add(2, 'v', { w: 1, m: 'test' });          // DAY01 어휘
   await add(3, 'g', 25);                            // DAY02 문법
+  // 다른 학년·다른 주차 문제지는 담기지 않는다 (2026-12-18 원장님 "절대절대")
+  { const msgs = []; const h = d => { msgs.push(d.message()); d.accept(); }; pg.on('dialog', h);
+    for (const [id, re] of [[10, /고2 문제지/], [11, /2주차 문제지/]]) {
+      await pg.selectOption('[data-ak="5"]', 'r:문학'); await pg.selectOption('[data-ap="5"]', String(id)); await pg.click('[data-add="5"]'); await pg.waitForTimeout(150);
+      t('섞임 막기 — 문제지 ' + id + ' 담기 거절', (await pg.$$eval('[data-si="5"] .it', x => x.length)) === 0 && re.test(msgs[msgs.length - 1] || ''), msgs); }
+    await pg.selectOption('[data-ak="2"]', 'v'); await pg.selectOption('[data-vw="2"]', '2'); await pg.click('[data-add="2"]'); await pg.waitForTimeout(150);
+    t('섞임 막기 — 다른 주차 어휘 담기 거절', (await pg.$$eval('[data-si="2"] .it', x => x.length)) === 1 && /2주차 어휘/.test(msgs[msgs.length - 1] || ''), msgs);
+    // 이미 섞여 저장된 칸(옛 기록)은 빨간 줄 + 출제·미리보기 거절
+    await pg.evaluate(() => { ISS.slots[5].items.push({ kind: 'r', subject: '문학', paper: 10, title: 'WKLY SHUEGUK 고2 1주차 · DAY04 문학' }); drawSlots(); });
+    t('섞인 칸 빨간 줄', (await pg.$$eval('[data-si="5"] .it.mix .mixw', x => x.length)) === 1);
+    const before = msgs.length; await pg.click('[data-si="5"] [data-hw]'); await pg.waitForTimeout(200);
+    t('섞인 칸 출제 거절', msgs.length === before + 1 && /출제할 수 없습니다/.test(msgs[msgs.length - 1]), msgs.slice(before));
+    await pg.click('[data-si="5"] [data-pv]'); await pg.waitForTimeout(200);
+    t('섞인 칸 미리보기 거절', /미리보기할 수 없습니다/.test(msgs[msgs.length - 1]) && !(await pg.$('#pvov')));
+    await pg.evaluate(() => { ISS.slots[5].items = []; drawSlots(); });
+    pg.off('dialog', h); }
   t('DAY03에 두 문제지', await pg.$$eval('[data-si="4"] .it', x => x.length) === 2);
-  t('어휘 줄 이름', /고1 3주차 어휘/.test(await pg.textContent('[data-si="2"] .it')));
+  t('어휘 줄 이름', /고1 1주차 어휘/.test(await pg.textContent('[data-si="2"] .it')));
   t('저장 전 안내', /저장하지 않은 고침/.test(await pg.textContent('#dirty')));
 
   await pg.click('#save');
@@ -117,7 +135,7 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   const w0 = writes.find(x => x.tb === 'wkly_issues' && x.m === 'POST');
   const row = w0 && JSON.parse(w0.b)[0];
   t('저장 본문 — 학년·호·주·칸', row && row.grade === '고1' && row.no === 1 && row.week === '2026-12-16' && row.slots.length === 7 && row.slots[4].items.length === 2, row);
-  t('저장 본문 — 어휘 칸', row && row.slots[2].items[0].kind === 'v' && row.slots[2].items[0].code === 'h1' && row.slots[2].items[0].week === 3);
+  t('저장 본문 — 어휘 칸', row && row.slots[2].items[0].kind === 'v' && row.slots[2].items[0].code === 'h1' && row.slots[2].items[0].week === 1);
   t('호 목록에 1호', /1호/.test(await pg.textContent('#issues')) && /칸 4 \/ 7/.test(await pg.textContent('#issues')));
 
   // 인쇄(학생용) — iframe 엔진의 쪽을 받아 한 권
@@ -192,12 +210,12 @@ const CUR = [{ ga: '독서 02 · 경제 지문', na: '문학 01 · 현대시', n
   const G = gas.filter(Boolean).map(x => JSON.parse(x));
   const asg = G.filter(x => x.action === 'addAssignment');
   t('출제 뒤 이어서 학년 배정 4개(단원마다)', asg.length === 4, asg);
-  t('배정 = 학년 · 2027학년도 고1 = 지금 중3 + 예비 고1 표기', asg[0] && asg[0].type === '학년' && asg[0].target === '2026 중등 3학년, 2027 고등 1학년' && asg[0].item === '이선생 / wkly shueguk 고1 1호 · DAY01 · 01 어휘 3주차' && asg[0].memo === 'wkly shueguk', asg[0]);
+  t('배정 = 학년 · 2027학년도 고1 = 지금 중3 + 예비 고1 표기', asg[0] && asg[0].type === '학년' && asg[0].target === '2026 중등 3학년, 2027 고등 1학년' && asg[0].item === '이선생 / wkly shueguk 고1 1호 · DAY01 · 01 어휘 1주차' && asg[0].memo === 'wkly shueguk', asg[0]);
   t('배정 대상 안내 3명', /재원 3명/.test(await pg.textContent('#who')));
   t('DAY 줄에 배정 표시', /2026 중등 3학년, 2027 고등 1학년 배정/.test(await pg.textContent('[data-si="4"] .hwl')));
   t('호에 배정 기록(단원마다)', ISSUES[0].hw.d3.parts.every(p => p.asg && p.asg.target === '2026 중등 3학년, 2027 고등 1학년'));
   const hw = G.filter(x => x.action === 'saveHomework').map(x => x.data);
-  t('과제 4개(DAY01 · DAY02 · DAY03 단원 2) · 수업교재 제외', hw.map(x => x.code).join('|') === 'wkly shueguk 고1 1호 · DAY01 · 01 어휘 3주차|wkly shueguk 고1 1호 · DAY02 · 01 Shuefit 문법: 음운 (3)|wkly shueguk 고1 1호 · DAY03 · 01 가상 시|wkly shueguk 고1 1호 · DAY03 · 02 가상 시장 이야기', hw.map(x => x.code));
+  t('과제 4개(DAY01 · DAY02 · DAY03 단원 2) · 수업교재 제외', hw.map(x => x.code).join('|') === 'wkly shueguk 고1 1호 · DAY01 · 01 어휘 1주차|wkly shueguk 고1 1호 · DAY02 · 01 Shuefit 문법: 음운 (3)|wkly shueguk 고1 1호 · DAY03 · 01 가상 시|wkly shueguk 고1 1호 · DAY03 · 02 가상 시장 이야기', hw.map(x => x.code));
   const d3 = hw[2], d3b = hw[3];
   t('DAY03 = 문학 단원 2문항 + 독서 단원 2문항, 단원마다 1번부터(학습 자료 제외)', d3 && d3.count === 2 && d3b && d3b.count === 2 && d3.items[1].type === 'ox' && d3.items[2].type === 'choice5' && d3.items[2].ans === '4' && d3b.items[1] && d3.wkly.unit === 1 && d3b.wkly.unit === 2, [d3, d3b]);
   const d7 = hw[1];
