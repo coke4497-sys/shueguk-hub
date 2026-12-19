@@ -5,7 +5,7 @@
 //   누구나 부를 수 있지만 할 수 있는 일은 '이미 만들어진 그 알림을 한 번 보내기'뿐이다.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { setup, pushHand, STU_KINDS } from '../_shared/push.ts'
+import { setup, pushHand, pushStuMorning, STU_KINDS } from '../_shared/push.ts'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '', { auth: { persistSession: false } })
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type, apikey, authorization' }
@@ -19,6 +19,12 @@ Deno.serve(async (request) => {
   // deno-lint-ignore no-explicit-any
   let input: any = {}
   try { input = JSON.parse(await request.text()) } catch (_) { /* 빈 본문 */ }
+  // 아침 7시(pg_cron) — 밤사이 남겨 둔 학생 글 알림을 사람마다 한 통으로. 밤에 부르면 아무것도 하지 않는다.
+  if (input.action === 'morning') {
+    if (!setup()) return reply(503, { error: 'no_vapid' })
+    const r = await pushStuMorning(admin)
+    return reply(r.status, r.body)
+  }
   const id = Number(input.task_id)
   if (!Number.isInteger(id) || id <= 0) return reply(400, { error: 'bad_id' })
   if (!setup()) return reply(503, { error: 'no_vapid' })
