@@ -142,16 +142,28 @@ export async function workingToday(admin: any, now = Date.now()): Promise<Set<st
 export function mutedSet(days: { user_id: string; start_on: string | null }[], day: string) {
   return new Set(days.filter((d) => d.start_on && d.start_on > day).map((d) => d.user_id))
 }
+// ── 밤 시간 알림 끄기 (2026-12-19 원장님 "슈톡 알림이 밤 11시 이후에는 선생님들에게 울리지 않도록") ──
+// 한국 시각 23:00~07:00 에는 선생님·조교 기기에 어떤 슈톡 알림도 보내지 않는다(@이름·넘긴 일·DM·클로슈 글까지).
+// 원장님(admin)·박언호 대표님(ALWAYS_LOGIN)은 그대로 받는다. 그 사이 글은 뒤에 따로 보내지 않는다 — 아침에 슈톡을 열면 보인다.
+export const QUIET = { from: 23, to: 7 }
+export function quietNow(now = Date.now()) {
+  const h = new Date(now + 9 * 3600e3).getUTCHours()
+  return h >= QUIET.from || h < QUIET.to
+}
+export function loudAtNight(r: { role?: string; login_id?: string }) { return r.role === 'admin' || ALWAYS_LOGIN.includes(r.login_id || '') }
+
+// set = 지금 알림을 받을 사람(근무 시작 전·밤 시간은 뺌), data = 활성 교사(이름 찾기용 — 밤에도 그대로)
 // deno-lint-ignore no-explicit-any
 export async function activeUsers(admin: any, now = Date.now()) {
   const [a, d] = await Promise.all([
-    admin.from('teacher_accounts').select('user_id,display_name').eq('active', true),
+    admin.from('teacher_accounts').select('user_id,display_name,role,login_id').eq('active', true),
     admin.from('msg_alert_days').select('user_id,start_on'),
   ])
   if (a.error) return { error: a.error, data: null, set: new Set<string>() }
   const mute = d.error ? new Set<string>() : mutedSet(d.data || [], workYmd(now))
   const data = (a.data || []).filter((r: { user_id: string }) => !mute.has(r.user_id))
-  return { error: null, data, set: new Set<string>(data.map((r: { user_id: string }) => r.user_id)) }
+  const night = quietNow(now)
+  return { error: null, data, set: new Set<string>(data.filter((r: { role?: string; login_id?: string }) => !night || loudAtNight(r)).map((r: { user_id: string }) => r.user_id)) }
 }
 
 // 넘겨받은 사람에게 보낼 내용 — 순수 함수(시험용). 쪽지(note — 202610290003)도 같은 길로 가고 제목만 '○○ → 나에게 쪽지'.
