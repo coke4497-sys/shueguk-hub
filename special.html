@@ -74,6 +74,15 @@
   .sug .list{position:absolute;z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;left:0;right:0;top:100%;max-height:220px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.08)}
   .sug .list button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:7px 10px;cursor:pointer}
   .sug .list button:hover{background:#F7F4FA}
+  .ov .oc{border-top:1px solid var(--line);padding:10px 0 4px}
+  .ov .oc:first-of-type{border-top:0}
+  .ov .oh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:'Gowun Batang';font-weight:700;font-size:15.5px}
+  .ov .oh button{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+  .ov .ok{display:flex;gap:8px;align-items:flex-start;margin:6px 0 0 2px;font-size:13.5px}
+  .ov .ok .kl{min-width:150px;color:var(--sub)}
+  .ov .names{display:flex;flex-wrap:wrap;gap:5px}
+  .ov .nm{background:#F2F5F3;border-radius:999px;padding:2px 9px;font-size:13px}
+  .ov .nm.ext{background:#FFF3D6;color:#8A6A35}
   @media (max-width:760px){ .grid{grid-template-columns:1fr 1fr} .grid .w4{grid-column:span 2} .hide-m{display:none} }
 </style>
 </head>
@@ -89,6 +98,11 @@
   <div class="gbulk" id="gbulk" hidden><span id="gbInfo"></span><button class="btn main" id="gbOpen">이 학년 특강 모두 열기</button><button class="btn ghost" id="gbClose">모두 닫기</button></div>
   <p class="muted" id="gpick">먼저 학년을 고르세요. 그 학년이 대상인 특강만 보입니다.</p>
   <div class="msg" id="msg"></div>
+
+  <div class="card ov" id="ovCard" hidden>
+    <h2>신청 현황 <span class="muted" id="ovSum"></span></h2>
+    <div id="ovList"></div>
+  </div>
 
   <div class="card" id="courseCard" hidden>
     <h2 id="cTitle">특강</h2>
@@ -208,6 +222,7 @@
   function draw(){
     drawGradeTabs();
     const cs = inGrade();
+    drawOverview(cs);
     if (!S.grade){ S.cur = null; $('courseCard').hidden = $('classCard').hidden = $('signCard').hidden = $('noteCard').hidden = true; return; }
     if (S.cur !== 'new' && !cs.some(x => x.id === S.cur)) S.cur = cs.length ? cs[0].id : 'new';
     $('courses').innerHTML = cs.map(c => `<button class="pill${c.id === S.cur ? ' on' : ''}" data-c="${c.id}">${esc(c.title)}<span class="st">${c.open ? '· 신청 중' : '· 닫힘'}</span></button>`).join('') +
@@ -218,6 +233,22 @@
     if (!c && S.cur !== 'new'){ return; }
     drawCourse(c);
     if (c){ drawNote(c); drawClasses(c); drawSigns(c); }
+  }
+  // 학년의 신청 현황 한눈에 (2026-12-19 원장님 "선생님 특강 화면에도 신청 학생 명단 보이게") — 특강 > 반 > 학생 이름
+  function drawOverview(cs){
+    $('ovCard').hidden = !S.grade || !cs.length;
+    if ($('ovCard').hidden) return;
+    let tot = 0;
+    $('ovList').innerHTML = cs.map(c => {
+      const ks = S.classes.filter(k => k.course_id === c.id);
+      const n = S.signups.filter(s => s.course_id === c.id).length; tot += n;
+      return `<div class="oc"><div class="oh"><button data-ovc="${c.id}">${esc(c.title)}</button><span class="cnt">${n}명</span><span class="muted">${c.open ? '신청 중' : '닫힘'}</span></div>` +
+        (ks.length ? ks.map(k => { const ss = S.signups.filter(s => s.class_id === k.id);
+          return `<div class="ok"><span class="kl">${esc(k.label)} · ${esc(k.day + ' ' + k.start_time + '~' + k.end_time)} <span class="cnt${ss.length >= k.cap ? ' full' : ''}">${ss.length}/${k.cap}</span></span>` +
+            `<span class="names">${ss.length ? ss.map(s => `<span class="nm${s.ext ? ' ext' : ''}" title="${esc([s.school, gradeShort(s.grade), s.ext ? '외부' : ''].filter(Boolean).join(' '))}">${esc(s.name)}</span>`).join('') : '<span class="muted">아직 없음</span>'}</span></div>`; }).join('')
+          : '<div class="ok muted">반이 아직 없습니다.</div>') + '</div>';
+    }).join('');
+    $('ovSum').textContent = '· ' + S.grade + ' 특강 ' + cs.length + '개 · 신청 ' + tot + '명 (이름에 마우스를 올리면 학교·학년, 노란색은 외부 학생)';
   }
   function drawCourse(c){
     $('cTitle').textContent = c ? c.title : '새 특강';
@@ -304,6 +335,8 @@
     S.grade = b.dataset.gt; sessionStorage.setItem('sc_grade', S.grade); S.cur = null; S.adding = null; S.noteFor = null; msg(''); draw(); });
   $('courses').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return;
     S.cur = b.dataset.c === 'new' ? 'new' : +b.dataset.c; S.adding = null; draw(); });
+  $('ovList').addEventListener('click', e => { const b = e.target.closest('[data-ovc]'); if (!b) return;
+    S.cur = +b.dataset.ovc; S.adding = null; draw(); $('signCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('c_grades').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return;
     const g = b.dataset.g; S.grades = S.grades.includes(g) ? S.grades.filter(x => x !== g) : S.grades.concat(g); drawGrades(); });
   $('cSave').addEventListener('click', () => {
