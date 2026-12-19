@@ -32,6 +32,8 @@
   .gstep{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
   .gstep .gl{flex:none;font-size:13px;font-weight:700;color:var(--sub);padding-top:9px;width:44px}
   .gstep .pills{flex:1}
+  .gbulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px 54px;font-size:13.5px;color:var(--sub)}
+  .gbulk #gbInfo{margin-right:4px}
   #gtabs .pill .n{font-size:12px;color:var(--sub);margin-left:4px}
   #gtabs .pill.on .n{color:inherit;opacity:.8}
   #gtabs .pill.none{opacity:.55}
@@ -84,6 +86,7 @@
 
   <div class="gstep"><span class="gl">1. 학년</span><div class="pills" id="gtabs"></div></div>
   <div class="gstep" id="cstep" hidden><span class="gl">2. 특강</span><div class="pills" id="courses"></div></div>
+  <div class="gbulk" id="gbulk" hidden><span id="gbInfo"></span><button class="btn main" id="gbOpen">이 학년 특강 모두 열기</button><button class="btn ghost" id="gbClose">모두 닫기</button></div>
   <p class="muted" id="gpick">먼저 학년을 고르세요. 그 학년이 대상인 특강만 보입니다.</p>
   <div class="msg" id="msg"></div>
 
@@ -197,6 +200,10 @@
     $('gtabs').innerHTML = GRADES.map(g => { const n = S.courses.filter(c => forGrade(c, g)).length;
       return `<button class="pill${g === S.grade ? ' on' : ''}${n ? '' : ' none'}" data-gt="${g}">${g}<span class="n">${n}</span></button>`; }).join('');
     $('cstep').hidden = !S.grade; $('gpick').hidden = !!S.grade;
+    const cs = inGrade(), on = cs.filter(c => c.open).length;
+    $('gbulk').hidden = !S.grade || !cs.length;
+    $('gbInfo').textContent = S.grade + ' 특강 ' + cs.length + '개 · 신청 중 ' + on + '개';
+    $('gbOpen').disabled = on === cs.length; $('gbClose').disabled = !on;
   }
   function draw(){
     drawGradeTabs();
@@ -223,7 +230,9 @@
     const n = c ? S.signups.filter(s => s.course_id === c.id).length : 0;
     $('cNote').textContent = c ? `신청 ${n}명 · 마지막 저장 ${c.updated_by_name || ''}` : '저장한 뒤 아래에 반을 넣습니다.';
   }
-  function noteKey(c){ return { season: c.season || '', grade: (c.grades || []).length === 1 ? c.grades[0] : '' }; }
+  // 안내 글 = 시즌 × 학년. 대상 학년이 여럿인 특강은 지금 고른 학년 칸(서버 sc_notes_for_ 가 학생 학년과 같은 글을 보여 줌), 대상이 비면 '모든 학년'
+  function noteKey(c){ const g = c.grades || [];
+    return { season: c.season || '', grade: g.length === 1 ? g[0] : (g.length > 1 && g.includes(S.grade) ? S.grade : '') }; }
   function drawNote(c){
     const k = noteKey(c), n = S.notes.find(x => x.season === k.season && x.grade === k.grade);
     $('noteFor').textContent = '· ' + (k.season || '시즌 없음') + ' · ' + (k.grade || '모든 학년');
@@ -272,6 +281,25 @@
   function kst(ts){ const t = Date.parse(ts); if (isNaN(t)) return ''; const d = new Date(t + 9 * 3600000);
     return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
 
+  // 이 학년 특강 한 번에 열기·닫기 (2026-12-19 원장님 "한 번에 여는 버튼") — 특강마다 sc_course_save 를 차례로, 반이 없는 특강은 건너뜀
+  function bulkOpen(on){
+    const cs = inGrade().filter(c => !!c.open !== on);
+    const noCls = on ? cs.filter(c => !S.classes.some(k => k.course_id === c.id)) : [];
+    const todo = cs.filter(c => !noCls.includes(c));
+    if (!todo.length) return msg(noCls.length ? '반이 없는 특강뿐이라 열 수 없습니다: ' + noCls.map(c => c.title).join(', ') : '바꿀 특강이 없습니다.', !!noCls.length);
+    const multi = todo.filter(c => (c.grades || []).length !== 1);
+    if (!confirm(S.grade + ' 특강 ' + todo.length + '개의 신청을 ' + (on ? '엽니다' : '닫습니다') + '.\n\n' + todo.map(c => '· ' + c.title).join('\n') +
+      (noCls.length ? '\n\n반이 없어 건너뜀: ' + noCls.map(c => c.title).join(', ') : '') +
+      (multi.length ? '\n\n대상 학년이 여럿(또는 모든 학년)인 특강은 다른 학년에서도 함께 ' + (on ? '열립니다' : '닫힙니다') + '.' : ''))) return;
+    msg('저장하는 중…');
+    let done = 0, bad = [];
+    return todo.reduce((pr, c) => pr.then(() => rpc('sc_course_save', { id: c.id, title: c.title, short: c.short, season: c.season, starts: c.starts, ends: c.ends,
+        memo: c.memo || '', grades: c.grades || [], open: on, ext: !!c.ext }).then(() => { done++; }, e => { bad.push(c.title + '(' + errText(e) + ')'); })), Promise.resolve())
+      .then(() => load()).then(() => msg(S.grade + ' 특강 ' + done + '개의 신청을 ' + (on ? '열었습니다. 학생 페이지에 [특강 신청]이 보여요.' : '닫았습니다.') +
+        (noCls.length ? ' 반이 없어 건너뛴 특강: ' + noCls.map(c => c.title).join(', ') + '.' : '') + (bad.length ? ' 실패: ' + bad.join(', ') : ''), !!bad.length));
+  }
+  $('gbOpen').addEventListener('click', () => bulkOpen(true));
+  $('gbClose').addEventListener('click', () => bulkOpen(false));
   $('gtabs').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (!b) return;
     S.grade = b.dataset.gt; sessionStorage.setItem('sc_grade', S.grade); S.cur = null; S.adding = null; S.noteFor = null; msg(''); draw(); });
   $('courses').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return;
