@@ -430,6 +430,11 @@ export async function pushHand(admin: any, id: number, by?: string) {
   if (t.error || a.error) return { status: 503, body: { error: 'lookup_failed' } }
   if (!t.data) return { status: 200, body: { skipped: true } }
   const to = t.data.hand_push as string
+  // 밤 시간에 받을 수 없는 사람의 학생 글 알림은 잡지 않고 남겨 둔다 — 아침 7시에 pushStuMorning 이 사람마다 한 번에 보낸다
+  // (2026-12-19 원장님 "밤 질문은 아침 7시에 모아서 보내줘"). 근무 시작 전(mute)이라 빠진 사람은 종전대로 잡고 보내지 않는다.
+  if (STU_KINDS[t.data.requester_name || ''] && quietNow() && !a.set.has(to) && (a.data || []).some((r: { user_id: string }) => r.user_id === to)) {
+    return { status: 200, body: { deferred: true } }
+  }
   const byName = ((a.data || []).find((r: { user_id: string }) => r.user_id === t.data.hand_by) || {}).display_name
     || (await admin.from('teacher_accounts').select('display_name').eq('user_id', t.data.hand_by).maybeSingle()).data?.display_name || ''
   const s = await admin.from('msg_push_subs').select('*').eq('user_id', to)
@@ -458,4 +463,46 @@ export async function pushHand(admin: any, id: number, by?: string) {
     return { status: 503, body: { error: 'retry_save_failed', targets: items.length, ...cnt } }
   }
   return { status: 200, body: { targets: items.length, ...cnt } }
+}
+
+// ── 밤사이 학생 글 알림을 아침에 모아서 (2026-12-19 원장님 "밤 질문은 아침 7시에 모아서 보내줘") ──
+// 밤 시간(QUIET)에 pushHand 가 남겨 둔 학생 글 할 일(STU_KINDS · 대기 · hand_push 남음)을 받을 사람마다 묶어
+// 알림 한 통으로 보낸다. 한 건뿐이면 종전 pushHand 그대로. pg_cron 이 아침 7시에 hwork-ask {action:'morning'} 으로 부르고,
+// 클로슈 순찰·hwork-ask 도 낮에 부른다(남은 것이 있으면 그때 보냄). 밤에는 아무것도 하지 않는다.
+export const HW_LIST = 'https://coke4497-sys.github.io/shueguk-h-work/hwork_result.html'
+export type StuTask = { id: number; text: string; requester_name?: string }
+export function stuDigestPayload(tasks: StuTask[]) {
+  const n = tasks.length
+  const allHw = tasks.every((t) => t.requester_name === 'H WORK 질문')
+  const title = (allHw ? 'H WORK 학생 질문' : '학생 질문·과제') + ' ' + n + '개 · 밤사이 도착'
+  const body = cut(tasks.slice(0, 3).map((t) => String(t.text || '').split('\n')[0].replace(/^\[[^\]]+\]\s*/, '')).join(' · ')
+    + (n > 3 ? ' 외 ' + (n - 3) + '개' : ''), 140)
+  return { title, body, url: allHw ? HW_LIST : PAGE, tag: 'stu-morning', task: true }
+}
+// deno-lint-ignore no-explicit-any
+export async function pushStuMorning(admin: any, now = Date.now()) {
+  if (quietNow(now)) return { status: 200, body: { quiet: true } }
+  const kinds = Object.keys(STU_KINDS)
+  const q = await admin.from('msg_tasks').select('*').not('hand_push', 'is', null).eq('status', '대기').in('requester_name', kinds).order('id').limit(500)
+  if (q.error) return { status: 503, body: { error: 'lookup_failed' } }
+  const groups = new Map<string, { id: number; text: string; requester_name?: string; hand_by: string; hand_gen: number }[]>()
+  for (const t of q.data || []) { const k = t.hand_push as string; if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(t) }
+  let sent = 0, single = 0, digests = 0, failed = 0
+  const a = await activeUsers(admin, now)
+  if (a.error) return { status: 503, body: { error: 'lookup_failed' } }
+  for (const [to, list] of groups) {
+    if (list.length === 1) { single++; const r = await pushHand(admin, list[0].id); if (r.status !== 200) failed++; continue }
+    const ids = list.map((t) => t.id)
+    const { data: claimed, error: ce } = await admin.from('msg_tasks').update({ hand_push: null, hand_retry: null }).in('id', ids).eq('hand_push', to).eq('status', '대기').select('id,text,requester_name')
+    if (ce) { failed++; continue }
+    if (!claimed || !claimed.length) continue
+    if (!a.set.has(to)) continue   // 근무 시작 전 등 — 보내지 않는다(종전 pushHand 와 같음)
+    const s = await admin.from('msg_push_subs').select('*').eq('user_id', to)
+    if (s.error) { await admin.from('msg_tasks').update({ hand_push: to }).in('id', claimed.map((t: { id: number }) => t.id)).is('hand_push', null); failed++; continue }
+    const payload = stuDigestPayload(claimed)
+    const r = await deliver(admin, (s.data || []).map((sub: Sub) => ({ sub, payload })))
+    if (!r.sent && r.failed) { await admin.from('msg_tasks').update({ hand_push: to }).in('id', claimed.map((t: { id: number }) => t.id)).is('hand_push', null); failed++; continue }
+    digests++; sent += r.sent
+  }
+  return { status: 200, body: { people: groups.size, digests, single, sent, failed } }
 }
