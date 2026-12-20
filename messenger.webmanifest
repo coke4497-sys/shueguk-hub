@@ -4,7 +4,7 @@
   "description": "이수경국어 선생님·조교 대화방 슈톡",
   "lang": "ko",
   "id": "./messenger.html",
-  "start_url": "./messenger.html",
+  "start_url": "./messenger.html?app=shuetalk",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F6F8F7",

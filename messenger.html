@@ -1524,6 +1524,17 @@
   // ── 휴대폰 푸시 알림 (msg-sw.js + 엣지 함수 msg-push) ─────────
   var FN = SB + '/functions/v1/msg-push';
   var PUSH = { reg: null, sub: null, saved: false, busy: false, checking: false, err: false };
+  // 어느 홈 화면 앱인가 — 아이폰은 앱마다 저장소가 따로라, 처음 연 화면으로 가른다(티쳐스 앱은 첫 화면 index.html 에서 'teachers'를 적는다).
+  // 한 사람의 아이폰 알림은 슈톡 앱 하나로만 간다(서버 msg_push_save, 2026-12-20 원장님 "알림이 두 번씩").
+  var PWA_APP = (function(){
+    var k = 'shueguk_pwa', v = '';
+    try {
+      if (/[?&]app=shuetalk\b/.test(location.search)) localStorage.setItem(k, 'shuetalk');
+      v = localStorage.getItem(k) || '';
+      if (!v && standalone() && !/index\.html|\/shueguk-hub\/$/.test(document.referrer || '')){ v = 'shuetalk'; localStorage.setItem(k, v); }
+    } catch (e) {}
+    return v === 'shuetalk' || v === 'teachers' ? v : '';
+  })();
   function fn(body, keep){ return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: !!keep }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ if (!r.ok){ var e = new Error(d.error || ('HTTP ' + r.status)); e.status = r.status; throw e; } return d; }); }); }
   function pushSupported(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
   function isIOS(){ return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
@@ -1560,7 +1571,7 @@
       // 이미 허용한 기기 — 구독이 없으면 새로 만들고, 저장이 안 됐거나 '나를 부른 것만'이던 기기는 '모든 메시지'로 다시 저장
       if (!sub) return subscribe();
       return rpc('msg_push_state', { p_endpoint: sub.endpoint }).then(function(st){
-        PUSH.saved = !!st.saved && st.mode === 'all';
+        PUSH.saved = !!st.saved && st.mode === 'all' && (st.app || '') === PWA_APP;
         if (!PUSH.saved) return savePush();
       });
     }).catch(function(){ if (Notification.permission === 'granted') PUSH.err = true; })
@@ -1570,7 +1581,7 @@
     });
   }
   function savePush(){
-    return rpc('msg_push_save', { p_sub: PUSH.sub.toJSON(), p_mode: 'all', p_ua: navigator.userAgent.slice(0, 300) }).then(function(){ PUSH.saved = true; PUSH.err = false; });
+    return rpc('msg_push_save', { p_sub: PUSH.sub.toJSON(), p_mode: 'all', p_ua: navigator.userAgent.slice(0, 300), p_app: PWA_APP }).then(function(){ PUSH.saved = true; PUSH.err = false; });
   }
   function subscribe(){
     return Promise.all([fn({ action: 'key' }), PUSH.reg ? PUSH.reg : navigator.serviceWorker.register('msg-sw.js')]).then(function(r){
