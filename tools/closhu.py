@@ -171,6 +171,7 @@ def main():
     s.add_argument('--reply', type=int); s.add_argument('--to', action='append', default=[])
     s.add_argument('--opt', action='append', default=[], help='"보기 글=선생님 이름"')
     s.add_argument('--key')
+    s.add_argument('--file', action='append', default=[], help='그림·PDF 경로 — 4개까지, 하나에 8MB (msg-files 버킷, 2026-12-20)')
     t = sub.add_parser('task')
     t.add_argument('to'); t.add_argument('text')
     t.add_argument('--due', help="언제까지 — 한국 시각 'YYYY-MM-DD HH:MM'")
@@ -193,6 +194,16 @@ def main():
         if a.to: body['to'] = a.to
         if a.opt: body['options'] = [{'label': o.rsplit('=', 1)[0], 'name': o.rsplit('=', 1)[1]} for o in a.opt]
         if a.key: body['key'] = a.key
+        if a.file:
+            import base64, os
+            mt = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.pdf': 'application/pdf'}
+            body['files'] = []
+            for f in a.file:
+                ext = os.path.splitext(f)[1].lower()
+                if ext not in mt: raise SystemExit('첨부는 그림(png·jpg·webp·gif)·PDF 만: ' + f)
+                with open(f, 'rb') as fh: data = fh.read()
+                if len(data) > 8 * 1024 * 1024: raise SystemExit('8MB 넘는 파일: ' + f)
+                body['files'].append({'name': os.path.basename(f), 'mime': mt[ext], 'data': base64.b64encode(data).decode()})
         st, out = call(body)
     elif a.cmd == 'task':
         body = {'action': 'task', 'to': a.to, 'text': a.text, 'note': a.note}

@@ -4,7 +4,8 @@
 //   헤더 x-closhu-token = 함수 비밀값 CLOSHU_TOKEN (클로드 환경의 같은 이름 비밀값) — 저장소·대화에 넣지 않는다.
 // POST { action: 'feed' }                       → 지난번 읽은 곳 뒤 새 메시지 + 남은 일·사람·출근·답 안 한 @클로슈·고르기 전 질문
 // POST { action: 'get', table, query }          → 읽기 전용 조회(허용 표만, 학생 연락처는 안 나감)
-// POST { action: 'say', kind, text, reply_to?, to?, options?, key? } → 클로슈 글 올리기(msg_bot_say) + 휴대폰 알림
+// POST { action: 'say', kind, text, reply_to?, to?, options?, key?, files? } → 클로슈 글 올리기(msg_bot_say) + 휴대폰 알림
+//   files = [{ name, mime, data(base64) }] — 그림·PDF 4개까지, 하나에 8MB. 비공개 버킷 msg-files 에 올리고 그 글의 files 로 잇는다(2026-12-20 원장님)
 // POST { action: 'cursor', id }                 → 여기까지 읽었다고 적기
 // 지침: docs/클로슈-지침.md
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
@@ -22,6 +23,45 @@ function reply(status: number, body: unknown) {
 }
 function kst(t = Date.now()) {
   return new Date(t + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16)
+}
+
+// 클로슈 글 첨부 — 화면의 [파일 첨부]와 같은 경로·모양(m/년월/무작위24자.확장자, {path,name,size,mime})
+const FILE_EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'application/pdf': 'pdf' }
+const FILE_MAX = 8 * 1024 * 1024, FILE_N = 4
+function b64bytes(s: string) {
+  const bin = atob(String(s || '').replace(/^data:[^,]*,/, ''))
+  const u = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i)
+  return u
+}
+function rand24() {
+  const a = 'abcdefghijklmnopqrstuvwxyz0123456789', b = crypto.getRandomValues(new Uint8Array(24))
+  return Array.from(b, (x) => a[x % a.length]).join('')
+}
+// deno-lint-ignore no-explicit-any
+function checkFiles(list: any) {
+  if (list == null) return []
+  if (!Array.isArray(list) || list.length > FILE_N) throw Object.assign(new Error('bad_files'), { code: 'bad_files' })
+  return list.map((f: { name?: string; mime?: string; data?: string }) => {
+    const mime = String(f?.mime || ''), ext = FILE_EXT[mime], name = String(f?.name || '').trim().slice(0, 200)
+    if (!ext || !name) throw Object.assign(new Error('bad_file_type'), { code: 'bad_files' })
+    const bytes = b64bytes(String(f?.data || ''))
+    if (!bytes.length || bytes.length > FILE_MAX) throw Object.assign(new Error('bad_file_size'), { code: 'bad_files' })
+    return { name, mime, ext, bytes }
+  })
+}
+async function uploadFiles(files: { name: string; mime: string; ext: string; bytes: Uint8Array }[]) {
+  const ym = kst().slice(0, 7).replace('-', ''), out: { path: string; name: string; size: number; mime: string }[] = []
+  for (const f of files) {
+    const path = 'm/' + ym + '/' + rand24() + '.' + f.ext
+    const { error } = await admin.storage.from('msg-files').upload(path, f.bytes, { contentType: f.mime, upsert: false })
+    if (error) {
+      if (out.length) await admin.storage.from('msg-files').remove(out.map((x) => x.path))
+      throw error
+    }
+    out.push({ path, name: f.name, size: f.bytes.length, mime: f.mime })
+  }
+  return out
 }
 
 async function members() {
@@ -180,11 +220,24 @@ Deno.serve(async (request) => {
     if (input.action === 'say') {
       const opts = Array.isArray(input.options) ? await Promise.all(input.options.map(async (o: { label: string; uid?: string; name?: string }) =>
         ({ label: o.label, uid: (await uidsOf([o.uid || o.name]))![0] }))) : null
+      const files = checkFiles(input.files)   // 이상한 파일은 글을 올리기 전에 거절
+      const to = await uidsOf(input.to)
       const { data, error } = await admin.rpc('msg_bot_say', {
         p_kind: input.kind, p_text: input.text, p_reply: input.reply_to || null,
-        p_to: await uidsOf(input.to), p_options: opts, p_key: input.key || null,
+        p_to: to, p_options: opts, p_key: input.key || null,
       })
       if (error) return reply(error.message.includes('exists') ? 409 : 400, { error: error.message })
+      if (files.length) {
+        // 글을 먼저 올리고(열쇠로 한 번만) 파일을 잇는다 — 못 올리면 글은 남기고 알려 준다
+        try {
+          const up = await uploadFiles(files)
+          const { error: e2 } = await admin.from('msg_messages').update({ files: up, updated_at: new Date().toISOString() }).eq('id', data.id)
+          if (e2) { await admin.storage.from('msg-files').remove(up.map((x) => x.path)); throw e2 }
+        } catch (e) {
+          const push = setup() ? await pushMessage(admin, data.id) : { status: 503, body: { error: 'no_vapid' } }
+          return reply(200, { message: { id: data.id, created_at: data.created_at }, files_error: String((e as Error)?.message || e), push: { status: push.status, ...push.body } })
+        }
+      }
       const push = setup() ? await pushMessage(admin, data.id) : { status: 503, body: { error: 'no_vapid' } }
       // 글은 올라갔으니 200 — 알림만 못 보냈으면 push.status 로 알리고, 다음 순찰의 feed 가 다시 보낸다
       return reply(200, { message: { id: data.id, created_at: data.created_at }, push: { status: push.status, ...push.body } })
@@ -209,6 +262,6 @@ Deno.serve(async (request) => {
   } catch (e) {
     // deno-lint-ignore no-explicit-any
     const err = e as any
-    return reply(err?.code === 'bad_person' ? 400 : 503, { error: String(err?.message || err) })
+    return reply(err?.code === 'bad_person' || err?.code === 'bad_files' ? 400 : 503, { error: String(err?.message || err) })
   }
 })
