@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>강사 관리 · 슈국 티쳐스</title>
 <script src="assets/teacher-auth.js" data-mode="protected"></script>
-<meta name="description" content="이수경국어 강사 관리 — 근무 시간·장소 · 수업 시간 · 업무 진행 · 티쳐스·슈톡 사용 시간" />
+<meta name="description" content="이수경국어 강사 관리 — 근무 시간·장소 · 수업 시간 · 업무 진행 · 티쳐스·슈톡 사용 시간 · H WORK 응답 처리" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet" />
@@ -83,14 +83,26 @@
   .fixbox .cx{border:0;background:none;color:var(--cap);font-size:13.5px;cursor:pointer;}
   .fixbox .msg{font-size:13px;color:var(--lateInk);}
   .fixbox .msg.ok{color:var(--okInk);}
-  @media (max-width:760px){ .grid2{grid-template-columns:1fr;} .range{margin-left:0;width:100%;} .row .d{width:72px;} }
+  @media (max-width:760px){ .grid2{grid-template-columns:1fr;} .range{margin-left:0;width:100%;} .row .d{width:72px;} .hwq .row .d{width:86px;} }
+  /* H WORK 응답 처리 · 학년별 (2026-12-20) */
+  #hwCard h2{font-family:"Gowun Batang",serif;font-size:1.2rem;margin:0 0 2px;}
+  #hwCard table{min-width:860px;}
+  #hwTb tr.sel td{background:#F3EEF8;}
+  .gk{font-family:"Do Hyeon",sans-serif;font-size:18px;}
+  .wt{color:var(--lateInk);font-weight:700;}
+  .tc{display:inline-block;font-size:11.5px;border-radius:999px;padding:1px 8px;margin:2px 3px 0 0;background:#F2F5F3;color:var(--ink2);white-space:nowrap;}
+  .hwq{margin-top:12px;}
+  .hwq .row a{color:var(--lavInk);}
+  .kd{display:inline-block;font-size:11px;border-radius:999px;padding:0 7px;margin-right:4px;background:var(--sky);color:var(--skyInk);}
+  .kd.c{background:var(--wait);color:var(--waitInk);} .kd.r{background:var(--late);color:var(--lateInk);}
+
 </style>
 </head>
 <body>
 <main class="wrap">
   <a class="back" href="ops.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>슈국 운영으로 가기</a>
   <h1>강사 관리</h1>
-  <p class="intro">근무 시간·장소, 수업 시간, 업무 진행, 티쳐스·슈톡 사용 시간을 한 곳에서 봅니다. 줄을 누르면 아래에 자세히 나옵니다.</p>
+  <p class="intro">근무 시간·장소, 수업 시간, 업무 진행, 티쳐스·슈톡 사용 시간, 학년별 H WORK 응답 처리를 한 곳에서 봅니다. 줄을 누르면 아래에 자세히 나옵니다.</p>
   <div id="deny" class="card" hidden>이 화면은 원장님과 대표님만 볼 수 있습니다.</div>
   <div id="app" hidden>
     <div class="card">
@@ -112,6 +124,15 @@
       <tbody id="tb"><tr><td colspan="6" class="empty">불러오는 중…</td></tr></tbody>
     </table></div></div>
     <div class="card" id="detail" hidden></div>
+    <div class="card" id="hwCard">
+      <h2>H WORK 응답 처리 · 학년별</h2>
+      <p class="note" style="margin:0 0 8px">위에서 고른 기간에 학생이 남긴 H WORK 질문(문항 질문·과제 댓글·다시 입력 요청)과 선생님 답장, 과제 검사 완료를 학생 학년별로 셉니다. 학년은 2027 학년도 기준(H WORK 학년 담당 표와 같음)이고, '지금 기다림'은 최근 45일 안에 답장이 아직 없는 질문입니다. 줄을 누르면 질문 목록이 나옵니다.</p>
+      <div class="tbox"><table>
+        <thead><tr><th>학년</th><th>받은 질문</th><th>답장 완료</th><th>지금 기다림</th><th>답장까지 걸린 시간</th><th>과제 검사 완료</th><th>처리한 선생님</th></tr></thead>
+        <tbody id="hwTb"><tr><td colspan="7" class="empty">불러오는 중…</td></tr></tbody>
+      </table></div>
+      <div id="hwList"></div>
+    </div>
   </div>
 </main>
 <script>
@@ -215,6 +236,7 @@
     var f = $('from').value, e = $('to').value;
     if (!f || !e || e < f){ $('range').textContent = '기간을 확인해 주십시오.'; return; }
     if ((dayStart(e) - dayStart(f)) / 864e5 > 92){ $('range').textContent = '한 번에 92일까지 볼 수 있습니다.'; return; }
+    loadHw(f, e);
     var seq = ++loadSeq, fromIso = new Date(dayStart(f)).toISOString(), toIso = new Date(dayStart(addDay(e, 1))).toISOString();
     var logFrom = new Date(dayStart(f) + WORK_DAY_H * 3600e3).toISOString(), logTo = new Date(dayStart(addDay(e, 1)) + WORK_DAY_H * 3600e3).toISOString();
     $('range').textContent = dlabel(f) + ' ~ ' + dlabel(e) + ' · 불러오는 중…';
@@ -463,6 +485,129 @@
     h += '</div></div></div>';
     el.innerHTML = h;
   }
+
+
+  // ── H WORK 응답 처리 · 학년별 (2026-12-20 원장님 "강사관리 메뉴에 각 학년별 h work 응답 처리 기록을 넣어줘") ──
+  // 질문 = hwork_qa 학생 글(같은 제출·같은 문항에서 선생님 답장이 오기 전까지 이어 쓴 글은 한 질문), 답장 = 그 뒤 첫 선생님 글.
+  // 학년 = 제출 학년을 2027 학년도로 맞춘 값 — H WORK hw-teacher.js stuGrade·WKLY_GRADE 와 같은 규칙(두 벌, 선생님이 바뀌면 함께)
+  var HW_GRADE = { '고3': ['이수경', '배선주', '우현정'], '고2': ['김현지', '김덕기', '이한슬'], '고1': ['김지원', '이승연', '김사명'], '중3': ['이은지', '박예솔'], '중2': ['박예솔'], '중1': ['박예솔'] };
+  var HW_ORDER = ['고3', '고2', '고1', '중3', '중2', '중1', '초6', '초5', '초4', ''];
+  var HW_LADDER = ['초4', '초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3'], HW_YEAR_FROM = '2026-12-14';
+  var HW_URL = 'https://coke4497-sys.github.io/shueguk-h-work/hwork_result.html';
+  var HW_INCLASS = '수업 시간에 직접 설명했어요.', HW_REDO = '[다시 입력하기 요청]', HW_LOOKBACK = 45;
+  var HW = null, hwSel = null, hwSeq = 0;
+  function hwGrade(g, ts){
+    var x = String(g || '').replace(/\s+/g, ''), m = x.match(/(초|중|고)[등학교]*(\d)/); if (!m) return '';
+    var k = m[1] + m[2];
+    if (/^\d{4}/.test(String(g || '').trim())) return k;   // '2027 고등 1학년' — 학년도가 붙은 값
+    var y = /^\d{4}-\d{2}-\d{2}/.test(String(ts || '')) ? String(ts).slice(0, 10) : (Date.parse(ts) ? ymdOf(Date.parse(ts)) : '');
+    if (y && y < HW_YEAR_FROM){ var i = HW_LADDER.indexOf(k); return i >= 0 && i + 1 < HW_LADDER.length ? HW_LADDER[i + 1] : ''; }
+    return k;
+  }
+  function kstMs(v){   // 'yyyy-MM-dd HH:mm'(한국 시각 글) 또는 ISO
+    var s = String(v || '');
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(s)) return Date.parse(s.replace(' ', 'T') + ':00+09:00');
+    return Date.parse(s);
+  }
+  function apiAll(path){   // 1000줄씩 끝까지
+    var out = [];
+    function next(off){ return api(path + '&limit=1000&offset=' + off).then(function(r){ r = r || []; out = out.concat(r); return r.length === 1000 && off < 20000 ? next(off + 1000) : out; }); }
+    return next(0);
+  }
+  function loadHw(f, e){
+    var seq = ++hwSeq, from = dayStart(f), end = dayStart(addDay(e, 1));
+    var since = new Date(from - HW_LOOKBACK * 864e5).toISOString();
+    $('hwTb').innerHTML = '<tr><td colspan="7" class="empty">불러오는 중…</td></tr>'; $('hwList').innerHTML = '';
+    Promise.all([
+      apiAll('/hwork_qa?select=id,sub_id,q,who,name,body,at,s:hwork_submissions(name,school,grade,code,teacher,ts)&at=gte.' + encodeURIComponent(since) + '&order=id.asc'),
+      apiAll('/hwork_submissions?select=id,name,school,grade,code,teacher,ts,check_done&check_done=not.is.null&order=id.desc').catch(function(){ return []; })
+    ]).then(function(r){
+      if (seq !== hwSeq) return;
+      HW = hwBuild(r[0], r[1], from, end);
+      hwRender();
+    }).catch(function(err){
+      if (seq !== hwSeq) return;
+      HW = null;
+      $('hwTb').innerHTML = '<tr><td colspan="7" class="empty">H WORK 기록을 불러오지 못했습니다. ' + esc(err && err.message || '') + '</td></tr>';
+    });
+  }
+  function hwBuild(qa, subs, from, end){
+    var G = {}, nowMs = Date.now();
+    function g(k){ if (!G[k]) G[k] = { k: k, asked: 0, answered: 0, inClass: 0, waitNow: 0, waitMs: [], checks: 0, by: {}, list: [] }; return G[k]; }
+    var th = {};
+    qa.forEach(function(m){ if (m.s) (th[m.sub_id + '|' + m.q] = th[m.sub_id + '|' + m.q] || []).push(m); });
+    Object.keys(th).forEach(function(key){
+      var ms = th[key], open = null;
+      function finish(rep){
+        var o = open; open = null;
+        var s = o.s, gk = hwGrade(s.grade, s.ts), at = Date.parse(o.at), gr = g(gk);
+        var rAt = rep ? Date.parse(rep.at) : null, cls = rep && String(rep.body || '').trim() === HW_INCLASS;
+        if (rep && rAt >= from && rAt < end){ var nm = rep.name || '이름 없음'; gr.by[nm] = (gr.by[nm] || 0) + 1; }
+        if (!rep) gr.waitNow++;
+        if (!(at >= from && at < end)) { if (!rep) gr.list.push(hwItem(o, rep, at, rAt, cls, true)); return; }
+        gr.asked++;
+        if (rep){ gr.answered++; if (cls) gr.inClass++; else gr.waitMs.push(rAt - at); }
+        gr.list.push(hwItem(o, rep, at, rAt, cls, false));
+      }
+      ms.forEach(function(m){
+        if (m.who === '학생'){ if (!open) open = m; }
+        else if (m.who === '선생님' && open) finish(m);
+      });
+      if (open) finish(null);
+    });
+    subs.forEach(function(s){
+      var c = s.check_done || {}, at = kstMs(c.at); if (!(at >= from && at < end)) return;
+      var gr = g(hwGrade(s.grade, s.ts)); gr.checks++;
+      var nm = c.by || '이름 없음'; gr.cby = gr.cby || {}; gr.cby[nm] = (gr.cby[nm] || 0) + 1;
+    });
+    Object.keys(G).forEach(function(k){ G[k].list.sort(function(a, b){ return (b.wait - a.wait) || (b.at - a.at); }); });
+    return { G: G, now: nowMs };
+  }
+  function hwItem(o, rep, at, rAt, cls, old){
+    var q = String(o.q), kind = q === '0' ? '과제 댓글' : String(o.body || '').indexOf(HW_REDO) === 0 ? '다시 입력 요청' : '문항 질문';
+    return { sid: o.sub_id, q: q, kind: kind, s: o.s, at: at, rep: rep, rAt: rAt, cls: cls, old: old, wait: rep ? 0 : 1 };
+  }
+  function durMs(ms){ var m = Math.round(ms / 60000); if (m < 60) return m + '분'; var h = m / 60; if (h < 48) return (Math.round(h * 10) / 10) + '시간'; return (Math.round(h / 24 * 10) / 10) + '일'; }
+  function median(a){ if (!a.length) return null; var b = a.slice().sort(function(x, y){ return x - y; }), i = Math.floor(b.length / 2); return b.length % 2 ? b[i] : (b[i - 1] + b[i]) / 2; }
+  function gLabel(k){ return k || '학년 미상'; }
+  function hwRender(){
+    if (!HW) return;
+    var keys = HW_ORDER.filter(function(k){ return HW.G[k] || HW_GRADE[k]; });
+    Object.keys(HW.G).forEach(function(k){ if (keys.indexOf(k) < 0) keys.push(k); });
+    $('hwTb').innerHTML = keys.map(function(k){
+      var r = HW.G[k] || { asked: 0, answered: 0, inClass: 0, waitNow: 0, waitMs: [], checks: 0, by: {} };
+      var avg = r.waitMs.length ? r.waitMs.reduce(function(a, b){ return a + b; }, 0) / r.waitMs.length : null, med = median(r.waitMs);
+      var by = {}; Object.keys(r.by).forEach(function(n){ by[n] = (by[n] || 0) + r.by[n]; }); Object.keys(r.cby || {}).forEach(function(n){ by[n] = (by[n] || 0) + r.cby[n]; });
+      var who = Object.keys(by).sort(function(a, b){ return by[b] - by[a]; }).map(function(n){ return '<span class="tc">' + esc(n) + ' ' + by[n] + '</span>'; }).join('');
+      return '<tr data-g="' + esc(k) + '"' + (hwSel === k ? ' class="sel"' : '') + '><td><span class="gk">' + esc(gLabel(k)) + '</span>' + (HW_GRADE[k] ? '<span class="sub">' + esc(HW_GRADE[k].join('·')) + '</span>' : '') + '</td>'
+        + '<td><span class="big">' + r.asked + '건</span></td>'
+        + '<td><span class="big">' + r.answered + '건</span><span class="sub">' + (r.asked ? Math.round(r.answered / r.asked * 100) + '%' : '—') + (r.inClass ? ' · 수업에서 처리 ' + r.inClass : '') + '</span></td>'
+        + '<td>' + (r.waitNow ? '<span class="big wt">' + r.waitNow + '건</span>' : '<span class="dim">없음</span>') + '</td>'
+        + '<td>' + (avg == null ? '<span class="dim">—</span>' : '<span class="big">평균 ' + durMs(avg) + '</span><span class="sub">가운데값 ' + durMs(med) + ' · 수업에서 처리는 뺌</span>') + '</td>'
+        + '<td><span class="big">' + r.checks + '건</span></td>'
+        + '<td>' + (who || '<span class="dim">—</span>') + '</td></tr>';
+    }).join('');
+    hwRenderList();
+  }
+  function hwRenderList(){
+    var el = $('hwList'), r = hwSel != null && HW && HW.G[hwSel];
+    if (hwSel == null){ el.innerHTML = ''; return; }
+    if (!r || !r.list.length){ el.innerHTML = '<div class="hwq"><span class="empty">' + esc(gLabel(hwSel)) + ' — 이 기간에 질문이 없습니다.</span></div>'; return; }
+    el.innerHTML = '<div class="hwq sec"><h3>' + esc(gLabel(hwSel)) + ' 질문 목록 <small>답장 기다리는 질문 먼저 · 최근 순</small></h3><div class="rows">' + r.list.map(function(it){
+      var s = it.s || {}, kd = it.kind === '과제 댓글' ? ' c' : it.kind === '다시 입력 요청' ? ' r' : '';
+      var res = it.rep ? (it.cls ? '수업에서 처리' : '답장') + ' · ' + esc(it.rep.name || '') + ' ' + fmtAt(it.rep.at) + (it.cls ? '' : ' (' + durMs(it.rAt - it.at) + ' 뒤)')
+        : '<span class="open">답장 기다림 · ' + durMs(HW.now - it.at) + '째</span>';
+      return '<div class="row"><span class="d">' + dlabel(ymdOf(it.at)) + '<br>' + hm(it.at) + '</span><span class="x"><span class="kd' + kd + '">' + esc(it.kind) + '</span>'
+        + '<b>' + esc(s.name || '') + '</b> <span class="dim">' + esc(s.school || '') + '</span> · ' + esc(s.code || '') + (it.q !== '0' ? ' · ' + esc(it.q) + '번' : '')
+        + '<span class="hist">' + res + (it.old ? ' · 이 기간 전에 받은 질문' : '') + ' · 과제 ' + esc(s.teacher || '') + '</span></span>'
+        + '<a class="r" href="' + HW_URL + '?sid=' + encodeURIComponent(it.sid) + (it.q !== '0' ? '&q=' + encodeURIComponent(it.q) : '') + '" target="_blank" rel="noopener">열기 ↗</a></div>';
+    }).join('') + '</div></div>';
+  }
+  $('hwTb').addEventListener('click', function(e){
+    var tr = e.target.closest('tr[data-g]'); if (!tr) return;
+    hwSel = hwSel === tr.dataset.g ? null : tr.dataset.g;
+    hwRender();
+  });
 
   // ── 출퇴근 시각 고치기 — 원장님만 (2026-11-01, 마이그레이션 202611010001) ──
   // 고치기 = 그 구간의 출근 줄(inId)·퇴근 줄(outId — 없으면 새로 넣음)을 원장님이 직접 바꾼다. 근무 넣기 = 기록 없는 날에 출근·퇴근 두 줄.

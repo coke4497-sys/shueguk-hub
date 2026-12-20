@@ -81,6 +81,22 @@ let noFn = false;
 const FIXES = [{ id: 1, at: K('2026-10-21', '19:50'), user_id: PARK, name: '박언호대표님', ymd: '2026-10-20', before: { in: K('2026-10-20', '21:00'), loc: '화정센터' }, after: { in: K('2026-10-20', '21:00'), out: K('2026-10-21', '00:40'), loc: '화정센터' }, reason: '퇴근 버튼 누락', by_name: '이수경' }];
 let fixErr = null;
 const calls = [];
+// H WORK 질문·답장(hwork_qa) · 과제 검사 완료(check_done) — 학년별 응답 처리 (2026-12-20)
+const SUBA = { name: '김가나', school: '화정고', grade: '고2', code: '문법 01', teacher: '이수경', ts: '2026-10-10 10:00' };   // 12/14 전 제출 → 2027 고3
+const SUBB = { name: '박다라', school: '서정중', grade: '2027 중등 3학년', code: 'wkly shueguk 중3 1호 · DAY01', teacher: '이은지', ts: '2026-10-21 10:00' };
+const QA = [
+  { id: 1, sub_id: 10, q: '3', who: '학생', name: '김가나', body: '왜 3번이 답인가요?', at: K('2026-10-21', '15:00'), s: SUBA },
+  { id: 2, sub_id: 10, q: '3', who: '학생', name: '김가나', body: '보기도 헷갈려요', at: K('2026-10-21', '15:05'), s: SUBA },   // 이어 쓴 글은 한 질문
+  { id: 3, sub_id: 10, q: '3', who: '선생님', name: '이수경', body: '설명 드릴게요', at: K('2026-10-21', '17:00'), s: SUBA },   // 2시간 뒤
+  { id: 4, sub_id: 10, q: '5', who: '학생', name: '김가나', body: '5번도요', at: K('2026-10-21', '16:00'), s: SUBA },
+  { id: 5, sub_id: 10, q: '5', who: '선생님', name: '배선주', body: '수업 시간에 직접 설명했어요.', at: K('2026-10-21', '18:00'), s: SUBA },
+  { id: 6, sub_id: 11, q: '0', who: '학생', name: '박다라', body: '과제가 안 열려요', at: K('2026-10-21', '17:30'), s: SUBB },   // 과제 댓글 — 아직 답장 없음
+  { id: 7, sub_id: 11, q: '2', who: '학생', name: '박다라', body: '[다시 입력하기 요청] 잘못 눌렀어요', at: K('2026-10-01', '10:00'), s: SUBB },   // 지난 기간 · 답장 없음
+];
+const CHECKS = [
+  { id: 10, ...SUBA, check_done: { at: '2026-10-21 18:30', by: '이수경', note: '' } },
+  { id: 12, ...SUBA, check_done: { at: '2026-10-01 10:00', by: '이수경', note: '' } },   // 기간 밖
+];
 
 (async () => {
   const server = http.createServer((req, res) => {
@@ -117,6 +133,8 @@ const calls = [];
       if (p === '/rest/v1/tt_log') return json(/적용일변경/.test(u.searchParams.get('kind') || '') ? SPANS : TTLOG);
       if (p === '/rest/v1/msg_tasks') return json(TASKS);
       if (p === '/rest/v1/msg_presence_fixes') return json(FIXES);
+      if (p === '/rest/v1/hwork_qa'){ const since = Date.parse(u.searchParams.get('at').slice(4)); return json(+u.searchParams.get('offset') ? [] : QA.filter(m => Date.parse(m.at) >= since)); }
+      if (p === '/rest/v1/hwork_submissions') return json(+u.searchParams.get('offset') ? [] : CHECKS);
       if (p === '/rest/v1/rpc/msg_presence_fix'){ if (fixErr) return json({ message: fixErr }, 400); return json({ in_id: 1, out_id: 9, ymd: '2026-10-20' }); }
       if (p === '/rest/v1/rpc/staff_usage'){
         if (noFn) return json({ code: 'PGRST202', message: 'Could not find the function' }, 404);
@@ -257,6 +275,27 @@ const calls = [];
   await page.click('#fxCx');
   ok(await page.locator('#fixbox').count() === 0, '[취소]로 닫힘');
 
+  console.log('③-3 H WORK 응답 처리 · 학년별');
+  await page.click('[data-p="today"]');
+  await page.waitForSelector('#hwTb tr[data-g="고3"]');
+  const g3 = await page.locator('#hwTb tr[data-g="고3"]').textContent();
+  ok(g3.includes('이수경·배선주·우현정'), '고3 줄에 학년 담당 선생님');
+  ok(g3.includes('2건') && g3.includes('100%') && g3.includes('수업에서 처리 1'), '12/14 전 고2 제출 = 고3 · 받은 질문 2 · 답장 2(100%) · 수업에서 처리 1 (' + g3 + ')');
+  ok(g3.includes('평균 2시간') && g3.includes('없음'), '답장까지 평균 2시간(이어 쓴 글은 첫 글부터 · 수업에서 처리는 뺌) · 기다림 없음');
+  ok(g3.includes('이수경 2') && g3.includes('배선주 1'), '처리한 선생님 = 답장·과제 검사 (이수경 답장 1 + 검사 1, 배선주 1)');
+  ok(/과제 검사|1건/.test(g3) && (await page.locator('#hwTb tr[data-g="고3"] td:nth-child(6)').textContent()) === '1건', '과제 검사 완료 1건(기간 밖은 뺌)');
+  const m3 = await page.locator('#hwTb tr[data-g="중3"]').textContent();
+  ok(m3.includes('1건') && (await page.locator('#hwTb tr[data-g="중3"] td:nth-child(4)').textContent()) === '2건', '중3 = 받은 질문 1 · 지금 기다림 2(지난 기간 질문 포함) (' + m3 + ')');
+  ok((await page.locator('#hwTb tr[data-g="고1"]').textContent()).includes('0건'), '질문 없는 학년도 줄');
+  await page.click('#hwTb tr[data-g="중3"]');
+  const hl = await page.locator('#hwList').textContent();
+  ok(hl.includes('과제 댓글') && hl.includes('박다라') && hl.includes('답장 기다림') && hl.includes('다시 입력 요청') && hl.includes('이 기간 전에 받은 질문'), '중3 질문 목록 — 종류·학생·기다림·지난 질문');
+  ok(await page.locator('#hwList a[href*="hwork_result.html?sid=11&q=2"]').count() === 1 && await page.locator('#hwList a[href$="sid=11"]').count() === 1, '[열기] = 채점 결과 화면(과제 댓글은 문항 없이)');
+  await page.click('#hwTb tr[data-g="고3"]');
+  const hl3 = await page.locator('#hwList').textContent();
+  ok(hl3.includes('답장 · 이수경') && hl3.includes('(2시간 뒤)') && hl3.includes('수업에서 처리 · 배선주'), '고3 목록 — 누가·언제·걸린 시간');
+
+  if (process.env.SHOT){ await page.locator('#hwCard').screenshot({ path: path.join(process.env.SHOT, 'staff-hwork.png') }); }
   console.log('④ 이번 주 · 사람 고르기');
   await page.click('[data-p="week"]');
   await page.waitForFunction(() => document.querySelector('#range').textContent === '10/21 (수) ~ 10/27 (화)');
