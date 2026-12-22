@@ -977,9 +977,9 @@ var CRES = [['sched', '입테 일정 잡기', '통화 기록 · 일정 저장'],
 function callBoxHtml(r){
   var pp = String(r.phone_parent || '').replace(/\D/g, ''), k = S.cres || '';
   return '<div class="callbox" id="callBox" data-cres="' + k + '"><div class="cbh">통화 결과 기록<span class="hn">통화하면서 메모를 적고, 끝나면 결과를 골라 저장하세요</span></div>' +
-    '<label class="f wide">통화 메모<input id="cb-memo" placeholder="학부모님 요청 · 가능한 시간 · 학생 상황"></label>' +
+    '<label class="f wide">통화 메모<input id="cb-memo" placeholder="학부모님 요청 · 가능한 시간 · 학생 상황"></label>' + gaField(r, 'cb') +
     '<div class="cres"><span>통화 결과</span>' + CRES.map(function(c){ return '<button type="button" class="pill cr-' + c[0] + (k === c[0] ? ' on' : '') + '" data-cres="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
-    '<div class="cb-sched">' + schedFields(r, 'cb') + gaField(r, 'cb') + '</div>' +
+    '<div class="cb-sched">' + schedFields(r, 'cb') + '</div>' +
     '<div class="cb-why"><label class="f wide"><span id="cb-whyl">사유</span><input id="cb-why" maxlength="200"></label></div>' +
     '<div class="acts"><button class="btn main" data-save="callsched" id="cbSave"' + (k ? '' : ' disabled') + '>' + esc(k ? CRES.filter(function(c){ return c[0] === k; })[0][2] : '결과를 고르면 저장할 수 있어요') + '</button>' +
     '<span class="cb-send">' + sendLine([['cb-dm', '담당자께 슈톡 DM', true]]) + '</span>' +
@@ -1007,7 +1007,6 @@ function saveCallSched(r){
     body.test_at = at; body.test_by = by; body.test_by_name = byName; body.cs_stage = advance(r, '입테 예정');
     if ('test_loc' in r){ body.test_loc = loc; try { localStorage.setItem('adm_loc', loc); } catch (e){} }
     log.push(logEntry('입학테스트 예약 ' + dtLabel(at) + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')));
-    var gw = gaBody(r, 'cb', body); if (gw) log.push(logEntry(gw));
   } else if (k === 'stop' || k === 'black'){
     var why = $('cb-why').value.trim().slice(0, 200);
     if (k === 'black' && !why){ setMsg('m-cb', '입학 제한 사유를 적어 주세요.', 'err'); return; }
@@ -1015,6 +1014,7 @@ function saveCallSched(r){
     body.status = k === 'black' ? '블랙' : '의사없음'; body.done_note = why; body.done_by_name = myName();
     log.push(logEntry(k === 'black' ? '입학 제한 처리' + (why ? ' · ' + why : '') : '대기 종료 · 입학 의사 없음' + (why ? ' · ' + why : '')));
   }
+  if (k === 'sched' || k === 'wait'){ var gw = gaBody(r, 'cb', body); if (gw) log.push(logEntry(gw)); }
   body.cs_log = (r.cs_log || []).concat(log).slice(-50);
   var btn = $('cbSave'); if (btn) btn.disabled = true;
   setMsg('m-cb', '저장하는 중…', '');
