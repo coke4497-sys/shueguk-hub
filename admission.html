@@ -151,6 +151,7 @@
   .schedbox{background:#f6f7f4;border-radius:14px;padding:12px 16px;margin:4px 0 12px}.schedbox .cbh{margin-bottom:6px}
   .schedcard{background:#f3eff8;border-radius:14px;padding:12px 16px;margin:4px 0 12px}.schedcard .sc1{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
   .schedcard .sc1 .lb{font-size:12px;background:#4a4266;color:#fff;border-radius:999px;padding:2px 10px}.schedcard .sc1 b{font-family:'Do Hyeon';font-weight:400;font-size:18px}.schedcard .sc1 .btn{margin-left:auto}
+  .gafield{margin:8px 0 2px}.gafield .f{display:block}.gafield select{width:100%;max-width:520px}.gafield .hn{font-size:12px;color:var(--muted);font-weight:400}.gal b{font-weight:700}.gal.none{color:var(--muted)}
   .schedcard .sc2{font-size:13px;margin-top:6px}.schedcard .sc2 .ok{color:#3d675d}.schedcard .sc2 .warn{color:#b0736a}.schedcard .admalim{margin-top:6px}
   .csfold,.logfold{margin-top:10px}.csfold > summary,.logfold > summary{cursor:pointer;font-size:13.5px;color:var(--lav-d)}.csfold[open] > summary{margin-bottom:8px}
   .quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;font-size:12.5px}.quick span{color:var(--muted);margin-left:4px}.quick .qp{border:0;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer}.quick .qp.on{background:#4a4266;color:#fff}
@@ -741,6 +742,7 @@ function drawDet(){
   html += regHtml(r) + placeHtml(r);
   $('det').innerHTML = html;
   foldSteps(r);
+  fillGa(r);
   if (r.student_id || (r.status === '입학' && r.done_note)){ fillPlace(r); fillNs(r); }
 }
 /* 지금 할 단계만 펼치기(2026-12-10 원장님) — 나머지 단계는 머리만, 눌러서 펼친다. 검사용 localStorage adm_unfold='1'이면 모두 펼침 */
@@ -810,7 +812,7 @@ function omrHtml(){
 function setMsg(id, t, k){ var e = $(id); if (e){ e.textContent = t; e.className = 'msg' + (k ? ' ' + k : ''); } }
 function logEntry(what){ return { at: nowKst().replace('T', ' '), by: myName() || '선생님', what: what }; }
 function patchRow(r, body, what){
-  if (what) body.cs_log = (r.cs_log || []).concat([logEntry(what)]).slice(-50);
+  if (what) body.cs_log = (body.cs_log || r.cs_log || []).concat([logEntry(what)]).slice(-50);
   return sb('PATCH', '/student_waitlist?id=eq.' + r.id, body).then(function(rows){
     var nr = rows && rows[0]; if (nr){ for (var i = 0; i < S.rows.length; i++) if (S.rows[i].id === nr.id) S.rows[i] = nr; }
     drawFil(); drawList(); return nr;
@@ -918,16 +920,57 @@ function schedFields(r, pre){
     '<label class="f">시간<select id="' + pre + '-time">' + timeOpts(tv.slice(11, 16)) + '</select></label>' +
     '<label class="f">담당자<select id="' + pre + '-by">' + memberOpts(r.test_by || meIfMember(), false) + '</select></label></div>' + quickHtml(pre);
 }
+/* 정규 가 반 — 상담·입테 일정을 잡을 때 함께 정한다(2026-12-22 원장님 "상담일정을 잡는 구간에서 반 가 배치").
+ * 대기 줄 희망 반(want_book 정규 · want_class_id · want_class_name, 정원 cap 이 비면 지금 인원)으로 저장 → 7단계 [시간표에 넣기]의 정규 가 반에 미리 골라 둔다.
+ * 등록 전이라 명단(tt_classes)에는 넣지 않는다(등록 전 학생은 명단에 잇지 않는 규칙). */
+function gaWant(r){ return r.want_book === '정규' && r.want_class_id ? r.want_class_id : ''; }
+function gaField(r, pre){
+  var w = gaWant(r);
+  return '<div class="gafield"><label class="f">정규 가 반 <span class="hn">(배치 예정 · 등록할 때 이 반에 넣어요)</span><select id="' + pre + '-ga" data-gaw="' + r.id + '" data-gav="' + esc(w) + '">' +
+    '<option value="">아직 안 정함</option>' + (w ? '<option value="' + esc(w) + '" selected>' + esc(r.want_class_name || w) + '</option>' : '') + '</select></label></div>';
+}
+function gaList(r){
+  var nowG = shiftGrade(r.grade, nowYear() - (r.year || nowYear()));
+  var list = (S.tt || []).filter(function(c){ return c.book === '정규' && ttKind(c) === '가'; }), mine = list.filter(function(c){ return ttGrade(c.name) === nowG; });
+  return mine.length ? mine : list;
+}
+function fillGa(r){
+  if (!document.querySelector('[data-gaw]') && !(gaWant(r) && document.querySelector('.schedcard .gal'))) return;
+  loadTT().then(function(){
+    var gl = document.querySelector('.schedcard .gal'); if (gl && cur() && cur().id === r.id) gl.outerHTML = gaLine(r);
+    document.querySelectorAll('select[data-gaw="' + r.id + '"]').forEach(function(sel){
+      var v = sel.value || sel.getAttribute('data-gav') || '', list = gaList(r);
+      sel.innerHTML = '<option value="">아직 안 정함</option>' + list.map(function(c){ return ttOpt(c).replace('value="' + esc(c.book + '|' + c.class_id) + '"', 'value="' + esc(c.class_id) + '"'); }).join('') +
+        (v && !list.some(function(c){ return c.class_id === v; }) ? '<option value="' + esc(v) + '">' + esc(r.want_class_name || v) + ' (지금 목록에 없음)</option>' : '');
+      sel.value = v;
+    });
+  }, function(){});
+}
+// 고른 가 반을 저장 본문에 싣는다 — 바뀐 게 없으면 null
+function gaBody(r, pre, body){
+  var sel = $(pre + '-ga'); if (!sel) return null;
+  var v = sel.value, old = gaWant(r); if (v === old) return null;
+  var c = (S.tt || []).filter(function(x){ return x.book === '정규' && x.class_id === v; })[0];
+  if (!v){ body.want_class_id = ''; body.want_class_name = ''; return '정규 가 반 배치 예정 지움'; }
+  body.want_book = '정규'; body.want_class_id = v; body.want_class_name = c ? c.name : (r.want_class_name || v);
+  if (c && !r.cap) body.cap = c.cap || rosterN(c);
+  return '정규 가 반 배치 예정 · ' + (c ? c.name + ' ' + c.day + ' ' + c.start_time + (c.teacher ? ' · ' + c.teacher + 'T' : '') : v);
+}
+function gaLine(r){
+  var w = gaWant(r); if (!w) return '<span class="gal none">정규 가 반 미정</span>';
+  var c = (S.tt || []).filter(function(x){ return x.book === '정규' && x.class_id === w; })[0];
+  return '<span class="gal">정규 가 반 <b>' + esc(c ? c.name + ' · ' + c.day + ' ' + c.start_time : (r.want_class_name || w)) + '</b>' + (c && c.teacher ? ' · ' + esc(c.teacher) + 'T' : '') + '</span>';
+}
 function schedFormHtml(r){
   var pp = String(r.phone_parent || '').replace(/\D/g, '');
-  return '<div class="schedbox"><div class="cbh">' + (r.test_at ? '입학테스트 일정 바꾸기' : '입학테스트 일정 잡기') + '</div>' + schedFields(r, 't') +
+  return '<div class="schedbox"><div class="cbh">' + (r.test_at ? '입학테스트 일정 바꾸기' : '입학테스트 일정 잡기') + '</div>' + schedFields(r, 't') + gaField(r, 't') +
     '<div class="acts"><button class="btn main" data-save="test">일정 저장</button>' + (r.test_at ? '<button class="btn ghost" data-esched="0">취소</button>' : '') +
     sendLine([['t-dm', '담당자께 슈톡 DM', true]]) + '</div></div>';
 }
 function schedCardHtml(r){
   return '<div class="schedcard"><div class="sc1"><span class="lb">입학테스트</span><b>' + esc(dtLabel(r.test_at)) + '</b><span>' + esc(r.test_loc || '장소 미정') + '</span><span>' + esc(r.test_by_name ? r.test_by_name + ' 선생님' : '담당자 미정') + '</span>' +
     '<button class="btn ghost sm" data-esched="1">일정 바꾸기</button></div>' +
-    admAlimHtml(r) + '</div>';
+    '<div class="sc2">' + gaLine(r) + '</div>' + admAlimHtml(r) + '</div>';
 }
 /* 통화 결과 기록 — 통화하면서 메모를 적고 결과를 고른다(2026-12-10 원장님 "통화를 하면서 입테 일정을 잡을 수도, 대기하지 않고 통화를 종료할 수도, 계속 대기를 선택할 수도, 블랙처리할 수도") */
 var CRES = [['sched', '입테 일정 잡기', '통화 기록 · 일정 저장'], ['wait', '계속 대기', '통화 기록 · 계속 대기'], ['stop', '대기하지 않음', '통화 기록 · 대기 종료'], ['black', '입학 제한', '입학 제한 처리']];
@@ -936,7 +979,7 @@ function callBoxHtml(r){
   return '<div class="callbox" id="callBox" data-cres="' + k + '"><div class="cbh">통화 결과 기록<span class="hn">통화하면서 메모를 적고, 끝나면 결과를 골라 저장하세요</span></div>' +
     '<label class="f wide">통화 메모<input id="cb-memo" placeholder="학부모님 요청 · 가능한 시간 · 학생 상황"></label>' +
     '<div class="cres"><span>통화 결과</span>' + CRES.map(function(c){ return '<button type="button" class="pill cr-' + c[0] + (k === c[0] ? ' on' : '') + '" data-cres="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
-    '<div class="cb-sched">' + schedFields(r, 'cb') + '</div>' +
+    '<div class="cb-sched">' + schedFields(r, 'cb') + gaField(r, 'cb') + '</div>' +
     '<div class="cb-why"><label class="f wide"><span id="cb-whyl">사유</span><input id="cb-why" maxlength="200"></label></div>' +
     '<div class="acts"><button class="btn main" data-save="callsched" id="cbSave"' + (k ? '' : ' disabled') + '>' + esc(k ? CRES.filter(function(c){ return c[0] === k; })[0][2] : '결과를 고르면 저장할 수 있어요') + '</button>' +
     '<span class="cb-send">' + sendLine([['cb-dm', '담당자께 슈톡 DM', true]]) + '</span>' +
@@ -964,6 +1007,7 @@ function saveCallSched(r){
     body.test_at = at; body.test_by = by; body.test_by_name = byName; body.cs_stage = advance(r, '입테 예정');
     if ('test_loc' in r){ body.test_loc = loc; try { localStorage.setItem('adm_loc', loc); } catch (e){} }
     log.push(logEntry('입학테스트 예약 ' + dtLabel(at) + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')));
+    var gw = gaBody(r, 'cb', body); if (gw) log.push(logEntry(gw));
   } else if (k === 'stop' || k === 'black'){
     var why = $('cb-why').value.trim().slice(0, 200);
     if (k === 'black' && !why){ setMsg('m-cb', '입학 제한 사유를 적어 주세요.', 'err'); return; }
@@ -1014,6 +1058,8 @@ function saveTest(r){
   if ('test_loc' in r) body.test_loc = loc;
   if (at && 'test_loc' in r && !loc){ setMsg('m-test', '입학테스트 장소를 골라 주세요.', 'err'); return; }
   if (loc){ try { localStorage.setItem('adm_loc', loc); } catch (e){} }
+  var gw = gaBody(r, 't', body);
+  if (gw) body.cs_log = (r.cs_log || []).concat([logEntry(gw)]).slice(-50);
   patchRow(r, body, '입학테스트 예약' + (at ? ' ' + dtLabel(at) : '') + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')).then(function(nr){
     S.editSched = false;
     var dm = changed && by && at && $('t-dm') && $('t-dm').checked ? sendDm(nr || r, by, byName, '입학테스트', at) : Promise.resolve('');
@@ -1699,6 +1745,8 @@ function fillPlace(r){
     }
     h += '<div class="acts"><button class="btn main" data-place="1">시간표에 넣기</button><span class="msg" id="m-pl"></span></div>';
     $('pl-box').innerHTML = h;
+    var gw = gaWant(r), pa = $('p-a');
+    if (gw && pa && [].some.call(pa.options, function(o){ return o.value === '정규|' + gw; })){ pa.value = '정규|' + gw; pa.insertAdjacentHTML('afterend', '<span class="hn">입테 일정 때 정한 반이에요</span>'); }
   }, function(e){ if ($('pl-box')) $('pl-box').innerHTML = '<div class="note warn">반 목록을 불러오지 못했습니다 — ' + esc(e.message) + '</div>'; });
 }
 function ttPick(id){ var v = $(id) && $(id).value; if (!v) return null; var p = v.split('|'); return (S.tt || []).filter(function(c){ return c.book === p[0] && c.class_id === p[1]; })[0] || null; }
