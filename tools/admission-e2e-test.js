@@ -309,8 +309,13 @@ let nextRes = 100;
   const kinds = await pg.evaluate(() => ['p-a', 'p-b', 'p-p', 'p-c'].map(id => [].map.call(document.querySelectorAll('#' + id + ' option'), o => o.value).filter(Boolean).join(',')));
   ok(kinds.join(' / ') === '정규|r200 / 정규|r201 / 내신|n201,내신|n200 / 내신|n202', '드롭다운마다 그 종류 반만 (가·나·진도·확인) — ' + kinds.join(' / '));
   await pg.selectOption('#p-a', '정규|r200'); const hasP27 = !!(await pg.$('#p27g')); if (hasP27) await pg.selectOption('#p27g', 'jj-1');   // 12/14 개편 뒤엔 2027 계획 칸이 없다
+  await pg.click('[data-place="1"]'); await pg.waitForTimeout(200);
+  ok(/첫 등원일/.test(await pg.textContent('#m-pl')), '첫 등원일 없으면 막음');
+  const plq = await pg.$$eval('[data-plq]', a => a.map(b => b.getAttribute('data-plq')));
+  ok(plq.length === 1, '고른 반의 다음 수업 날짜 빠른 고르기 — ' + plq.join());
+  await pg.evaluate(() => { const t = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); document.getElementById('p-start').value = t; });
   await pg.click('[data-place="1"]'); await pg.waitForFunction(() => /넣었습니다/.test(document.getElementById('m-pl').textContent));
-  ok(DB.tt[0].roster === '김재원 박보검', '반 명단에 붙임');
+  ok(DB.tt[0].roster === '김재원 박보검', '반 명단에 붙임 (첫 등원 오늘 → 표기 없음)');
   ok(calls.ttlog[0] && calls.ttlog[0].kind === '추가' && calls.ttlog[0].to_class_id === 'r200', '시간표 기록');
   ok(calls.gas.some(g => g.action === 'timetableAdd' && g.toId === 'r200'), '시트 사본 timetableAdd');
   ok(calls.stuPatch && calls.stuPatch.body.class_a === '토11:00' && /id=eq\.50/.test(calls.stuPatch.q), '학생정보 정규 가 시간');
