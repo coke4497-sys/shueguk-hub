@@ -142,26 +142,39 @@ export async function workingToday(admin: any, now = Date.now()): Promise<Set<st
 export function mutedSet(days: { user_id: string; start_on: string | null }[], day: string) {
   return new Set(days.filter((d) => d.start_on && d.start_on > day).map((d) => d.user_id))
 }
+// ── 밤 시간 알림 끄기 (2026-12-19 원장님 "슈톡 알림이 밤 11시 이후에는 선생님들에게 울리지 않도록") ──
+// 한국 시각 23:00~07:00 에는 선생님·조교 기기에 어떤 슈톡 알림도 보내지 않는다(@이름·넘긴 일·DM·클로슈 글까지).
+// 원장님(admin)·박언호 대표님(ALWAYS_LOGIN)은 그대로 받는다. 그 사이 글은 뒤에 따로 보내지 않는다 — 아침에 슈톡을 열면 보인다.
+export const QUIET = { from: 23, to: 7 }
+export function quietNow(now = Date.now()) {
+  const h = new Date(now + 9 * 3600e3).getUTCHours()
+  return h >= QUIET.from || h < QUIET.to
+}
+export function loudAtNight(r: { role?: string; login_id?: string }) { return r.role === 'admin' || ALWAYS_LOGIN.includes(r.login_id || '') }
+
+// set = 지금 알림을 받을 사람(근무 시작 전·밤 시간은 뺌), data = 활성 교사(이름 찾기용 — 밤에도 그대로)
 // deno-lint-ignore no-explicit-any
 export async function activeUsers(admin: any, now = Date.now()) {
   const [a, d] = await Promise.all([
-    admin.from('teacher_accounts').select('user_id,display_name').eq('active', true),
+    admin.from('teacher_accounts').select('user_id,display_name,role,login_id').eq('active', true),
     admin.from('msg_alert_days').select('user_id,start_on'),
   ])
   if (a.error) return { error: a.error, data: null, set: new Set<string>() }
   const mute = d.error ? new Set<string>() : mutedSet(d.data || [], workYmd(now))
   const data = (a.data || []).filter((r: { user_id: string }) => !mute.has(r.user_id))
-  return { error: null, data, set: new Set<string>(data.map((r: { user_id: string }) => r.user_id)) }
+  const night = quietNow(now)
+  return { error: null, data, set: new Set<string>(data.filter((r: { role?: string; login_id?: string }) => !night || loudAtNight(r)).map((r: { user_id: string }) => r.user_id)) }
 }
 
 // 넘겨받은 사람에게 보낼 내용 — 순수 함수(시험용). 쪽지(note — 202610290003)도 같은 길로 가고 제목만 '○○ → 나에게 쪽지'.
+export const STU_KINDS: Record<string, string> = { 'H WORK 질문': 'H WORK 학생 질문', '영상보충 질문': '영상보충 학생 질문', '영상보충 필기': '영상보충 과제 필기' }
 export type Hand = { id: number; message_id: number | null; text: string; to: string; status: string; note?: boolean; requester_name?: string }
 export function handPlan(t: Hand, byName: string, subs: Sub[], active: Set<string>) {
   if (t.status !== '대기' || !active.has(t.to)) return []
   return subs.filter((s) => s.user_id === t.to).map((s) => ({
     sub: s,
-    payload: t.requester_name === 'H WORK 질문'   // H WORK 학생 질문(리포트 072) — 누르면 그 학생의 채점 결과 화면
-      ? { title: 'H WORK 학생 질문', body: cut(t.text.split('\n').filter((x) => !/^https?:/.test(x)).join(' · ').replace(/^\[H WORK 질문\]\s*/, ''), 140), url: (t.text.match(/https:\/\/\S+/) || [PAGE])[0], tag: 'tk' + t.id, task: true }
+    payload: STU_KINDS[t.requester_name || '']   // 학생 글(H WORK 질문 리포트 072 · 영상보충 질문·필기 리포트 118) — 누르면 글 속 주소
+      ? { title: STU_KINDS[t.requester_name || ''], body: cut(t.text.split('\n').filter((x) => !/^https?:/.test(x)).join(' · ').replace(/^\[[^\]]+\]\s*/, ''), 140), url: (t.text.match(/https:\/\/\S+/) || [PAGE])[0], tag: 'tk' + t.id, task: true }
       : { title: byName + (t.note ? ' → 나에게 DM' : ' → 나에게 넘긴 일'), body: cut(t.text, 140), url: t.message_id ? PAGE + '#m' + t.message_id : PAGE, tag: 'tk' + t.id, task: true },   // 내가 직접 추가한 업무(202610250002)·쪽지는 메시지가 없다
   }))
 }
@@ -417,6 +430,11 @@ export async function pushHand(admin: any, id: number, by?: string) {
   if (t.error || a.error) return { status: 503, body: { error: 'lookup_failed' } }
   if (!t.data) return { status: 200, body: { skipped: true } }
   const to = t.data.hand_push as string
+  // 밤 시간에 받을 수 없는 사람의 학생 글 알림은 잡지 않고 남겨 둔다 — 아침 7시에 pushStuMorning 이 사람마다 한 번에 보낸다
+  // (2026-12-19 원장님 "밤 질문은 아침 7시에 모아서 보내줘"). 근무 시작 전(mute)이라 빠진 사람은 종전대로 잡고 보내지 않는다.
+  if (STU_KINDS[t.data.requester_name || ''] && quietNow() && !a.set.has(to) && (a.data || []).some((r: { user_id: string }) => r.user_id === to)) {
+    return { status: 200, body: { deferred: true } }
+  }
   const byName = ((a.data || []).find((r: { user_id: string }) => r.user_id === t.data.hand_by) || {}).display_name
     || (await admin.from('teacher_accounts').select('display_name').eq('user_id', t.data.hand_by).maybeSingle()).data?.display_name || ''
   const s = await admin.from('msg_push_subs').select('*').eq('user_id', to)
@@ -445,4 +463,46 @@ export async function pushHand(admin: any, id: number, by?: string) {
     return { status: 503, body: { error: 'retry_save_failed', targets: items.length, ...cnt } }
   }
   return { status: 200, body: { targets: items.length, ...cnt } }
+}
+
+// ── 밤사이 학생 글 알림을 아침에 모아서 (2026-12-19 원장님 "밤 질문은 아침 7시에 모아서 보내줘") ──
+// 밤 시간(QUIET)에 pushHand 가 남겨 둔 학생 글 할 일(STU_KINDS · 대기 · hand_push 남음)을 받을 사람마다 묶어
+// 알림 한 통으로 보낸다. 한 건뿐이면 종전 pushHand 그대로. pg_cron 이 아침 7시에 hwork-ask {action:'morning'} 으로 부르고,
+// 클로슈 순찰·hwork-ask 도 낮에 부른다(남은 것이 있으면 그때 보냄). 밤에는 아무것도 하지 않는다.
+export const HW_LIST = 'https://coke4497-sys.github.io/shueguk-h-work/hwork_result.html'
+export type StuTask = { id: number; text: string; requester_name?: string }
+export function stuDigestPayload(tasks: StuTask[]) {
+  const n = tasks.length
+  const allHw = tasks.every((t) => t.requester_name === 'H WORK 질문')
+  const title = (allHw ? 'H WORK 학생 질문' : '학생 질문·과제') + ' ' + n + '개 · 밤사이 도착'
+  const body = cut(tasks.slice(0, 3).map((t) => String(t.text || '').split('\n')[0].replace(/^\[[^\]]+\]\s*/, '')).join(' · ')
+    + (n > 3 ? ' 외 ' + (n - 3) + '개' : ''), 140)
+  return { title, body, url: allHw ? HW_LIST : PAGE, tag: 'stu-morning', task: true }
+}
+// deno-lint-ignore no-explicit-any
+export async function pushStuMorning(admin: any, now = Date.now()) {
+  if (quietNow(now)) return { status: 200, body: { quiet: true } }
+  const kinds = Object.keys(STU_KINDS)
+  const q = await admin.from('msg_tasks').select('*').not('hand_push', 'is', null).eq('status', '대기').in('requester_name', kinds).order('id').limit(500)
+  if (q.error) return { status: 503, body: { error: 'lookup_failed' } }
+  const groups = new Map<string, { id: number; text: string; requester_name?: string; hand_by: string; hand_gen: number }[]>()
+  for (const t of q.data || []) { const k = t.hand_push as string; if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(t) }
+  let sent = 0, single = 0, digests = 0, failed = 0
+  const a = await activeUsers(admin, now)
+  if (a.error) return { status: 503, body: { error: 'lookup_failed' } }
+  for (const [to, list] of groups) {
+    if (list.length === 1) { single++; const r = await pushHand(admin, list[0].id); if (r.status !== 200) failed++; continue }
+    const ids = list.map((t) => t.id)
+    const { data: claimed, error: ce } = await admin.from('msg_tasks').update({ hand_push: null, hand_retry: null }).in('id', ids).eq('hand_push', to).eq('status', '대기').select('id,text,requester_name')
+    if (ce) { failed++; continue }
+    if (!claimed || !claimed.length) continue
+    if (!a.set.has(to)) continue   // 근무 시작 전 등 — 보내지 않는다(종전 pushHand 와 같음)
+    const s = await admin.from('msg_push_subs').select('*').eq('user_id', to)
+    if (s.error) { await admin.from('msg_tasks').update({ hand_push: to }).in('id', claimed.map((t: { id: number }) => t.id)).is('hand_push', null); failed++; continue }
+    const payload = stuDigestPayload(claimed)
+    const r = await deliver(admin, (s.data || []).map((sub: Sub) => ({ sub, payload })))
+    if (!r.sent && r.failed) { await admin.from('msg_tasks').update({ hand_push: to }).in('id', claimed.map((t: { id: number }) => t.id)).is('hand_push', null); failed++; continue }
+    digests++; sent += r.sent
+  }
+  return { status: 200, body: { people: groups.size, digests, single, sent, failed } }
 }

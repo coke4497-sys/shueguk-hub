@@ -223,7 +223,9 @@ function hwInit(k){
   c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr; ctx.scale(dpr, dpr);
   ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1f2a25';
   if (F.hw[k]){ var im = new Image(); im.onload = function(){ ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0, c.width, c.height); ctx.restore(); }; im.src = F.hw[k]; }
-  var at = function(e){ var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  // 패드를 돌려 칸 크기가 바뀌어도 그림 좌표로 환산한다 — 그림은 처음 크기 그대로(PR #456 Codex 검토)
+  var at = function(e){ var r = c.getBoundingClientRect(), sx = r.width ? c.width / dpr / r.width : 1, sy = r.height ? c.height / dpr / r.height : 1;
+    return [(e.clientX - r.left) * sx, (e.clientY - r.top) * sy]; };
   // 펜(또는 컴퓨터 마우스)으로만 쓴다 — 손가락·손바닥은 글씨가 아니라 화면 스크롤
   var penOk = function(e){ return e.pointerType === 'pen' || e.pointerType === 'mouse'; };
   var warn = function(){ var w = box.querySelector('.warn'); if (!w) return; w.classList.add('on'); clearTimeout(w._t); w._t = setTimeout(function(){ w.classList.remove('on'); }, 1400); };

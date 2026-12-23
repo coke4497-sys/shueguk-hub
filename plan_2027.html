@@ -143,7 +143,7 @@
   .chip.note{background:#E1EAF3;color:#445974;}
   .chip.stay{outline:1px dashed #8D83A8;}
   /* 1회 이동(2026-12-12 원장님 "2027 시간표에도 주차별 1회이동") — 슈국 스케쥴 칩과 같은 뜻: 온 학생 연보라 굵게 · 빠진 학생 흐리게 */
-  .chip.once{background:#E7DDF3;color:#43307A;font-weight:700;}
+  .chip.once{background:#E7DDF3;color:#43307A;}
   .chip.away{opacity:.45;text-decoration:line-through;}
   /* 주차별 결석·지각(2026-12-12 원장님 "2027 시간표에 주차별 결석 반영") — 슈국 스케쥴 출석 색: 결석 연핑크 · 지각 연노랑 */
   .chip.ab{background:#EAB6C2;color:#7E2B3D;}
@@ -155,7 +155,7 @@
   .attrow button.nsb{background:#EDE4F4;color:#5A4A6A;}
   .mseg{display:flex;gap:6px;margin:8px 0 4px;}
   .mseg button{flex:1 1 0;font:inherit;font-size:.86rem;border:0;border-radius:999px;padding:8px 10px;background:#F2F5F3;color:#4F5C56;cursor:pointer;}
-  .mseg button.on{background:#EDE4F4;color:#5A4A6A;font-weight:700;}
+  .mseg button.on{background:#EDE4F4;color:#5A4A6A;}
   .empty-note{color:var(--cap);font-size:.86rem;padding:6px 0;}
   /* 보기 탭 — 슈국 스케쥴 [오늘][주차별][전체] */
   .vtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;}
@@ -666,7 +666,7 @@
       '<p class="mdesc">' + (a.memo ? '메모: ' + esc(a.memo) + '<br>' : '') + (a.by ? '기록: ' + esc(a.by) : '') +
         (a.alim ? '<br>지각 등원 알림톡: ' + esc(a.alim.who) + '께 보냄 ' + esc(a.alim.hm || '') : '') + '</p>' +
       (a.st === '지각' && a.ymd === kstToday() ? '<div class="mbtns"><button type="button" data-late-alim="' + esc(aid) + '" data-abk="' + esc(bk) + '">' + (a.alim ? '지각 등원 알림톡 다시 보기' : '지각 등원 알림톡 보내기') + '</button></div>' : '') +
-      '<div class="mbtns"><button type="button" data-mv-close>닫기</button>' + (oid ? '<button type="button" data-once-open="' + esc(oid) + '" data-obk="' + esc(obk) + '">1회 이동 보기</button>' : '') +
+      '<div class="mbtns"><button type="button" data-mv-close>닫기</button>' + (oid ? '<button type="button" data-once-open="' + esc(oid) + '" data-obk="' + esc(obk) + '">1회 이동 보기</button>' : '<button type="button" data-att-move="' + esc(aid) + '" data-abk="' + esc(bk) + '">학생 이동</button>') +
       '<button type="button" class="primary" data-att-del="' + esc(aid) + '" data-abk="' + esc(bk) + '">기록 지우기</button></div>');
   }
   function cancelAtt(aid, bk){
@@ -706,16 +706,18 @@
     LA = { kind: o.kind, aid: o.aid || '', bk: bk, a: a, c: c, stu: null, why: '', hm: laNowHM(), tel: o.tel || '', sending: false };
     openModal('<h3>' + laTitle() + ' — ' + esc(a.s) + '</h3><p class="mdesc">연락처를 찾는 중…</p>');
     if (laPending(a.s) || !plain){ LA.why = '아직 등록 전 학생이라 연락처를 찾을 수 없습니다.'; laDraw(); return; }
+    var me = LA;   // 조회하는 사이 다른 학생 창을 열면 그 창의 연락처를 덮지 않는다(PR #472 Codex 검토)
     api('/students?name=in.(' + enc('"' + plain + '"') + ',' + enc('"' + plain.replace(/A$/, '') + '"') + ')&select=name,school,grade,enrolled,phone_student,phone_parent1,phone_parent2')
       .then(function(list){
         list = (list || []).filter(function(x){ return !/^(퇴원|n|no|off|x|중단|비재원|졸업)$/i.test(String(x.enrolled || '').trim()); });
         var exact = list.filter(function(x){ return x.name === plain; }); if (exact.length) list = exact;
         var sch = laSch(r.school);
         if (sch) list = list.filter(function(x){ return laSch(x.school) === sch; });   // 학교가 다른 학생은 잇지 않는다
-        if (list.length === 1) LA.stu = list[0];
-        else LA.why = list.length ? '같은 이름의 학생이 둘 이상이라 가릴 수 없습니다.' : '재원 명단에서 ' + (sch ? r.school + ' ' : '') + plain + ' 학생을 찾지 못했습니다.';
+        if (LA !== me) return;
+        if (list.length === 1) me.stu = list[0];
+        else me.why = list.length ? '같은 이름의 학생이 둘 이상이라 가릴 수 없습니다.' : '재원 명단에서 ' + (sch ? r.school + ' ' : '') + plain + ' 학생을 찾지 못했습니다.';
         laDraw();
-      }).catch(function(e){ LA.why = '연락처를 불러오지 못했습니다 — ' + e.message; laDraw(); });
+      }).catch(function(e){ if (LA !== me) return; me.why = '연락처를 불러오지 못했습니다 — ' + e.message; laDraw(); });
   }
   function laVars(){
     var a = LA.a, c = LA.c, ymd = a.ymd;
@@ -773,7 +775,9 @@
         var ok = res.sent.filter(function(x){ return x.ok && !x.dup; }).length, dup = res.sent.filter(function(x){ return x.dup; }).length, bad = res.sent.filter(function(x){ return !x.ok && !x.dup; });
         la.sending = false;
         if (ok || dup){
-          var info = { at: new Date().toISOString(), by: ME, who: names, hm: la.hm };
+          // 실제로 받은 분(보냄·이미 받음)만 기록한다 — 실패한 분까지 '보냄'으로 남기지 않게(PR #472 Codex 검토)
+          var got = res.sent.filter(function(x){ return x.ok || x.dup; }).map(function(x){ return x.who; }), gotNames = whos.filter(function(w){ return got.indexOf(w) >= 0; }).map(function(w){ return LA_WHO.filter(function(x){ return x[0] === w; })[0][2]; }).join('·');
+          var info = { at: new Date().toISOString(), by: ME, who: gotNames || names, hm: la.hm };
           if (la.kind === 'noshow'){ info.s = la.a.s; info.cid = la.a.cid; info.ymd = la.a.ymd;
             saveMeta(function(m){ var l = (m.ns || []).filter(function(x){ return !(x.s === info.s && x.cid === info.cid && x.ymd === info.ymd); }); l.push(info); if (l.length > 1000) l = l.slice(-1000); m.ns = l; }, la.bk).then(function(){ render(); }).catch(function(){});
           } else saveMeta(function(m){ (m.att || []).forEach(function(x){ if (x.id === la.aid) x.alim = info; }); }, la.bk).then(function(){ render(); }).catch(function(){});
@@ -809,6 +813,7 @@
     var d = dateIn(wedOf(MV.ymd), target.day);
     if (target._bk !== MV.bk){ toast('정규·내신 시간표끼리는 옮길 수 없어요. 같은 시간표의 반을 골라 주세요.'); return; }
     if (d < START){ toast(md(d) + '은 개편(12/14) 전이라 옮길 수 없어요.'); return; }
+    if ((membersOn(d)[target.id] || []).some(function(r){ return r.student === MV.name && !r._away; })){ toast(MV.name + ' 학생은 ' + md(d) + ' 이 반에 이미 있어요.'); return; }   // 직접 고르기도 후보 목록과 같은 검사(PR #470 Codex 검토)
     openModal(
       '<h3>1회 이동 (이번 주만)</h3>' +
       '<p class="mdesc"><b>' + esc(MV.name) + '</b><br>' + esc(MV.fromLabel) + ' · ' + esc(md(MV.ymd) + ' (' + dayOf(MV.ymd) + ')') + '<br>→ ' + esc(labelOf(target)) + ' · <b>' + esc(md(d) + ' (' + target.day + ')') + '</b></p>' +
@@ -973,6 +978,7 @@
     var nsb = ev.target.closest('[data-noshow-s]'); if (nsb){ openNoshowAlim(nsb.getAttribute('data-noshow-s'), nsb.getAttribute('data-noshow-c'), nsb.getAttribute('data-noshow-d'), nsb.getAttribute('data-noshow-b')); return; }
     if (ev.target.closest('[data-la-go]')){ laSend(); return; }
     var adl = ev.target.closest('[data-att-del]'); if (adl){ cancelAtt(adl.getAttribute('data-att-del'), adl.getAttribute('data-abk')); return; }
+    var am = ev.target.closest('[data-att-move]'); if (am){ var aa = attAll().filter(function(x){ return x.id === am.getAttribute('data-att-move') && x._bk === am.getAttribute('data-abk'); })[0]; closeModal(); if (aa) startMove(aa.s, aa.cid); return; }   // 출결 기록이 있어도 이동 창으로(PR #471 Codex 검토)
     var oo = ev.target.closest('[data-once-open]'); if (oo){ openOnceManage(oo.getAttribute('data-once-open'), oo.getAttribute('data-obk')); return; }
     var ot = ev.target.closest('[data-once-to]'); if (ot){ var oc = byIdC(ot.getAttribute('data-once-to')); if (oc) openOnceModal(oc); return; }
     var og = ev.target.closest('[data-once-go]'); if (og){ submitOnce(og.getAttribute('data-once-go')); return; }

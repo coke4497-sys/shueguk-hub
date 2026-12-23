@@ -376,13 +376,13 @@ function applyFilter(rows, url){
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__hid ? 'hidden' : 'visible' });
     });
     await pg.goto(`http://localhost:${PORT}/report/s.html?key=tok-kim`);
-    await pg.waitForFunction(() => /복습 영상/.test(document.getElementById('menu').textContent));
+    await pg.waitForFunction(() => /남은 영상/.test(document.getElementById('menu').textContent));
     const card = pg.locator('#menu .card', { hasText: '복습 영상' });
-    ok(/볼 영상 1개 · 75% 보면 완료/.test(await card.textContent()) && !/별/.test(await card.textContent()) && await card.locator('.new-dot').count() === 1, '허브 카드: 볼 영상 1개 + 뱃지(75%, 별 문구 없음)');
+    ok(/남은 영상 1개 · 75% 시청 \+ 과제 필기/.test(await card.textContent()) && !/별/.test(await card.textContent()) && await card.locator('.new-dot').count() === 1, '허브 카드: 남은 영상 1개 + 뱃지(75%, 별 문구 없음)');
     await card.click();
     await pg.waitForSelector('#rvList .rv-item');
     const items = await pg.$$eval('#rvList .rv-item', a => a.map(x => x.textContent));
-    ok(items.length === 2 && /자료 1개/.test(items[0]) && /아직 안 봄/.test(items[0]) && /시청 완료 ✓/.test(items[1]) && /10분 40초/.test(items[1]), '영상 목록');
+    ok(items.length === 2 && /자료 1개/.test(items[0]) && /아직 안 봄/.test(items[0]) && /완료 ✓/.test(items[1]) && /10분 40초/.test(items[1]), '영상 목록');
     await pg.click('#rvList .rv-item >> nth=0');
     await pg.waitForFunction(() => window.__yt && document.getElementById('rvTtl').textContent === '9/27 문학 복습');
     ok(calls.some(c => c.path.includes('/rpc/review_open') && JSON.parse(c.body).p.key === 'tok-kim'), 'review_open 호출(접근코드)');

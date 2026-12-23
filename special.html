@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이수경국어 · 특강 신청</title>
+<script src="assets/teacher-auth.js" data-mode="protected"></script>
+<!-- 슈국 운영 · 특강 신청 (2026-12-17 원장님 "이런 신청을 슈퍼스타 페이지에서 받는다면 바로 정리할 수 있고 시간표 구성도 쉬울 것"
+     → 고른 것: 수강신청만 · 정원 선착순 · 특강 반을 시간표에 넣기 · 외부 학생도). 데이터·함수는 리포트 마이그레이션 120.
+     · 특강(sc_courses)을 만들고 반(sc_classes)을 넣으면 반마다 슈국 스케쥴 정규 시간표에 반 하나(kind '특강')가 생기고
+       특강 기간에만 보인다('적용일변경' 기록). 반 시간·선생님·정원을 고치면 시간표 반도 함께 바뀐다.
+     · [신청 받기]를 켜면 대상 학년 재원생의 슈퍼스타 페이지에 [특강 신청] 카드가, '외부 학생 받기'면 공개 신청 페이지(special_apply.html)에 나온다.
+     · 신청하면 반 명단에 바로 들어간다(재원생 = 이름, 외부 = '이름(체험)'). 반별 명단에서 빼기·재원생 넣기·표 복사. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#2A332F; --sub:#4F5C56; --line:#E5EDE8; --bg:#E4EFEA; --lav:#EDE4F4; --lavd:#5A4A6A; --pink:#F7E2DE; --pinkd:#B0736A; }
+  *{box-sizing:border-box}
+  body{font-family:'Gowun Dodum',sans-serif;background:var(--bg);color:var(--ink);margin:0;line-height:1.5}
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 16px 70px}
+  a{color:inherit}
+  button,input,select,textarea{font:inherit}
+  .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .top .back{background:#fff;border-radius:999px;padding:6px 14px;text-decoration:none;font-size:13px}
+  .eyebrow{font-family:'Do Hyeon';letter-spacing:.2em;font-size:12px;color:#7C8A83}
+  h1{font-family:'Gowun Batang';font-size:28px;margin:2px 0 4px}
+  .lead{color:var(--sub);font-size:14px;margin:0 0 16px}
+  .card{background:#fff;border-radius:20px;padding:18px 20px;margin-bottom:14px}
+  .card h2{font-family:'Gowun Batang';font-size:19px;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pills{display:flex;gap:8px;flex-wrap:wrap}
+  .gstep{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+  .gstep .gl{flex:none;font-size:13px;font-weight:700;color:var(--sub);padding-top:9px;width:44px}
+  .gstep .pills{flex:1}
+  .gbulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px 54px;font-size:13.5px;color:var(--sub)}
+  .gbulk #gbInfo{margin-right:4px}
+  #gtabs .pill .n{font-size:12px;color:var(--sub);margin-left:4px}
+  #gtabs .pill.on .n{color:inherit;opacity:.8}
+  #gtabs .pill.none{opacity:.55}
+  .pill{border:0;border-radius:999px;padding:8px 14px;background:#fff;cursor:pointer;font-size:14px}
+  .pill.on{background:var(--lavd);color:#fff}
+  .pill .st{font-size:12px;opacity:.8;margin-left:4px}
+  .btn{border:0;border-radius:11px;padding:8px 14px;background:var(--lav);color:var(--lavd);cursor:pointer;font-size:14px;font-weight:700}
+  .btn.main{background:#4a4266;color:#fff}
+  .btn.warn{background:var(--pink);color:var(--pinkd)}
+  .btn.ghost{background:#F2F5F3;color:var(--sub);font-weight:400}
+  .btn:disabled{opacity:.5;cursor:default}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .grid .w2{grid-column:span 2}.grid .w4{grid-column:span 4}
+  label.f{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+  input,select,textarea{width:100%;border:1px solid #DCE4DF;border-radius:10px;padding:8px 10px;background:#FAFBF9;font-size:15px;color:var(--ink)}
+  textarea{min-height:70px;resize:vertical}
+  .gch{display:flex;gap:6px;flex-wrap:wrap}
+  .gch button{border:0;border-radius:999px;padding:6px 11px;background:#F2F5F3;cursor:pointer;font-size:13px}
+  .gch button.on{background:var(--lav);color:var(--lavd);font-weight:700}
+  .tog{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+  .tog input{width:auto}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:12.5px;color:var(--sub);font-weight:400}
+  td input,td select{padding:6px 7px;font-size:14px}
+  .ccard{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+  .ccard h3{margin:0 0 6px;font-family:'Gowun Batang';font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .cnt{font-family:'Do Hyeon';font-size:15px;background:#F2F5F3;border-radius:999px;padding:1px 10px}
+  .cnt.full{background:var(--pink);color:var(--pinkd)}
+  .tag{font-size:11.5px;border-radius:999px;padding:1px 8px;background:#FFF3D6;color:#8A6A35}
+  .tag.in{background:#E3EDE7;color:#4C6E66}
+  .muted{color:var(--sub);font-size:13px}
+  .msg{font-size:13.5px;color:var(--lavd);min-height:1.2em;margin-top:6px}
+  .msg.err{color:#B0525D}
+  .link{font-size:13px;background:#F7F4FA;border-radius:10px;padding:8px 10px;word-break:break-all}
+  .sug{position:relative}
+  .sug .list{position:absolute;z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;left:0;right:0;top:100%;max-height:220px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+  .sug .list button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:7px 10px;cursor:pointer}
+  .sug .list button:hover{background:#F7F4FA}
+  .ov .oc{border-top:1px solid var(--line);padding:10px 0 4px}
+  .ov .oc:first-of-type{border-top:0}
+  .ov .oh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:'Gowun Batang';font-weight:700;font-size:15.5px}
+  .ov .oh button{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+  .ov .ok{display:flex;gap:8px;align-items:flex-start;margin:6px 0 0 2px;font-size:13.5px}
+  .ov .ok .kl{min-width:150px;color:var(--sub)}
+  .ov .names{display:flex;flex-wrap:wrap;gap:5px}
+  .ov .nm{background:#F2F5F3;border-radius:999px;padding:2px 9px;font-size:13px}
+  .ov .nm.ext{background:#FFF3D6;color:#8A6A35}
+  @media (max-width:760px){ .grid{grid-template-columns:1fr 1fr} .grid .w4{grid-column:span 2} .hide-m{display:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="ops.html">← 슈국 운영</a></div>
+  <div class="eyebrow">SHUEGUK · 운영</div>
+  <h1>특강 신청</h1>
+  <p class="lead">특강과 반(정원)을 만들고 신청을 열면 학생이 슈퍼스타 페이지에서 선착순으로 신청합니다. 반은 슈국 스케쥴 시간표에 특강 기간에만 들어가요.</p>
+
+  <div class="gstep"><span class="gl">1. 학년</span><div class="pills" id="gtabs"></div></div>
+  <div class="gstep" id="cstep" hidden><span class="gl">2. 특강</span><div class="pills" id="courses"></div></div>
+  <div class="gbulk" id="gbulk" hidden><span id="gbInfo"></span><button class="btn main" id="gbOpen">이 학년 특강 모두 열기</button><button class="btn ghost" id="gbClose">모두 닫기</button></div>
+  <p class="muted" id="gpick">먼저 학년을 고르세요. 그 학년이 대상인 특강만 보입니다.</p>
+  <div class="msg" id="msg"></div>
+
+  <div class="card ov" id="ovCard" hidden>
+    <h2>신청 현황 <span class="muted" id="ovSum"></span></h2>
+    <div id="ovList"></div>
+  </div>
+
+  <div class="card" id="courseCard" hidden>
+    <h2 id="cTitle">특강</h2>
+    <div class="grid">
+      <div class="w2"><label class="f">특강 이름 (학생에게 보임)</label><input id="c_title" maxlength="60" placeholder="내신 필수 문법 기초 특강"></div>
+      <div><label class="f">짧은 이름 (시간표 반 이름)</label><input id="c_short" maxlength="12" placeholder="문법특강"></div>
+      <div><label class="f">시즌</label><input id="c_season" maxlength="20" placeholder="2027 겨울"></div>
+      <div><label class="f">시작일</label><input id="c_starts" type="date"></div>
+      <div><label class="f">끝날</label><input id="c_ends" type="date"></div>
+      <div class="w2"><label class="f">대상 학년 (비우면 모든 학년)</label><div class="gch" id="c_grades"></div></div>
+      <div class="w4"><label class="f">안내 (학생 화면에 보임 · 수강료·준비물 등)</label><textarea id="c_memo" maxlength="1000"></textarea></div>
+    </div>
+    <div class="row">
+      <label class="tog"><input type="checkbox" id="c_open"> 신청 받기 (학생 화면에 보임)</label>
+      <label class="tog"><input type="checkbox" id="c_ext"> 외부 학생도 받기 (공개 신청 페이지)</label>
+    </div>
+    <div class="row">
+      <button class="btn main" id="cSave">특강 저장</button>
+      <button class="btn warn" id="cDel">특강 지우기</button>
+    </div>
+    <p class="muted" id="cNote"></p>
+  </div>
+
+  <div class="card" id="noteCard" hidden>
+    <h2>신청 안내 글 <span class="muted" id="noteFor"></span></h2>
+    <p class="muted">학생 화면과 외부 공개 신청 페이지 맨 위에 그대로 보입니다. 같은 시즌·같은 학년 특강에 함께 보여요.</p>
+    <textarea id="noteBody" maxlength="5000" style="min-height:220px"></textarea>
+    <div class="row"><button class="btn main" id="noteSave">안내 글 저장</button></div>
+  </div>
+
+  <div class="card" id="classCard" hidden>
+    <h2>반 <span class="muted">· 반을 저장하면 시간표에 특강 기간에만 들어갑니다</span></h2>
+    <table>
+      <thead><tr><th>반</th><th>요일</th><th>시작</th><th>끝</th><th>선생님</th><th class="hide-m">센터</th><th>정원</th><th class="hide-m">시간표</th><th></th></tr></thead>
+      <tbody id="clsRows"></tbody>
+    </table>
+    <div class="row"><button class="btn" id="clsAdd">+ 반 추가</button></div>
+  </div>
+
+  <div class="card" id="signCard" hidden>
+    <h2>반별 명단 <button class="btn ghost" id="copyBtn">표 복사</button></h2>
+    <div id="signs"></div>
+  </div>
+
+  <div class="card">
+    <h2>외부 학생 공개 신청 페이지</h2>
+    <p class="muted">'외부 학생도 받기'를 켠 특강만 보입니다. 알림톡·문자·홈페이지에 이 주소를 걸어 주세요. 재원생은 슈퍼스타 페이지 [특강 신청]으로 신청합니다.</p>
+    <div class="row"><div class="link" id="pubLink"></div><button class="btn ghost" id="pubCopy">주소 복사</button></div>
+  </div>
+</div>
+<script>
+(function(){
+  const SB_REST = 'https://bangdbhqpphqqdwcledg.supabase.co/rest/v1';
+  const SB_KEY = 'sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT';
+  const PUB = 'https://coke4497-sys.github.io/shueguk-report/special_apply.html';
+  const GRADES = ['초5','초6','중1','중2','중3','고1','고2','고3'];
+  const DAYS = ['수','목','금','토','일','월','화'];
+  const LOCS = [['본원','본원'],['민트초코','민초센터'],['화정센터','화정센터'],['정리정독','정리정독'],['도래울센터','도래울센터']];
+  const LEFT_RE = /^(퇴원|n|no|off|x|중단|비재원|졸업)$/i;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  const S = { notes: [], courses: [], classes: [], signups: [], cur: null, grade: sessionStorage.getItem('sc_grade') || '', grades: [], teachers: [], students: [] };
+
+  function sb(path, opt){
+    opt = opt || {};
+    return fetch(SB_REST + path, { method: opt.method || 'GET', cache: 'no-store',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: opt.body ? JSON.stringify(opt.body) : undefined })
+      .then(r => r.text().then(t => { let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) throw new Error((j && j.message) || ('sb ' + r.status)); return j; }));
+  }
+  const rpc = (fn, p) => sb('/rpc/' + fn, { method: 'POST', body: { p: p } });
+  const ERR = { has_signups: '신청한 학생이 있어 지울 수 없습니다. 먼저 명단에서 빼 주세요.', cap_below_count: '이미 신청한 학생 수보다 정원을 작게 할 수 없습니다.',
+    bad_time: '시작·끝 시간을 골라 주세요.', not_teacher: '허브에 다시 로그인해 주세요.', not_found: '없는 항목입니다. 새로고침해 주세요.' };
+  function errText(e){ const m = String(e && e.message || ''); for (const k in ERR) if (m.indexOf(k) >= 0) return ERR[k];
+    if (/check constraint|violates/.test(m)) return '입력값을 확인해 주세요 (이름 길이·날짜·정원 1~99).'; return '저장하지 못했습니다: ' + m; }
+  function msg(t, err){ const e = $('msg'); e.textContent = t || ''; e.className = 'msg' + (err ? ' err' : ''); }
+
+  // 시간표와 같은 시간 표기(timetable.html timeValOf) — 10시 전 '오전7:00', 22시부터 '밤10:00', 그 밖 12시간 표기
+  function timeValOf(m){ const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0');
+    if (h < 10) return '오전' + h + ':' + mm; if (h >= 22) return '밤' + (h - 12) + ':' + mm; return ((h - 1) % 12 + 1) + ':' + mm; }
+  const TIMES = []; for (let m = 7 * 60; m <= 24 * 60; m += 30) TIMES.push(timeValOf(m));
+  function timeLabel(v){ const m = v.match(/^(\d+):(\d+)$/); if (!m) return v; const h = +m[1]; return (h >= 1 && h <= 9 ? '오후 ' : h === 12 ? '낮 ' : h >= 10 ? '오전 ' : '') + v; }
+
+  function load(){
+    msg('불러오는 중…');
+    return Promise.all([
+      sb('/sc_courses?select=*&order=starts.desc,ord,id'),
+      sb('/sc_classes?select=*&order=ord,id'),
+      sb('/sc_signups?select=*&order=created_at'),
+      sb('/sc_notes?select=*'),
+    ]).then(([c, k, s, n]) => { S.courses = c || []; S.classes = k || []; S.signups = s || []; S.notes = n || [];
+      if (S.cur && S.cur !== 'new' && !inGrade().some(x => x.id === S.cur)) S.cur = null;
+      msg(''); draw();
+    }).catch(e => msg(/sb 404|does not exist/.test(String(e.message)) ? '데이터베이스(리포트 마이그레이션 120)를 먼저 적용해야 합니다.' : '불러오지 못했습니다: ' + e.message, true));
+  }
+  function loadSide(){
+    sb('/tt_classes?select=teacher&book=eq.%EC%A0%95%EA%B7%9C').then(rows => {
+      S.teachers = Array.from(new Set((rows || []).map(r => String(r.teacher || '').trim()).filter(Boolean))).sort();
+      draw();
+    }).catch(() => {});
+    sb('/students?select=id,name,school,grade,enrolled&order=name').then(rows => { S.students = (rows || []).filter(r => !LEFT_RE.test(String(r.enrolled || '').trim())); }).catch(() => {});
+  }
+
+  // 학년 먼저 고르기 (2026-12-19 원장님 "이 메뉴를 학년별로 선택한 후 진행") — 대상 학년이 빈 특강은 모든 학년에 보인다
+  function forGrade(c, g){ return !(c.grades || []).length || (c.grades || []).includes(g); }
+  function inGrade(){ return S.grade ? S.courses.filter(c => forGrade(c, S.grade)) : []; }
+  function drawGradeTabs(){
+    $('gtabs').innerHTML = GRADES.map(g => { const n = S.courses.filter(c => forGrade(c, g)).length;
+      return `<button class="pill${g === S.grade ? ' on' : ''}${n ? '' : ' none'}" data-gt="${g}">${g}<span class="n">${n}</span></button>`; }).join('');
+    $('cstep').hidden = !S.grade; $('gpick').hidden = !!S.grade;
+    const cs = inGrade(), on = cs.filter(c => c.open).length;
+    $('gbulk').hidden = !S.grade || !cs.length;
+    $('gbInfo').textContent = S.grade + ' 특강 ' + cs.length + '개 · 신청 중 ' + on + '개';
+    $('gbOpen').disabled = on === cs.length; $('gbClose').disabled = !on;
+  }
+  function draw(){
+    drawGradeTabs();
+    const cs = inGrade();
+    drawOverview(cs);
+    if (!S.grade){ S.cur = null; $('courseCard').hidden = $('classCard').hidden = $('signCard').hidden = $('noteCard').hidden = true; return; }
+    if (S.cur !== 'new' && !cs.some(x => x.id === S.cur)) S.cur = cs.length ? cs[0].id : 'new';
+    $('courses').innerHTML = cs.map(c => `<button class="pill${c.id === S.cur ? ' on' : ''}" data-c="${c.id}">${esc(c.title)}<span class="st">${c.open ? '· 신청 중' : '· 닫힘'}</span></button>`).join('') +
+      `<button class="pill${S.cur === 'new' ? ' on' : ''}" data-c="new">+ 새 특강</button>`;
+    const c = S.cur === 'new' ? null : cs.find(x => x.id === S.cur);
+    $('courseCard').hidden = !(c || S.cur === 'new');
+    $('classCard').hidden = $('signCard').hidden = $('noteCard').hidden = !c;
+    if (!c && S.cur !== 'new'){ return; }
+    drawCourse(c);
+    if (c){ drawNote(c); drawClasses(c); drawSigns(c); }
+  }
+  // 학년의 신청 현황 한눈에 (2026-12-19 원장님 "선생님 특강 화면에도 신청 학생 명단 보이게") — 특강 > 반 > 학생 이름
+  function drawOverview(cs){
+    $('ovCard').hidden = !S.grade || !cs.length;
+    if ($('ovCard').hidden) return;
+    let tot = 0;
+    $('ovList').innerHTML = cs.map(c => {
+      const ks = S.classes.filter(k => k.course_id === c.id);
+      const n = S.signups.filter(s => s.course_id === c.id).length; tot += n;
+      return `<div class="oc"><div class="oh"><button data-ovc="${c.id}">${esc(c.title)}</button><span class="cnt">${n}명</span><span class="muted">${c.open ? '신청 중' : '닫힘'}</span></div>` +
+        (ks.length ? ks.map(k => { const ss = S.signups.filter(s => s.class_id === k.id);
+          return `<div class="ok"><span class="kl">${esc(k.label)} · ${esc(k.day + ' ' + k.start_time + '~' + k.end_time)} <span class="cnt${ss.length >= k.cap ? ' full' : ''}">${ss.length}/${k.cap}</span></span>` +
+            `<span class="names">${ss.length ? ss.map(s => `<span class="nm${s.ext ? ' ext' : ''}" title="${esc([s.school, gradeShort(s.grade), s.ext ? '외부' : ''].filter(Boolean).join(' '))}">${esc(s.name)}</span>`).join('') : '<span class="muted">아직 없음</span>'}</span></div>`; }).join('')
+          : '<div class="ok muted">반이 아직 없습니다.</div>') + '</div>';
+    }).join('');
+    $('ovSum').textContent = '· ' + S.grade + ' 특강 ' + cs.length + '개 · 신청 ' + tot + '명 (이름에 마우스를 올리면 학교·학년, 노란색은 외부 학생)';
+  }
+  function drawCourse(c){
+    $('cTitle').textContent = c ? c.title : '새 특강';
+    $('c_title').value = c ? c.title : ''; $('c_short').value = c ? c.short : ''; $('c_season').value = c ? c.season : '';
+    $('c_starts').value = c ? c.starts : ''; $('c_ends').value = c ? c.ends : ''; $('c_memo').value = c ? c.memo : '';
+    $('c_open').checked = !!(c && c.open); $('c_ext').checked = c ? !!c.ext : true;
+    S.grades = c ? (c.grades || []).slice() : (S.grade ? [S.grade] : []);
+    drawGrades();
+    $('cDel').hidden = !c;
+    const n = c ? S.signups.filter(s => s.course_id === c.id).length : 0;
+    $('cNote').textContent = c ? `신청 ${n}명 · 마지막 저장 ${c.updated_by_name || ''}` : '저장한 뒤 아래에 반을 넣습니다.';
+  }
+  // 안내 글 = 시즌 × 학년. 대상 학년이 여럿인 특강은 지금 고른 학년 칸(서버 sc_notes_for_ 가 학생 학년과 같은 글을 보여 줌), 대상이 비면 '모든 학년'
+  function noteKey(c){ const g = c.grades || [];
+    return { season: c.season || '', grade: g.length === 1 ? g[0] : (g.length > 1 && g.includes(S.grade) ? S.grade : '') }; }
+  function drawNote(c){
+    const k = noteKey(c), n = S.notes.find(x => x.season === k.season && x.grade === k.grade);
+    $('noteFor').textContent = '· ' + (k.season || '시즌 없음') + ' · ' + (k.grade || '모든 학년');
+    if (S.noteFor !== k.season + '|' + k.grade){ $('noteBody').value = n ? n.body : ''; S.noteFor = k.season + '|' + k.grade; }
+  }
+  function drawGrades(){ $('c_grades').innerHTML = GRADES.map(g => `<button type="button" data-g="${g}" class="${S.grades.includes(g) ? 'on' : ''}">${g}</button>`).join(''); }
+
+  function opts(list, v){ return list.map(x => { const val = Array.isArray(x) ? x[0] : x, lab = Array.isArray(x) ? x[1] : x;
+    return `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(lab)}</option>`; }).join(''); }
+  function clsRow(k){
+    const cnt = k.id ? S.signups.filter(s => s.class_id === k.id).length : 0;
+    return `<tr data-k="${k.id || ''}">
+      <td><input data-f="label" value="${esc(k.label || '')}" maxlength="10" style="width:70px"></td>
+      <td><select data-f="day">${opts(DAYS, k.day || '수')}</select></td>
+      <td><select data-f="start"><option value=""></option>${opts(TIMES.map(t => [t, timeLabel(t)]), k.start_time || '')}</select></td>
+      <td><select data-f="end"><option value=""></option>${opts(TIMES.map(t => [t, timeLabel(t)]), k.end_time || '')}</select></td>
+      <td><input data-f="teacher" list="tlist" value="${esc(k.teacher || '')}" placeholder="현지" style="width:80px"></td>
+      <td class="hide-m"><select data-f="location"><option value=""></option>${opts(LOCS, k.location || '')}</select></td>
+      <td><input data-f="cap" type="number" min="1" max="99" value="${k.cap || 10}" style="width:62px"></td>
+      <td class="hide-m muted">${k.tt_class_id ? esc(k.tt_class_id) + ' · ' + cnt + '명' : '저장 전'}</td>
+      <td style="white-space:nowrap"><button class="btn" data-save>저장</button> ${k.id ? '<button class="btn warn" data-del>지우기</button>' : '<button class="btn ghost" data-cancel>취소</button>'}</td></tr>`;
+  }
+  function drawClasses(c){
+    const ks = S.classes.filter(k => k.course_id === c.id);
+    $('clsRows').innerHTML = ks.map(clsRow).join('') + (S.adding === c.id ? clsRow({ label: String.fromCharCode(65 + ks.length) + '반' }) : '') +
+      `<datalist id="tlist">${S.teachers.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
+  }
+  function drawSigns(c){
+    const ks = S.classes.filter(k => k.course_id === c.id);
+    if (!ks.length){ $('signs').innerHTML = '<p class="muted">반을 먼저 넣어 주세요.</p>'; return; }
+    $('signs').innerHTML = ks.map(k => {
+      const ss = S.signups.filter(s => s.class_id === k.id);
+      return `<div class="ccard"><h3>${esc(k.label)} · ${esc(k.day + ' ' + k.start_time + '~' + k.end_time)} · ${esc(k.teacher ? k.teacher + 'T' : '')}
+          <span class="cnt${ss.length >= k.cap ? ' full' : ''}">${ss.length} / ${k.cap}</span></h3>
+        ${ss.length ? `<table><thead><tr><th>#</th><th>이름</th><th>학교 · 학년</th><th>연락처</th><th class="hide-m">신청</th><th></th></tr></thead><tbody>` +
+          ss.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)} <span class="tag${s.ext ? '' : ' in'}">${s.ext ? '외부' : '재원'}</span></td>
+            <td>${esc([s.school, gradeShort(s.grade)].filter(Boolean).join(' '))}</td>
+            <td>${s.phone_parent ? `<a href="tel:${esc(s.phone_parent)}">${esc(s.phone_parent)}</a>` : '<span class="muted">없음</span>'}</td>
+            <td class="hide-m muted">${esc(kst(s.created_at))} · ${esc(s.by)}</td>
+            <td><button class="btn warn" data-drop="${s.id}">빼기</button></td></tr>`).join('') + '</tbody></table>' : '<p class="muted">아직 신청한 학생이 없습니다.</p>'}
+        <div class="row sug"><input data-add="${k.id}" placeholder="재원생 이름으로 찾아 넣기 (정원을 넘어도 넣습니다)" style="max-width:360px"><div class="list" hidden></div></div>
+      </div>`;
+    }).join('');
+  }
+  function gradeShort(g){ const m = String(g || '').match(/(초|중|고)등?\s*([1-6])/); return m ? m[1] + m[2] : String(g || ''); }
+  function kst(ts){ const t = Date.parse(ts); if (isNaN(t)) return ''; const d = new Date(t + 9 * 3600000);
+    return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
+
+  // 이 학년 특강 한 번에 열기·닫기 (2026-12-19 원장님 "한 번에 여는 버튼") — 특강마다 sc_course_save 를 차례로, 반이 없는 특강은 건너뜀
+  function bulkOpen(on){
+    const cs = inGrade().filter(c => !!c.open !== on);
+    const noCls = on ? cs.filter(c => !S.classes.some(k => k.course_id === c.id)) : [];
+    const todo = cs.filter(c => !noCls.includes(c));
+    if (!todo.length) return msg(noCls.length ? '반이 없는 특강뿐이라 열 수 없습니다: ' + noCls.map(c => c.title).join(', ') : '바꿀 특강이 없습니다.', !!noCls.length);
+    const multi = todo.filter(c => (c.grades || []).length !== 1);
+    if (!confirm(S.grade + ' 특강 ' + todo.length + '개의 신청을 ' + (on ? '엽니다' : '닫습니다') + '.\n\n' + todo.map(c => '· ' + c.title).join('\n') +
+      (noCls.length ? '\n\n반이 없어 건너뜀: ' + noCls.map(c => c.title).join(', ') : '') +
+      (multi.length ? '\n\n대상 학년이 여럿(또는 모든 학년)인 특강은 다른 학년에서도 함께 ' + (on ? '열립니다' : '닫힙니다') + '.' : ''))) return;
+    msg('저장하는 중…');
+    let done = 0, bad = [];
+    return todo.reduce((pr, c) => pr.then(() => rpc('sc_course_save', { id: c.id, title: c.title, short: c.short, season: c.season, starts: c.starts, ends: c.ends,
+        memo: c.memo || '', grades: c.grades || [], open: on, ext: !!c.ext }).then(() => { done++; }, e => { bad.push(c.title + '(' + errText(e) + ')'); })), Promise.resolve())
+      .then(() => load()).then(() => msg(S.grade + ' 특강 ' + done + '개의 신청을 ' + (on ? '열었습니다. 학생 페이지에 [특강 신청]이 보여요.' : '닫았습니다.') +
+        (noCls.length ? ' 반이 없어 건너뛴 특강: ' + noCls.map(c => c.title).join(', ') + '.' : '') + (bad.length ? ' 실패: ' + bad.join(', ') : ''), !!bad.length));
+  }
+  $('gbOpen').addEventListener('click', () => bulkOpen(true));
+  $('gbClose').addEventListener('click', () => bulkOpen(false));
+  $('gtabs').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (!b) return;
+    S.grade = b.dataset.gt; sessionStorage.setItem('sc_grade', S.grade); S.cur = null; S.adding = null; S.noteFor = null; msg(''); draw(); });
+  $('courses').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return;
+    S.cur = b.dataset.c === 'new' ? 'new' : +b.dataset.c; S.adding = null; draw(); });
+  $('ovList').addEventListener('click', e => { const b = e.target.closest('[data-ovc]'); if (!b) return;
+    S.cur = +b.dataset.ovc; S.adding = null; draw(); $('signCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('c_grades').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return;
+    const g = b.dataset.g; S.grades = S.grades.includes(g) ? S.grades.filter(x => x !== g) : S.grades.concat(g); drawGrades(); });
+  $('cSave').addEventListener('click', () => {
+    const c = S.cur === 'new' ? null : S.courses.find(x => x.id === S.cur);
+    const p = { title: $('c_title').value.trim(), short: $('c_short').value.trim(), season: $('c_season').value.trim(),
+      starts: $('c_starts').value, ends: $('c_ends').value, memo: $('c_memo').value, grades: S.grades,
+      open: $('c_open').checked, ext: $('c_ext').checked };
+    if (!p.title || !p.short) return msg('특강 이름과 짧은 이름을 적어 주세요.', true);
+    if (!p.starts || !p.ends || p.ends < p.starts) return msg('시작일·끝날을 확인해 주세요.', true);
+    if (c) p.id = c.id;
+    if (p.open && c && !S.classes.some(k => k.course_id === c.id)) return msg('반을 먼저 넣은 뒤 신청을 열어 주세요.', true);
+    const closed = p.open && !c; if (closed) p.open = false;
+    msg('저장하는 중…');
+    rpc('sc_course_save', p).then(r => { S.cur = r.id; if (!c) S.adding = r.id; return load().then(() => msg(c ? '특강을 저장했습니다. 시간표 반 이름·기간도 함께 맞췄어요.' : '특강을 만들었습니다. 아래에서 반을 넣은 뒤 [신청 받기]를 켜 주세요.')); })
+      .catch(e => msg(errText(e), true));
+  });
+  $('cDel').addEventListener('click', () => {
+    const c = S.courses.find(x => x.id === S.cur); if (!c) return;
+    if (!confirm(c.title + ' 특강을 지울까요?\n시간표에 넣은 특강 반도 함께 지워집니다.')) return;
+    rpc('sc_course_del', { id: c.id }).then(() => { S.cur = null; return load().then(() => msg('특강을 지웠습니다.')); }).catch(e => msg(errText(e), true));
+  });
+  $('noteSave').addEventListener('click', () => {
+    const c = S.courses.find(x => x.id === S.cur); if (!c) return;
+    const k = noteKey(c); k.body = $('noteBody').value;
+    rpc('sc_note_save', k).then(() => { return load().then(() => msg('안내 글을 저장했습니다.')); }).catch(e => msg(errText(e), true));
+  });
+  $('clsAdd').addEventListener('click', () => { S.adding = S.cur; draw(); });
+  $('clsRows').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-k]'); if (!tr) return;
+    const id = tr.dataset.k ? +tr.dataset.k : null;
+    if (e.target.closest('[data-cancel]')){ S.adding = null; draw(); return; }
+    if (e.target.closest('[data-del]')){
+      if (!confirm('이 반을 지울까요? 시간표의 특강 반도 함께 지웁니다.')) return;
+      rpc('sc_class_del', { id: id }).then(() => { return load().then(() => msg('반을 지웠습니다.')); }).catch(e2 => msg(errText(e2), true));
+      return;
+    }
+    if (!e.target.closest('[data-save]')) return;
+    const v = f => tr.querySelector('[data-f="' + f + '"]').value.trim();
+    const p = { course_id: S.cur, label: v('label'), day: v('day'), start: v('start'), end: v('end'), teacher: v('teacher'), location: v('location'), cap: +v('cap') || 10 };
+    if (id) p.id = id;
+    if (!p.label) return msg('반 이름을 적어 주세요 (예: A반).', true);
+    if (!p.start || !p.end) return msg('시작·끝 시간을 골라 주세요.', true);
+    msg('저장하는 중…');
+    rpc('sc_class_save', p).then(r => { S.adding = null; return load().then(() => msg(`${p.label}을 저장했습니다. 시간표 ${r.tt_class_id} 반으로 특강 기간에만 보여요.`)); })
+      .catch(e2 => msg(errText(e2), true));
+  });
+  $('signs').addEventListener('click', e => {
+    const d = e.target.closest('[data-drop]');
+    if (d){ const s = S.signups.find(x => x.id === +d.dataset.drop);
+      if (!s || !confirm(s.name + ' 학생을 이 반에서 뺄까요? 시간표 명단에서도 빠집니다.')) return;
+      rpc('sc_signup_drop', { id: s.id }).then(() => { return load().then(() => msg(s.name + ' 학생을 뺐습니다.')); }).catch(e2 => msg(errText(e2), true)); return; }
+    const pick = e.target.closest('[data-sid]');
+    if (pick){ const kid = +pick.dataset.k, st = S.students.find(x => x.id === +pick.dataset.sid);
+      rpc('sc_signup_add', { class_id: kid, student_id: st.id }).then(() => { return load().then(() => msg(st.name + ' 학생을 넣었습니다.')); }).catch(e2 => msg(errText(e2), true)); }
+  });
+  $('signs').addEventListener('input', e => {
+    const inp = e.target.closest('[data-add]'); if (!inp) return;
+    const box = inp.nextElementSibling, q = inp.value.replace(/\s/g, '');
+    if (!q){ box.hidden = true; return; }
+    const hit = S.students.filter(s => String(s.name).replace(/\s/g, '').indexOf(q) >= 0).slice(0, 12);
+    box.innerHTML = hit.length ? hit.map(s => `<button type="button" data-sid="${s.id}" data-k="${inp.dataset.add}">${esc(s.name)} · ${esc(s.school || '')} ${esc(gradeShort(s.grade))}</button>`).join('') : '<div class="muted" style="padding:8px">찾는 학생이 없습니다.</div>';
+    box.hidden = false;
+  });
+  $('copyBtn').addEventListener('click', () => {
+    const c = S.courses.find(x => x.id === S.cur); if (!c) return;
+    const lines = [['특강', '반', '요일·시간', '선생님', '이름', '구분', '학교', '학년', '학부모님 연락처', '학생 연락처', '신청 시각'].join('\t')];
+    S.classes.filter(k => k.course_id === c.id).forEach(k => S.signups.filter(s => s.class_id === k.id).forEach(s =>
+      lines.push([c.title, k.label, k.day + ' ' + k.start_time + '~' + k.end_time, k.teacher, s.name, s.ext ? '외부' : '재원', s.school, gradeShort(s.grade), s.phone_parent, s.phone_student, kst(s.created_at)].join('\t'))));
+    navigator.clipboard.writeText(lines.join('\n')).then(() => msg('표를 복사했습니다. 구글 시트에 붙여 넣으세요.'), () => msg('복사하지 못했습니다.', true));
+  });
+  $('pubLink').textContent = PUB;
+  $('pubCopy').addEventListener('click', () => navigator.clipboard.writeText(PUB).then(() => msg('주소를 복사했습니다.')));
+
+  (window.TeacherAuth && TeacherAuth.ready ? TeacherAuth.ready : Promise.resolve()).then(() => { load(); loadSide(); });
+})();
+</script>
+</body>
+</html>

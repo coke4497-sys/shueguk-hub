@@ -184,6 +184,7 @@
   .m.act .bb{background:#F3EEF8;}   /* 티쳐스 활동 알림(202610270001 — 10/29 전 슈톡 글, 지금은 activity.html 로 따로) */
   .bopts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
   .bopt{border:0;border-radius:999px;background:var(--lav);color:var(--lavInk);font-size:13px;padding:6px 12px;}
+  a.bopt{text-decoration:none;display:inline-block;}
   .bdone{font-size:12.5px;color:var(--okInk);background:var(--ok);border-radius:10px;padding:5px 10px;margin-top:6px;display:inline-block;}
   .bwait{font-size:12px;color:var(--cap);margin-top:4px;}
   /* 결석·지각·이동 확인 요청 안내 (202610200003) */
@@ -269,6 +270,7 @@
   .tg.c6{background:#FBE3CF;color:#8A5320;}
   .tg.c7{background:#E6EAE8;color:#4F5C56;}
   .tg.c8{background:#D9EEF0;color:#2E6168;}
+  .tg.c9{background:#E6E3DF;color:#5B524A;}
   .hint b{color:var(--lavInk);}
   #pend{display:flex;flex-wrap:wrap;gap:6px;}
   #pend:empty{display:none;}
@@ -447,6 +449,7 @@
   .tg.c6{background:#f7e3c8;color:#8a6a35;}
   .tg.c7{background:#f7e3c8;color:#8a6a35;}
   .tg.c8{background:#dcebf0;color:#4b6157;}
+  .tg.c9{background:#e8e4df;color:#5b524a;}
   .tg.cl{background:var(--lav);color:var(--lavInk);}
   .crow{background:var(--soft);border-radius:16px;padding:8px 8px 8px 16px;align-items:center;gap:8px;}
   .ctag{flex:none;font-size:12px;padding:3px 9px;border-radius:999px;background:#bfeedd;color:#245f4b;}
@@ -824,6 +827,7 @@
   .tg.c6{background:var(--pYel);color:var(--pYelI);}
   .tg.c7{background:var(--pPink);color:var(--pPinkI);}
   .tg.c8{background:var(--pPeri);color:var(--pPeriI);}
+  .tg.c9{background:#ECE8E3;color:#5E554C;}
   .tg.cl{background:var(--pSage);color:var(--pSageI);}
   .ctag{background:var(--dsage);color:#fff;font-family:var(--fName);}
   .crow{background:var(--s1);border-radius:14px;}
@@ -1300,7 +1304,13 @@
   var REST = SB + '/rest/v1', STO = SB + '/storage/v1';
   var BUCKET = 'msg-files';
   var PAGE = 80, MAX_FILE = 20 * 1024 * 1024, MAX_FILES = 10;
-  var POLL_ON = 3000, POLL_OFF = 15000, LATE_MS = 3 * 3600e3;
+  // 새로 받기 간격(2026-12-16 원장님 "슈톡 폴링 정리") — 쓰는 중 6초 · 창은 떠 있지만 5분 넘게 손대지 않으면 30초 · 다른 탭·화면 꺼짐 60초.
+  // 작은 표(읽은 자리·출근)는 폴링 때마다가 아니라 12초마다, 기본 센터는 5분마다. 검사는 window.__msgPollCfg 로 바꾼다.
+  var PC = window.__msgPollCfg || {};
+  var POLL_ON = PC.on || 6000, POLL_IDLE = PC.idle || 30000, POLL_OFF = PC.off || 60000;
+  var IDLE_AFTER = PC.idleAfter || 5 * 60e3;
+  var SMALL_MS = PC.small == null ? 12000 : PC.small, HOME_MS = PC.home == null ? 300e3 : PC.home;
+  var LATE_MS = 3 * 3600e3;
 
   var ME = null, MEMBERS = [], MBY = {};
   var MSGS = new Map(), TASKS = new Map();
@@ -1423,10 +1433,10 @@
     }).then(function(){
       ready = true;
       renderMsgs('first'); renderBoard();
-      loadReads();
+      loadReads(true);
       var hm0 = location.hash.match(/^#m(\d+)$/); if (hm0) goTo(Number(hm0[1]));
       if (location.hash === '#board'){ setTab('board'); history.replaceState(null, '', location.pathname + location.search); }   // 활동 기록 화면의 '슈톡 업무 진행' 링크로 돌아올 때
-      pushInit(); loadPres(); loadLessons(true); loadShifts(); renderPres();
+      pushInit(); loadPres(true); loadLessons(true); loadShifts(); renderPres();
       setLive(true); schedule();
     }).catch(function(e){
       setLive(false);
@@ -1465,8 +1475,18 @@
     TASKS.forEach(function(t, id){ if (t.message_id === messageId && t.status !== '취소') TASKS.delete(id); });   // 취소 기록은 남는다(202610200001)
   }
 
-  // ── 새로 받기 (3초마다, 화면을 안 보면 15초) ─────────
-  function schedule(){ clearTimeout(pollTimer); pollTimer = setTimeout(poll, document.hidden ? POLL_OFF : POLL_ON); }
+  // ── 새로 받기 (쓰는 중 6초 · 쉬는 창 30초 · 가려진 창 60초) ─────────
+  var lastAct = Date.now();
+  function pollIdle(){ return Date.now() - lastAct > IDLE_AFTER; }
+  function pollMs(){ return document.hidden ? POLL_OFF : (pollIdle() ? POLL_IDLE : POLL_ON); }
+  function schedule(){ clearTimeout(pollTimer); pollTimer = setTimeout(poll, pollMs()); }
+  // 손을 대면 다시 빠르게 — 쉬고 있던 창은 바로 한 번 받아 온다
+  function touchAct(){
+    var was = pollIdle();
+    lastAct = Date.now();
+    if (was && !document.hidden && ready) poll();
+  }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function(ev){ document.addEventListener(ev, touchAct, { passive: true, capture: true }); });
   function setLive(on){ var el = $('live'); el.className = 'live' + (on ? '' : ' off'); el.textContent = on ? '실시간' : '연결 끊김'; }
   function poll(){
     if (polling || !ready) return schedule();
@@ -1490,9 +1510,9 @@
       if (mc || tc || deleted.length || qch){ renderMsgs(lastMsgId() > lastBefore ? 'new' : 'keep'); renderBoard(); }
       notifyNew(newMsgs.filter(function(m){ return m.id > lastBefore && m.author !== ME.id && !m.deleted_at; }));
     }).catch(function(){ setLive(false); }).then(function(){ polling = false; schedule(); });
-    loadPres(); loadLessons(); loadShifts(); botTick(); loadReads();
+    loadPres(); loadLessons(); loadShifts(); botTick(); loadReads(); leaveLoad();
   }
-  document.addEventListener('visibilitychange', function(){ if (document.hidden) tellReading(false); if (!document.hidden){ unseen = 0; document.title = '슈톡 · Shuetalk'; markRead(); poll(); } });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) tellReading(false); if (!document.hidden){ lastAct = Date.now(); unseen = 0; document.title = '슈톡 · Shuetalk'; markRead(); poll(); leaveLoad(true); } });
 
   // ── 화면이 열려 있는 동안: 창 제목에 새 메시지 수 ─────────
   var unseen = 0;
@@ -1504,6 +1524,17 @@
   // ── 휴대폰 푸시 알림 (msg-sw.js + 엣지 함수 msg-push) ─────────
   var FN = SB + '/functions/v1/msg-push';
   var PUSH = { reg: null, sub: null, saved: false, busy: false, checking: false, err: false };
+  // 어느 홈 화면 앱인가 — 아이폰은 앱마다 저장소가 따로라, 처음 연 화면으로 가른다(티쳐스 앱은 첫 화면 index.html 에서 'teachers'를 적는다).
+  // 한 사람의 아이폰 알림은 슈톡 앱 하나로만 간다(서버 msg_push_save, 2026-12-20 원장님 "알림이 두 번씩").
+  var PWA_APP = (function(){
+    var k = 'shueguk_pwa', v = '';
+    try {
+      if (/[?&]app=shuetalk\b/.test(location.search)) localStorage.setItem(k, 'shuetalk');
+      v = localStorage.getItem(k) || '';
+      if (!v && standalone() && !/index\.html|\/shueguk-hub\/$/.test(document.referrer || '')){ v = 'shuetalk'; localStorage.setItem(k, v); }
+    } catch (e) {}
+    return v === 'shuetalk' || v === 'teachers' ? v : '';
+  })();
   function fn(body, keep){ return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: !!keep }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ if (!r.ok){ var e = new Error(d.error || ('HTTP ' + r.status)); e.status = r.status; throw e; } return d; }); }); }
   function pushSupported(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
   function isIOS(){ return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
@@ -1540,7 +1571,7 @@
       // 이미 허용한 기기 — 구독이 없으면 새로 만들고, 저장이 안 됐거나 '나를 부른 것만'이던 기기는 '모든 메시지'로 다시 저장
       if (!sub) return subscribe();
       return rpc('msg_push_state', { p_endpoint: sub.endpoint }).then(function(st){
-        PUSH.saved = !!st.saved && st.mode === 'all';
+        PUSH.saved = !!st.saved && st.mode === 'all' && (st.app || '') === PWA_APP;
         if (!PUSH.saved) return savePush();
       });
     }).catch(function(){ if (Notification.permission === 'granted') PUSH.err = true; })
@@ -1550,7 +1581,7 @@
     });
   }
   function savePush(){
-    return rpc('msg_push_save', { p_sub: PUSH.sub.toJSON(), p_mode: 'all', p_ua: navigator.userAgent.slice(0, 300) }).then(function(){ PUSH.saved = true; PUSH.err = false; });
+    return rpc('msg_push_save', { p_sub: PUSH.sub.toJSON(), p_mode: 'all', p_ua: navigator.userAgent.slice(0, 300), p_app: PWA_APP }).then(function(){ PUSH.saved = true; PUSH.err = false; });
   }
   function subscribe(){
     return Promise.all([fn({ action: 'key' }), PUSH.reg ? PUSH.reg : navigator.serviceWorker.register('msg-sw.js')]).then(function(r){
@@ -1599,7 +1630,7 @@
   // ── 꼬리표 (입학상담·결석·지각·이동·상담요청·공지·기타요청·질문) ─────────
   // 저장 값(본문 앞 '[기타요청]')은 그대로 두고 화면 이름만 '요청'(2026-10-21 화면 개선안) — 근무 일지 서버도 '[기타요청]'으로 쓴다
   // 입력 알약 순서(2026-10-21 리디자인): 결석·지각·이동·입학상담·요청·공지·질문. '상담요청'은 넷째 값(1)으로 입력 알약에서 뺐다 — 지난 메시지 표시·찾기에는 그대로
-  var TAGS = [['결석', 'c2'], ['지각', 'c3'], ['이동', 'c4'], ['입학상담', 'c1'], ['기타요청', 'c7', '요청'], ['공지', 'c6'], ['질문', 'c8'], ['상담요청', 'c5', '', 1]];
+  var TAGS = [['결석', 'c2'], ['지각', 'c3'], ['이동', 'c4'], ['입학상담', 'c1'], ['기타요청', 'c7', '요청'], ['공지', 'c6'], ['질문', 'c8'], ['퇴원', 'c9'], ['상담요청', 'c5', '', 1]];
   var TAG_CLS = {}, TAG_LBL = {}; TAGS.forEach(function(x){ TAG_CLS[x[0]] = x[1]; TAG_LBL[x[0]] = x[2] || x[0]; });
   var curTag = '';
   function tagSplit(text){
@@ -1633,7 +1664,7 @@
     return stuP;
   }
   function attTagOf(body){ var t = tagSplit(body).tag || curTag; return ATT_TAGS[t] ? t : ''; }
-  function hasMention(body){ return /@(모두|전체|조교|선생님)/.test(body) || MEMBERS.some(function(m){ return body.indexOf('@' + m.name) >= 0; }); }
+  function hasMention(body){ return /@(모두|전체|조교|선생님|고등티쳐스|중등티쳐스)/.test(body) || MEMBERS.some(function(m){ return body.indexOf('@' + m.name) >= 0; }); }
   // 글 속 학생 이름(끝 A·B 뗀 이름, 앞은 한글이 아니고 뒤는 띄어쓰기·조사) — 이름이 겹치면 담당 선생님이 하나일 때만 쓴다
   function attAuto(body){
     var text = tagSplit(body).rest, by = {}, out = { ids: [], found: [], miss: [], self: [] };
@@ -1656,6 +1687,12 @@
   }
   function attHint(){   // 가벼운 계산이라 입력마다 바로 그린다
     var el = $('ahint'), body = inp.value, tag = attTagOf(body);
+    // [퇴원] — 클로슈가 마지막 등원일·이달 수납 주차를 정리해 올리고 퇴원 처리를 묻는다(2026-12-17 원장님)
+    if (!tag && ME && (tagSplit(body).tag || curTag) === '퇴원'){
+      el.className = 'ahint'; el.hidden = false;
+      el.textContent = '학생 이름(학교)을 적어 주세요. 클로슈가 마지막 등원일과 이달 수납할 주차를 정리해 올리고, 퇴원 처리할지 여쭤봐요(순찰은 한 시간마다).';
+      return;
+    }
     if (!tag || !ME){ el.hidden = true; return; }
     var set = function(cls, txt){ el.className = 'ahint' + (cls ? ' ' + cls : ''); el.textContent = txt; el.hidden = false; };
     if (hasMention(body)){ set('', '[' + tag + '] @로 부른 사람에게 확인 요청이 갑니다. 받은 사람은 [확인]만 누르면 끝나요.'); return; }
@@ -1790,7 +1827,7 @@
       + (m.deleted_at || !('reply_to' in m) ? '' : '<button class="mact" type="button" data-reply="' + m.id + '">답장</button>')   // reply_to 열이 없으면(0006 전) 답장 버튼을 숨김
       + (canEdit ? '<button class="mact" type="button" data-edit="' + m.id + '">수정</button>' : '')
       + (canDel ? '<button class="mact" type="button" data-del="' + m.id + '">지우기</button>' : '') + '</div>'
-      + (m.deleted_at ? '' : filesHtml(m.files)) + (m.bot ? botAskHtml(m) : '') + (mine && !m.deleted_at ? '<span class="t mt">' + hm(m.created_at) + edHtml(m) + '</span>' : '') + '</div></div>';
+      + (m.deleted_at ? '' : filesHtml(m.files)) + (m.bot ? botAskHtml(m) + leaveAskHtml(m) : '') + (mine && !m.deleted_at ? '<span class="t mt">' + hm(m.created_at) + edHtml(m) + '</span>' : '') + '</div></div>';
   }
   // 고친 글은 시각 옆에 '수정됨'(마우스를 올리면 고친 때) — 202610290002
   function edHtml(m){ return m.edited_at ? ' <span class="edl" title="' + esc(hm(m.edited_at)) + '에 고침">수정됨</span>' : ''; }
@@ -2028,13 +2065,16 @@
   }
   // 읽은 자리 표가 없으면(0012 전) 숫자 칸을 걷어 내고 다시 그리지 않는다
   function noReads(){ readsOk = false; Array.prototype.forEach.call($('msgs').querySelectorAll('.rc'), function(b){ b.remove(); }); }
-  function loadReads(){
+  var READT = { at: 0, busy: false };
+  function loadReads(force){
     if (!readsOk || !ME) return;
+    if (!force && (READT.busy || Date.now() - READT.at < SMALL_MS)) return;   // 폴링 때마다가 아니라 12초마다 (2026-12-16 폴링 정리)
+    READT.at = Date.now(); READT.busy = true;
     api('/msg_reads?select=user_id,last_id').then(function(rows){
       var changed = applyReads(rows);
       if (syncMark()) updateBadges();   // 다른 기기에서 더 읽었으면 이 기기 숫자도 줄인다
       if (changed) paintReads();
-    }).catch(function(e){ if (e && (e.status === 404 || /msg_reads/.test(String(e.message)))) noReads(); });
+    }).catch(function(e){ if (e && (e.status === 404 || /msg_reads/.test(String(e.message)))) noReads(); }).then(function(){ READT.busy = false; });
   }
   // 여기까지 읽음 — 커질 때만 서버에 적는다(실패하면 다음 읽음 때 다시)
   function sendRead(last){
@@ -2060,7 +2100,7 @@
     });
   }
   // 읽음 확인 창 — [안 읽음 n][읽음 n][공감 n]
-  function readList(id, tab){ rdOpen = { id: id, tab: tab || 'unread' }; $('rdback').hidden = false; renderReadList(); loadReads(); }
+  function readList(id, tab){ rdOpen = { id: id, tab: tab || 'unread' }; $('rdback').hidden = false; renderReadList(); loadReads(true); }
   function renderReadList(){
     if (!rdOpen) return;
     var m = MSGS.get(rdOpen.id) || QCACHE[rdOpen.id]; if (!m){ closeReadList(); return; }
@@ -2160,18 +2200,21 @@
   }
   var ALL_PICK = { id: '*all', name: '모두', role: 'all' }, BOT_PICK = { id: '*bot', name: '클로슈', role: 'bot' };
   // @조교·@선생님 — 그 역할의 활성 계정 모두(나 빼고), @모두처럼 확인만 받으면 끝 (2026-10-20 원장님, 202610200007)
-  var GROUP_PICKS = [ALL_PICK, { id: '*ast', name: '조교', role: 'grp', roles: ['assistant'] }, { id: '*tch', name: '선생님', role: 'grp', roles: ['teacher', 'admin'] }];
-  function groupMembers(g){ return MEMBERS.filter(function(m){ return m.id !== ME.id && (g === ALL_PICK || g.roles.indexOf(m.role) >= 0); }); }
+  // @고등티쳐스·@중등티쳐스 — 학년 담당 선생님(나 빼고), @이름처럼 일반 할 일 (2026-12-16 원장님, 202612160001 — 명단은 서버 private.msg_level_names 와 두 벌)
+  var LEVEL_NAMES = { '고등티쳐스': ['이수경', '배선주', '우현정', '김현지', '김덕기', '이한슬', '남주혜', '김지원', '이승연', '김사명'], '중등티쳐스': ['이은지', '박예솔', '남주혜'] };
+  var GROUP_PICKS = [ALL_PICK, { id: '*ast', name: '조교', role: 'grp', roles: ['assistant'] }, { id: '*tch', name: '선생님', role: 'grp', roles: ['teacher', 'admin'] },
+    { id: '*hs', name: '고등티쳐스', role: 'grp', names: LEVEL_NAMES['고등티쳐스'], task: true }, { id: '*ms', name: '중등티쳐스', role: 'grp', names: LEVEL_NAMES['중등티쳐스'], task: true }];
+  function groupMembers(g){ return MEMBERS.filter(function(m){ return m.id !== ME.id && (g === ALL_PICK || (g.names ? g.names.indexOf(m.name) >= 0 : g.roles.indexOf(m.role) >= 0)); }); }
   function updateMention(){
     var q = mentionQuery(), box = $('mention');
     if (!q){ box.classList.remove('on'); mList = []; return; }
     mList = MEMBERS.filter(function(m){ return m.name.indexOf(q.q) >= 0; })
       .sort(function(a, b){ return (b.name.indexOf(q.q) === 0) - (a.name.indexOf(q.q) === 0) || a.name.localeCompare(b.name, 'ko'); }).slice(0, 8);
-    mList = GROUP_PICKS.filter(function(g){ return g.name.indexOf(q.q) === 0 || (g === ALL_PICK && '전체'.indexOf(q.q) === 0); }).concat(mList);   // @모두·@조교·@선생님
+    mList = GROUP_PICKS.filter(function(g){ return g.name.indexOf(q.q) === 0 || (g === ALL_PICK && '전체'.indexOf(q.q) === 0); }).concat(mList);   // @모두·@조교·@선생님·@고등티쳐스·@중등티쳐스
     if (botOk && '클로슈'.indexOf(q.q) === 0) mList.push(BOT_PICK);   // @클로슈 — 도우미에게 묻기
     if (!mList.length){ box.classList.remove('on'); return; }
     mIdx = Math.min(mIdx, mList.length - 1);
-    box.innerHTML = mList.map(function(m, i){ return '<button type="button" role="option" data-mi="' + i + '" class="' + (i === mIdx ? 'on' : '') + '">' + esc(m.name) + ' <small>' + (m === ALL_PICK ? '나 빼고 ' + (MEMBERS.length - 1) + '명 · 확인만 받으면 끝' : m.role === 'grp' ? m.name + ' 모두 · 나 빼고 ' + groupMembers(m).length + '명 · 확인만 받으면 끝' : m === BOT_PICK ? '도우미 · 학생 담당·수업·남은 일·출근을 물어보세요' : roleLabel(m.role) + (presOk ? ' · ' + (presLoc(m.id) ? esc(presLoc(m.id)) + ' ON' : 'OFF') : '')) + '</small></button>'; }).join('');
+    box.innerHTML = mList.map(function(m, i){ return '<button type="button" role="option" data-mi="' + i + '" class="' + (i === mIdx ? 'on' : '') + '">' + esc(m.name) + ' <small>' + (m === ALL_PICK ? '나 빼고 ' + (MEMBERS.length - 1) + '명 · 확인만 받으면 끝' : m.role === 'grp' ? (m.task ? '나 빼고 ' + groupMembers(m).length + '명 · 할 일' : m.name + ' 모두 · 나 빼고 ' + groupMembers(m).length + '명 · 확인만 받으면 끝') : m === BOT_PICK ? '도우미 · 학생 담당·수업·남은 일·출근을 물어보세요' : roleLabel(m.role) + (presOk ? ' · ' + (presLoc(m.id) ? esc(presLoc(m.id)) + ' ON' : 'OFF') : '')) + '</small></button>'; }).join('');
     box.classList.add('on');
   }
   function pickMention(i){
@@ -3012,6 +3055,7 @@
   // 기록용 '이번 주' 시작 = 오늘을 지나지 않은 가장 가까운 수요일 — weekWed는 수업 주차라 월·화에 다가오는 수요일을 주므로 그때는 7일을 뺀다(staff.html setPeriod('week')와 같음, Codex 검토)
   function hsWeekStart(y){ var w = weekWed(y); return w > y ? addDay(w, -7) : w; }
   window.__hsWeekStart = hsWeekStart;   // 검사용(messenger-e2e ㉛)
+  window.__msgPoll = { ms: pollMs, idle: pollIdle, cfg: { on: POLL_ON, idle: POLL_IDLE, off: POLL_OFF, idleAfter: IDLE_AFTER, small: SMALL_MS, home: HOME_MS }, act: function(t){ lastAct = t; } };   // 검사용(messenger-e2e ㉝)
   function hsTiles(done){
     var today = todayYmd(), weekStart = Date.parse(hsWeekStart(today) + 'T00:00:00+09:00'), monthStart = Date.parse(today.slice(0, 7) + '-01T00:00:00+09:00');
     var w = 0, m = 0, all = done.length;
@@ -3206,6 +3250,40 @@
     }).join('');
     return btns ? '<div class="bopts">' + btns + '</div>' : '<div class="bwait">글쓴 사람이나 보기의 선생님이 고를 수 있어요.</div>';
   }
+  // [퇴원] 정리 글(클로슈 note — 첫 줄 '[퇴원 정리] 이름 · 학교') 아래 [퇴원 처리하기] — 슈퍼스타 관리 아웃 슈스에서 그 학생을 찾아 연다.
+  // 퇴원 처리 자체(재원 여부·시간표 명단)는 그 화면에서 선생님이 확인하고 누른다(2026-12-17 원장님 "퇴원처리할까요?").
+  var LEAVE_URL = 'https://coke4497-sys.github.io/shueguk-report/superstar.html';
+  function leaveOf(m){
+    var b = m.bot || {};
+    if (b.kind !== 'note' || m.deleted_at) return null;
+    var mm = /^\[퇴원 정리\]\s*([^·\n]+?)\s*·\s*([^·\n]+?)(?:\s*·|\n|$)/.exec(String(m.body || ''));
+    return mm ? { name: mm[1].trim(), school: mm[2].trim() } : null;
+  }
+  // 퇴원 처리를 마쳤으면(students.enrolled '퇴원') 버튼 대신 '퇴원 처리가 완료되었습니다'(2026-12-17 원장님) — 1분마다·창으로 돌아올 때 확인
+  var LEAVE_ST = {}, LEAVE_AT = 0, LEAVE_BUSY = false, LEAVE_MS = 60000;
+  function leaveKey(n, sc){ return String(n || '').replace(/\s+/g, '') + '|' + String(sc || '').replace(/\s+/g, ''); }
+  function leaveLoad(force){
+    if (LEAVE_BUSY || (!force && Date.now() - LEAVE_AT < LEAVE_MS)) return;
+    var names = {};
+    MSGS.forEach(function(m){ var lv = leaveOf(m); if (lv) names[lv.name] = 1; });
+    var list = Object.keys(names);
+    if (!list.length) return;
+    LEAVE_BUSY = true; LEAVE_AT = Date.now();
+    api('/students?select=name,school,enrolled&name=in.(' + list.map(function(n){ return encodeURIComponent('"' + n + '"'); }).join(',') + ')').then(function(rows){
+      var next = {}, ch = false;
+      (rows || []).forEach(function(r){ next[leaveKey(r.name, r.school)] = String(r.enrolled || '').trim(); });
+      Object.keys(next).forEach(function(k){ if (LEAVE_ST[k] !== next[k]) ch = true; });
+      LEAVE_ST = next;
+      if (ch) renderMsgs('keep');
+    }).catch(function(){}).then(function(){ LEAVE_BUSY = false; });
+  }
+  function leaveAskHtml(m){
+    var lv = leaveOf(m);
+    if (!lv) return '';
+    if (LEAVE_ST[leaveKey(lv.name, lv.school)] === '퇴원') return '<div class="bdone">✓ ' + esc(lv.name) + ' 학생의 퇴원 처리가 완료되었습니다.</div>';
+    var href = LEAVE_URL + '?leave=' + encodeURIComponent(lv.name) + (/미상/.test(lv.school) ? '' : '&school=' + encodeURIComponent(lv.school)) + '&msg=' + m.id + '#out';   // msg = 이 정리 글 — 처리를 마치면 슈퍼스타 관리가 그 답글로 완료 글을 올린다
+    return '<div class="bopts"><a class="bopt" href="' + esc(href) + '" target="_blank" rel="noopener">퇴원 처리하기 ↗</a></div>';
+  }
   function botPick(v, btn){
     var p = v.split('|'), ask = Number(p[0]), uid = p[1];
     if (btn) btn.disabled = true;
@@ -3233,7 +3311,7 @@
 
   // ── 출근·퇴근 (2026-10-19 원장님 "구성원이 어느 센터 on, off 상태를 표시") ─────────
   // 표 msg_presence(사람마다 한 줄) — 쓰기는 msg_presence_set 함수로만. 오늘 출근한 것만 ON(날짜가 바뀌면 OFF에서 시작).
-  var PRES = {}, presOk = false, presDay = '', PRES_LOCS = ['본원', '화정센터', '정리정독', '민초센터', '도래울센터'];
+  var PRES = {}, presOk = false, presDay = '', PRES_LOCS = ['본원', '민초센터', '화정센터', '정리정독', '도래울센터'];
   // 화면 표시 이름·색(2026-10-21 리디자인) — 저장 값은 '민초센터'·'도래울센터' 그대로
   var LOC_LBL = { '민초센터': '민트초코 센터', '도래울센터': '도래울 센터' };
   var LOC_TONE = { '본원': ['#E3EDE7', '#3F5E57'], '화정센터': ['#F7E2DE', '#9A5A51'], '정리정독': ['#F9EFD0', '#7D6634'], '민초센터': ['#EDE4F4', '#6E6390'], '도래울센터': ['#E9EDF8', '#55648E'] };
@@ -3257,17 +3335,22 @@
     return r && !r.is_on && workYmd(r.changed_at) === workYmd() ? r : null;
   }
   // 기본 센터(202610220001) — 일정이 없는 날도 그 센터 카드에. 표가 없으면 빈 채로
-  var HOME = {}, homeOk = false;
-  function loadHome(){
+  var HOME = {}, homeOk = false, HOMET = { at: 0, busy: false };
+  function loadHome(force){
+    if (!force && (HOMET.busy || Date.now() - HOMET.at < HOME_MS)) return Promise.resolve();   // 거의 바뀌지 않는 표라 5분마다
+    HOMET.at = Date.now(); HOMET.busy = true;
     return api('/msg_home_loc?select=user_id,loc').then(function(rows){
       var next = {}; (rows || []).forEach(function(r){ next[r.user_id] = r.loc; });
       var ch = !homeOk || JSON.stringify(next) !== JSON.stringify(HOME);
       HOME = next; homeOk = true;
       if (ch){ renderPres(); if (ready) renderBoard(); }
-    }).catch(function(){});
+    }).catch(function(){}).then(function(){ HOMET.busy = false; });
   }
-  function loadPres(){
-    loadHome();
+  var PREST = { at: 0, busy: false };
+  function loadPres(force){
+    loadHome(force);
+    if (!force && (PREST.busy || Date.now() - PREST.at < SMALL_MS)) return Promise.resolve();   // 폴링 때마다가 아니라 12초마다
+    PREST.at = Date.now(); PREST.busy = true;
     return api('/msg_presence?select=user_id,name,loc,is_on,changed_at').then(function(rows){
       var next = {}; (rows || []).forEach(function(r){ next[r.user_id] = r; });
       // 날짜가 바뀌어도 다시 그린다 — 자정 넘어 열어 둔 화면에서 어제 출근이 ON으로 남지 않게 (Codex 검토)
@@ -3278,7 +3361,7 @@
     }).catch(function(e){
       // 표가 아직 없으면(마이그레이션 202610190004 전) 출근 기능(스위치)만 숨긴다
       if (e && (e.status === 404 || (e.data && e.data.code === 'PGRST205'))){ presOk = false; renderPres(); }
-    });
+    }).then(function(){ PREST.busy = false; });
   }
   // 오늘 근무표(조교 근무 일지 work_shifts) — 1분마다. 표가 없거나 못 읽으면 근무표 없이 그린다
   var SHIFT = { day: '', at: 0, by: {}, busy: false };
@@ -3390,7 +3473,7 @@
     $('pltitle').textContent = '오늘 출근 현황 · ' + md(new Date().toISOString()) + ' · ' + onN + '명';
     $('plbody').innerHTML = html.join('');
   }
-  function presList(open){ $('plback').hidden = !open; if (open){ renderPresList(); loadPres(); loadPresLog(); } }
+  function presList(open){ $('plback').hidden = !open; if (open){ renderPresList(); loadPres(true); loadPresLog(); } }
   $('presListBtn').onclick = function(){ presList(true); };
   $('plclose').onclick = function(){ presList(false); };
   $('plback').addEventListener('click', function(e){ if (e.target === $('plback')) presList(false); });

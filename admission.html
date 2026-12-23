@@ -92,8 +92,9 @@
   .step{background:var(--card);border-radius:20px;padding:18px 20px;margin-bottom:14px}
   .step h3.sub{font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:17px;color:#3d675d;margin:14px 0 8px}
   .step h3.sub:first-of-type{margin-top:2px}
-  .step h3.sub .sn,.callbox .cbh .sn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#4a4266;color:#fff;font-size:13px;margin-right:7px;vertical-align:1px}
+  .step h3.sub .sn,.callbox .cbh .sn,#pl-box .sn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#4a4266;color:#fff;font-size:13px;margin-right:7px;vertical-align:1px}
   .step h3.sub.ok .sn{background:#7fae96}
+  #pl-box h4 .sn{width:20px;height:20px;font-size:12px}.pl-q{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:6px}.pl-q .qp{border:0;background:#EDE4F4;color:#4a4266;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}.pl-q .qp.on{background:#4a4266;color:#fff}#pl-box .hn{font-size:12.5px;color:var(--muted);margin-top:4px}
   .step h3.sub .hn{font-family:'Gowun Dodum',sans-serif;font-size:13px;color:var(--muted);margin-left:8px}
   .btn.main.big{padding:11px 20px;font-size:15px}
   a.btn{text-decoration:none;display:inline-block}
@@ -140,7 +141,7 @@
   .memo1{background:#fbf3d9;border-radius:10px;padding:6px 10px;font-size:13px;margin-top:8px;white-space:pre-wrap}
   .btn.sm{padding:5px 12px;font-size:12.5px}.btn.danger{background:#b0525d;color:#fff}
   .lnk{border:0;background:none;color:var(--lav-d);text-decoration:underline;font:inherit;font-size:12.5px;cursor:pointer;padding:0}
-  .callline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px;margin:0 0 10px}.callline .ok{color:#3d675d;font-weight:700}
+  .callline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px;margin:0 0 10px}.callline .ok{color:#3d675d}
   .cres{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.cres > span{font-size:13px;color:var(--muted);margin-right:4px}
   .cres .pill{background:#fff}.cres .pill.on{background:#4a4266;color:#fff}.cres .pill.cr-black.on{background:#b0525d}
   .callbox .cb-sched,.callbox .cb-why,.callbox .cb-send{display:none}
@@ -148,13 +149,14 @@
   .callbox[data-cres="stop"] .cb-why,.callbox[data-cres="black"] .cb-why{display:block}
   .send{font-size:12.5px;color:var(--muted);display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}.send small{color:#9aa49e}
   .sc input{display:none}.sc span{cursor:pointer;color:#3d4a44;border-bottom:1px dashed #b9b0d6}.sc input:not(:checked) + span{text-decoration:line-through;color:#a9b1ac;border-bottom-color:transparent}
-  .schedbox{background:#f6f7f4;border-radius:14px;padding:12px 16px;margin:4px 0 12px}.schedbox .cbh{font-weight:700;margin-bottom:6px}
+  .schedbox{background:#f6f7f4;border-radius:14px;padding:12px 16px;margin:4px 0 12px}.schedbox .cbh{margin-bottom:6px}
   .schedcard{background:#f3eff8;border-radius:14px;padding:12px 16px;margin:4px 0 12px}.schedcard .sc1{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
   .schedcard .sc1 .lb{font-size:12px;background:#4a4266;color:#fff;border-radius:999px;padding:2px 10px}.schedcard .sc1 b{font-family:'Do Hyeon';font-weight:400;font-size:18px}.schedcard .sc1 .btn{margin-left:auto}
+  .gafield{margin:8px 0 2px}.gafield .gah{font-weight:700;font-size:14px;margin-bottom:4px}.gagrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}@media(max-width:560px){.gagrid{grid-template-columns:1fr}}.gafield .f{display:block}.gafield select{width:100%}.gafield .hn{font-size:12px;color:var(--muted);font-weight:400}.gal b{font-weight:700}.gal.none{color:var(--muted)}
   .schedcard .sc2{font-size:13px;margin-top:6px}.schedcard .sc2 .ok{color:#3d675d}.schedcard .sc2 .warn{color:#b0736a}.schedcard .admalim{margin-top:6px}
   .csfold,.logfold{margin-top:10px}.csfold > summary,.logfold > summary{cursor:pointer;font-size:13.5px;color:var(--lav-d)}.csfold[open] > summary{margin-bottom:8px}
   .quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;font-size:12.5px}.quick span{color:var(--muted);margin-left:4px}.quick .qp{border:0;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer}.quick .qp.on{background:#4a4266;color:#fff}
-  .admalim{margin-top:12px;background:#f3f7f4;border-radius:12px;padding:10px 12px}.admalim .ah{font-weight:700;font-size:14px}.admalim summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin:4px 0}.admalim .apv{white-space:pre-wrap;font:13px/1.55 'Gowun Dodum',sans-serif;background:#fff;border-radius:10px;padding:10px;margin:6px 0}
+  .admalim{margin-top:12px;background:#f3f7f4;border-radius:12px;padding:10px 12px}.admalim .ah{font-size:14px}.admalim summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin:4px 0}.admalim .apv{white-space:pre-wrap;font:13px/1.55 'Gowun Dodum',sans-serif;background:#fff;border-radius:10px;padding:10px;margin:6px 0}
   .log{font-size:12.5px;color:var(--muted);margin:8px 0 0;padding:0;list-style:none;max-height:140px;overflow:auto}
   .log li{padding:2px 0}
   .modal{position:fixed;inset:0;background:rgba(42,51,47,.35);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;z-index:50;overflow:auto}
@@ -590,7 +592,7 @@ function rowGroup(r){ return r.status === '대기' ? '진행' : (r.status === '�
 // 2026-12-07 원장님 "오늘 입학 상담 친구를 확인하는 리스트 · 정렬 기능" — 오늘(한국 날짜)에 상담·입학테스트가 잡힌 학생, 오늘부터 앞으로 일정이 있는 학생
 function todayYmd(){ return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 10); }
 function evs(r){ var out = []; if (r.cs_at) out.push({ k: '상담', at: r.cs_at }); if (r.test_at) out.push({ k: '입테', at: r.test_at }); return out; }
-function todayEvs(r){ var t = todayYmd(); return evs(r).filter(function(e){ return kstLocal(e.at).slice(0, 10) === t; }); }
+function todayEvs(r){ var t = todayYmd(); return evs(r).filter(function(e){ return kstLocal(e.at).slice(0, 10) === t; }).sort(function(a, b){ var x = kstLocal(a.at), y = kstLocal(b.at); return x < y ? -1 : x > y ? 1 : 0; }); }   // 시각 순 — [0]이 그날 가장 이른 일정(PR #422 Codex 검토)
 // 2026-12-11 원장님 "안사라지나요?" — 오늘 일정은 아직 대기 중인 학생만(입학·의사없음·블랙 등으로 끝난 학생은 빠짐)
 function todayOn(r){ return r.status === '대기' && todayEvs(r).length > 0; }
 function nextEv(r){ var t = todayYmd(), best = null; evs(r).forEach(function(e){ var v = kstLocal(e.at); if (v.slice(0, 10) >= t && (!best || v < best.v)) best = { k: e.k, at: e.at, v: v }; }); return best; }
@@ -661,7 +663,11 @@ function openRow(id){
   var r = cur(); if (!r){ $('det').innerHTML = '<div class="box empty">학생을 찾지 못했습니다.</div>'; return; }
   history.replaceState(null, '', '?w=' + id);
   drawDet();
-  Promise.all([loadResults(id), loadIntakes(id).catch(function(){})]).then(drawDet, function(){}).then(function(){
+  // 등록해 둔 학생(student_id)이 있으면 그 학생의 실제 이름·학교로 반 배치·신입생 안내를 그린다 — 다시 열어도 '이윤서A'가 '이윤서'로 바뀌지 않게(PR #467 Codex 검토)
+  var regP = (r.student_id && !(S.reg && S.reg.wid === r.id)) ? sb('GET', '/students?id=eq.' + r.student_id + '&select=id,name,school,grade,code').then(function(rows){
+    var s0 = rows && rows[0]; if (s0 && S.sel === id && !(S.reg && S.reg.wid === r.id)) S.reg = { wid: r.id, token: s0.code, name: s0.name, stuId: s0.id, school: s0.school, grade: s0.grade };
+  }).catch(function(){}) : Promise.resolve();
+  Promise.all([loadResults(id), loadIntakes(id).catch(function(){}), regP]).then(drawDet, function(){}).then(function(){
     if (!S.callKick) return; S.callKick = false;
     var b = $('callBox') || $('t-date'); if (b){ b.scrollIntoView({ block: 'center' }); var f = $('cb-memo') || $('t-date'); if (f) f.focus(); }
   });
@@ -737,6 +743,7 @@ function drawDet(){
   html += regHtml(r) + placeHtml(r);
   $('det').innerHTML = html;
   foldSteps(r);
+  fillGa(r);
   if (r.student_id || (r.status === '입학' && r.done_note)){ fillPlace(r); fillNs(r); }
 }
 /* 지금 할 단계만 펼치기(2026-12-10 원장님) — 나머지 단계는 머리만, 눌러서 펼친다. 검사용 localStorage adm_unfold='1'이면 모두 펼침 */
@@ -746,6 +753,11 @@ function curStep(r){
   if (r.test_result) return r.test_result === '합격' ? 6 : 5;
   var res = S.res[r.id]; if (res && res.some(function(x){ return x.status === '제출'; })) return 4;
   return r.test_at ? 3 : 2;
+}
+function stepFold(n, fold){
+  var h = document.querySelector('#det .step h2[data-step="' + n + '"]'), st = h && h.closest('.step'); if (!st) return;
+  try { if (localStorage.getItem('adm_unfold') === '1') fold = false; } catch (e){}
+  st.classList.toggle('fold', fold); var tg = h.querySelector('.tg'); if (tg) tg.textContent = fold ? '펼치기 ▾' : '접기 ▴';
 }
 function foldSteps(r){
   var cs = curStep(r), all = false; try { all = localStorage.getItem('adm_unfold') === '1'; } catch (e){}
@@ -785,7 +797,7 @@ function resHtml(x){
     (x.wrong && x.wrong.length ? '<div class="wrongs">' + x.wrong.map(function(n){ return '<span>' + n + '번</span>'; }).join('') + '</div>' : '<div class="note">모두 맞혔습니다.</div>') + '</div>';
 }
 function omrHtml(){
-  var t = testOf(($('t-key') && $('t-key').value) || (S.tests[0] && S.tests[0].key)), a = S.omr.ans || {};
+  var t = (cur() && testFor(cur())) || testOf(S.tests[0] && S.tests[0].key), a = S.omr.ans || {};   // 화면에 남은 옛 선택란 대신 고른 시험 상태(PR #430 Codex 검토)
   if (!t) return '';
   var a2 = S.omr.alt || {};
   return '<div class="res"><div class="top"><b>답 직접 입력</b><span class="msg">학생 답안지를 보고 번호를 눌러 주세요. 다시 누르면 지워져요.</span></div>' +
@@ -801,7 +813,7 @@ function omrHtml(){
 function setMsg(id, t, k){ var e = $(id); if (e){ e.textContent = t; e.className = 'msg' + (k ? ' ' + k : ''); } }
 function logEntry(what){ return { at: nowKst().replace('T', ' '), by: myName() || '선생님', what: what }; }
 function patchRow(r, body, what){
-  if (what) body.cs_log = (r.cs_log || []).concat([logEntry(what)]).slice(-50);
+  if (what) body.cs_log = (body.cs_log || r.cs_log || []).concat([logEntry(what)]).slice(-50);
   return sb('PATCH', '/student_waitlist?id=eq.' + r.id, body).then(function(rows){
     var nr = rows && rows[0]; if (nr){ for (var i = 0; i < S.rows.length; i++) if (S.rows[i].id === nr.id) S.rows[i] = nr; }
     drawFil(); drawList(); return nr;
@@ -909,23 +921,91 @@ function schedFields(r, pre){
     '<label class="f">시간<select id="' + pre + '-time">' + timeOpts(tv.slice(11, 16)) + '</select></label>' +
     '<label class="f">담당자<select id="' + pre + '-by">' + memberOpts(r.test_by || meIfMember(), false) + '</select></label></div>' + quickHtml(pre);
 }
+/* 정규 가 반 — 상담·입테 일정을 잡을 때 함께 정한다(2026-12-22 원장님 "상담일정을 잡는 구간에서 반 가 배치").
+ * 대기 줄 희망 반(want_book 정규 · want_class_id · want_class_name, 정원 cap 이 비면 지금 인원)으로 저장 → 7단계 [시간표에 넣기]의 정규 가 반에 미리 골라 둔다.
+ * 등록 전이라 명단(tt_classes)에는 넣지 않는다(등록 전 학생은 명단에 잇지 않는 규칙). */
+function gaWant(r){ return r.want_book === '정규' && r.want_class_id ? r.want_class_id : ''; }
+/* 2026-12-22 원장님 "정규 가, 나 · 내신 진도, 확인을 선택해 배치" — 네 칸. 새 열 없이 입학 기록(cs_log)의 마지막 {cls:{a,b,p,c}} 줄이 지금 배치 예정이다.
+ * 정규 가 반은 종전대로 희망 반(want_*)에도 적는다(대기 슈스 '희망 반'과 이어지게). */
+var PL_SLOTS = [['a', '정규', '가', '정규 가 반'], ['b', '정규', '나', '정규 나 반'], ['p', '내신', '진도', '내신 진도 반'], ['c', '내신', '확인', '내신 확인 반']];
+function plOf(r){
+  var L = r.cs_log || [], o = null;
+  for (var i = L.length - 1; i >= 0; i--) if (L[i] && L[i].cls && typeof L[i].cls === 'object'){ o = L[i].cls; break; }
+  var out = {}; PL_SLOTS.forEach(function(s){ out[s[0]] = (o && o[s[0]]) || ''; });
+  if (!o && gaWant(r)) out.a = gaWant(r);
+  return out;
+}
+function plAny(r){ var p = plOf(r); return PL_SLOTS.some(function(s){ return p[s[0]]; }); }
+function gaField(r, pre){
+  var p = plOf(r);
+  return '<div class="gafield"><div class="gah">반 배치 예정 <span class="hn">(등록할 때 이 반들에 넣어요 · 비워 두어도 됩니다)</span></div><div class="gagrid">' + PL_SLOTS.map(function(s){
+    var v = p[s[0]];
+    return '<label class="f">' + s[3] + '<select id="' + pre + '-pl' + s[0] + '" data-gaw="' + r.id + '" data-gak="' + s[0] + '" data-gav="' + esc(v) + '">' +
+      '<option value="">아직 안 정함</option>' + (v ? '<option value="' + esc(v) + '" selected>' + esc(v) + '</option>' : '') + '</select></label>';
+  }).join('') + '</div></div>';
+}
+function gaList(r, k){
+  var s = PL_SLOTS.filter(function(x){ return x[0] === k; })[0] || PL_SLOTS[0];
+  var nowG = shiftGrade(r.grade, nowYear() - (r.year || nowYear()));
+  var list = (S.tt || []).filter(function(c){ return c.book === s[1] && ttKind(c) === s[2]; }), mine = list.filter(function(c){ return ttGrade(c.name) === nowG; });
+  return mine.length ? mine : list;
+}
+function plClass(k, id){
+  var s = PL_SLOTS.filter(function(x){ return x[0] === k; })[0];
+  return id && s ? (S.tt || []).filter(function(c){ return c.book === s[1] && c.class_id === id; })[0] : null;
+}
+function fillGa(r){
+  if (!document.querySelector('[data-gaw]') && !(plAny(r) && document.querySelector('.schedcard .gal'))) return;
+  loadTT().then(function(){
+    var gl = document.querySelector('.schedcard .gal'); if (gl && cur() && cur().id === r.id) gl.outerHTML = gaLine(r);
+    document.querySelectorAll('select[data-gaw="' + r.id + '"]').forEach(function(sel){
+      var k = sel.getAttribute('data-gak'), v = sel.value || sel.getAttribute('data-gav') || '', list = gaList(r, k);
+      sel.innerHTML = '<option value="">아직 안 정함</option>' + list.map(function(c){ return ttOpt(c).replace('value="' + esc(c.book + '|' + c.class_id) + '"', 'value="' + esc(c.class_id) + '"'); }).join('') +
+        (v && !list.some(function(c){ return c.class_id === v; }) ? '<option value="' + esc(v) + '">' + esc(v) + ' (지금 목록에 없음)</option>' : '');
+      sel.value = v;
+    });
+  }, function(){});
+}
+// 고른 반들을 저장 본문에 싣는다 — 바뀐 게 없으면 null, 바뀌면 기록 한 줄(cls 포함)
+function gaBody(r, pre, body){
+  if (!$(pre + '-pla')) return null;
+  var old = plOf(r), nw = {}, diff = false;
+  PL_SLOTS.forEach(function(s){ var el = $(pre + '-pl' + s[0]); nw[s[0]] = el ? el.value : old[s[0]]; if (nw[s[0]] !== old[s[0]]) diff = true; });
+  if (!diff) return null;
+  if (nw.a !== gaWant(r)){
+    var c = plClass('a', nw.a);
+    if (!nw.a){ body.want_class_id = ''; body.want_class_name = ''; }
+    else { body.want_book = '정규'; body.want_class_id = nw.a; body.want_class_name = c ? c.name : (r.want_class_name || nw.a); if (c && !r.cap) body.cap = c.cap || rosterN(c); }
+  }
+  var parts = PL_SLOTS.filter(function(s){ return nw[s[0]]; }).map(function(s){ var c = plClass(s[0], nw[s[0]]); return s[3].replace(' 반', '') + ' ' + (c ? c.name + ' ' + c.day + ' ' + c.start_time + (c.teacher ? ' ' + c.teacher + 'T' : '') : nw[s[0]]); });
+  var e = logEntry(parts.length ? '반 배치 예정 · ' + parts.join(' / ') : '반 배치 예정 지움'); e.cls = nw;
+  return e;
+}
+function gaLine(r){
+  var p = plOf(r);
+  if (!plAny(r)) return '<span class="gal none">반 배치 예정 없음</span>';
+  return '<span class="gal">반 배치 예정 ' + PL_SLOTS.filter(function(s){ return p[s[0]]; }).map(function(s){
+    var c = plClass(s[0], p[s[0]]);
+    return s[3].replace(' 반', '') + ' <b>' + esc(c ? c.name + ' · ' + c.day + ' ' + c.start_time : (s[0] === 'a' && r.want_class_name) || p[s[0]]) + '</b>' + (c && c.teacher ? ' ' + esc(c.teacher) + 'T' : '');
+  }).join(' · ') + '</span>';
+}
 function schedFormHtml(r){
   var pp = String(r.phone_parent || '').replace(/\D/g, '');
-  return '<div class="schedbox"><div class="cbh">' + (r.test_at ? '입학테스트 일정 바꾸기' : '입학테스트 일정 잡기') + '</div>' + schedFields(r, 't') +
+  return '<div class="schedbox"><div class="cbh">' + (r.test_at ? '입학테스트 일정 바꾸기' : '입학테스트 일정 잡기') + '</div>' + schedFields(r, 't') + gaField(r, 't') +
     '<div class="acts"><button class="btn main" data-save="test">일정 저장</button>' + (r.test_at ? '<button class="btn ghost" data-esched="0">취소</button>' : '') +
     sendLine([['t-dm', '담당자께 슈톡 DM', true]]) + '</div></div>';
 }
 function schedCardHtml(r){
   return '<div class="schedcard"><div class="sc1"><span class="lb">입학테스트</span><b>' + esc(dtLabel(r.test_at)) + '</b><span>' + esc(r.test_loc || '장소 미정') + '</span><span>' + esc(r.test_by_name ? r.test_by_name + ' 선생님' : '담당자 미정') + '</span>' +
     '<button class="btn ghost sm" data-esched="1">일정 바꾸기</button></div>' +
-    admAlimHtml(r) + '</div>';
+    '<div class="sc2">' + gaLine(r) + '</div>' + admAlimHtml(r) + '</div>';
 }
 /* 통화 결과 기록 — 통화하면서 메모를 적고 결과를 고른다(2026-12-10 원장님 "통화를 하면서 입테 일정을 잡을 수도, 대기하지 않고 통화를 종료할 수도, 계속 대기를 선택할 수도, 블랙처리할 수도") */
 var CRES = [['sched', '입테 일정 잡기', '통화 기록 · 일정 저장'], ['wait', '계속 대기', '통화 기록 · 계속 대기'], ['stop', '대기하지 않음', '통화 기록 · 대기 종료'], ['black', '입학 제한', '입학 제한 처리']];
 function callBoxHtml(r){
   var pp = String(r.phone_parent || '').replace(/\D/g, ''), k = S.cres || '';
   return '<div class="callbox" id="callBox" data-cres="' + k + '"><div class="cbh">통화 결과 기록<span class="hn">통화하면서 메모를 적고, 끝나면 결과를 골라 저장하세요</span></div>' +
-    '<label class="f wide">통화 메모<input id="cb-memo" placeholder="학부모님 요청 · 가능한 시간 · 학생 상황"></label>' +
+    '<label class="f wide">통화 메모<input id="cb-memo" placeholder="학부모님 요청 · 가능한 시간 · 학생 상황"></label>' + gaField(r, 'cb') +
     '<div class="cres"><span>통화 결과</span>' + CRES.map(function(c){ return '<button type="button" class="pill cr-' + c[0] + (k === c[0] ? ' on' : '') + '" data-cres="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
     '<div class="cb-sched">' + schedFields(r, 'cb') + '</div>' +
     '<div class="cb-why"><label class="f wide"><span id="cb-whyl">사유</span><input id="cb-why" maxlength="200"></label></div>' +
@@ -962,6 +1042,7 @@ function saveCallSched(r){
     body.status = k === 'black' ? '블랙' : '의사없음'; body.done_note = why; body.done_by_name = myName();
     log.push(logEntry(k === 'black' ? '입학 제한 처리' + (why ? ' · ' + why : '') : '대기 종료 · 입학 의사 없음' + (why ? ' · ' + why : '')));
   }
+  if (k === 'sched' || k === 'wait'){ var gw = gaBody(r, 'cb', body); if (gw) log.push(gw); }
   body.cs_log = (r.cs_log || []).concat(log).slice(-50);
   var btn = $('cbSave'); if (btn) btn.disabled = true;
   setMsg('m-cb', '저장하는 중…', '');
@@ -1005,6 +1086,8 @@ function saveTest(r){
   if ('test_loc' in r) body.test_loc = loc;
   if (at && 'test_loc' in r && !loc){ setMsg('m-test', '입학테스트 장소를 골라 주세요.', 'err'); return; }
   if (loc){ try { localStorage.setItem('adm_loc', loc); } catch (e){} }
+  var gw = gaBody(r, 't', body);
+  if (gw) body.cs_log = (r.cs_log || []).concat([gw]).slice(-50);
   patchRow(r, body, '입학테스트 예약' + (at ? ' ' + dtLabel(at) : '') + (loc ? ' · ' + loc : '') + (byName ? ' · ' + byName : '')).then(function(nr){
     S.editSched = false;
     var dm = changed && by && at && $('t-dm') && $('t-dm').checked ? sendDm(nr || r, by, byName, '입학테스트', at) : Promise.resolve('');
@@ -1022,10 +1105,12 @@ var ALIM_HINT = '학부모님 일정 알림톡은 아래 [학부모님께 알림
 function admAlimVars(r){
   return { '학생명': String(r.name || '').replace(/[A-Z]$/, ''), '일시': r.test_at ? dtLabel(r.test_at) : '', '장소': ADM_PLACE[r.test_loc] || r.test_loc || '', '학원번호': ADM_TEL[r.test_loc] || ADM_TEL['본원'] };
 }
-function admAlimKey(r){ return 'A:' + r.id + '|' + kstLocal(r.test_at).slice(0, 16); }
+// 장소만 바꿔도 새 안내로 친다(PR #452 Codex 검토) — 기록 줄은 '알림톡 · 입테 일정 일시 · 장소', 장소 없는 옛 줄은 그 일시의 안내로 본다
+function admAlimKey(r){ return 'A:' + r.id + '|' + kstLocal(r.test_at).slice(0, 16) + (r.test_loc ? '|' + r.test_loc : ''); }
+function admAlimLog(r){ return '알림톡 · 입테 일정 ' + kstLocal(r.test_at).slice(0, 16) + (r.test_loc ? ' · ' + r.test_loc : ''); }
 function admAlimSent(r){
-  var k = kstLocal(r.test_at).slice(0, 16);
-  return (r.cs_log || []).filter(function(l){ return /^알림톡 · 입테 일정/.test(String(l && l.what || '')) && String(l.what).indexOf(k) >= 0; }).pop() || null;
+  var base = '알림톡 · 입테 일정 ' + kstLocal(r.test_at).slice(0, 16), full = admAlimLog(r);
+  return (r.cs_log || []).filter(function(l){ var w = String(l && l.what || '').trim(); return w === full || w === base; }).pop() || null;
 }
 function admAlimHtml(r){
   if (!r.test_at) return '';
@@ -1050,7 +1135,7 @@ function admAlimSend(r, quiet){
       var ok = d && d.result === 'success' && (d.sent || []).some(function(s){ return s.ok || s.dup; });
       if (!ok) throw new Error((d && (d.message || (d.sent && d.sent[0] && d.sent[0].message))) || '보내지 못했습니다');
       act('입테 일정 알림톡', r.name, v['일시'] + ' · ' + (r.test_loc || ''), true);
-      return patchRow(r, { updated_by_name: myName() }, '알림톡 · 입테 일정 ' + kstLocal(r.test_at).slice(0, 16)).then(function(){
+      return patchRow(r, { updated_by_name: myName() }, admAlimLog(r)).then(function(){
         if (quiet) return '학부모님께 일정 알림톡을 보냈습니다.'; drawDet(); setMsg('m-alim', '학부모님께 알림톡을 보냈습니다.', 'ok'); return ''; });
     }).catch(function(e){ if (quiet) return '알림톡은 보내지 못했습니다(' + e.message + ') — 아래 [알림톡 다시 보내기]로 보내 주세요.'; setMsg('m-alim', '보내지 못했습니다 — ' + e.message, 'err'); return ''; });
 }
@@ -1092,7 +1177,7 @@ function finish(r, x, answers, okMap, subId){
   }).then(function(){ act('입학테스트 채점', r.name, score + '점', false); return score; });
 }
 function startTake(r){
-  var t = testOf($('t-key').value); if (!t || !t.hw_code){ setMsg('m-take', '이 시험의 H WORK 과제가 없습니다.', 'err'); return; }
+  var t = testFor(r); if (!t || !t.hw_code){ setMsg('m-take', '이 시험의 H WORK 과제가 없습니다.', 'err'); return; }
   setMsg('m-take', '응시를 만드는 중…');
   var w = window.open('', '_blank');
   sb('POST', '/adm_results', { wait_id: r.id, test_key: t.key, name: r.name, school: r.school, grade: r.grade, by_name: myName() }).then(function(rows){
@@ -1107,9 +1192,16 @@ function findSub(r, x, quiet){
   var t = testOf(x.test_key); if (!t || !t.hw_code) return Promise.resolve(false);
   var since = new Date(new Date(x.started_at).getTime() - 60000).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16);
   return sb('GET', '/hwork_submissions?teacher=eq.' + encodeURIComponent(t.hw_teacher) + '&code=eq.' + encodeURIComponent(t.hw_code) + '&name=eq.' + encodeURIComponent(r.name) +
-      '&ts=gte.' + encodeURIComponent(since) + '&select=id,ts,answers,detail,timelog,away_n,away_sec&order=id.asc&limit=5').then(function(rows){
-    var used = {}; (S.res[r.id] || []).forEach(function(y){ if (y.sub_id) used[y.sub_id] = 1; });
-    var sub = (rows || []).filter(function(y){ return !used[y.id]; })[0];
+      '&ts=gte.' + encodeURIComponent(since) + '&select=id,ts,school,grade,answers,detail,timelog,away_n,away_sec&order=id.asc&limit=20').then(function(rows){
+    // 동명이인 — 학교가 다르면 잇지 않고, 다른 응시 기록에 이미 이은 제출도 뺀다(PR #412 Codex 검토)
+    var schK = function(v){ return String(v || '').replace(/\s+/g, '').replace(/고등학교$/, '고').replace(/중학교$/, '중').replace(/초등학교$/, '초'); };
+    rows = (rows || []).filter(function(y){ return !r.school || schK(y.school) === schK(r.school); });
+    if (!rows.length) return [rows, []];
+    return sb('GET', '/adm_results?sub_id=in.(' + rows.map(function(y){ return y.id; }).join(',') + ')&select=id,sub_id').then(function(us){ return [rows, us || []]; });
+  }).then(function(pair){
+    var rows = pair[0], used = {}; (S.res[r.id] || []).forEach(function(y){ if (y.sub_id && y.id !== x.id) used[y.sub_id] = 1; });
+    pair[1].forEach(function(y){ if (y.sub_id && y.id !== x.id) used[y.sub_id] = 1; });
+    var sub = rows.filter(function(y){ return !used[y.id]; })[0];
     if (!sub){ if (!quiet) setMsg('m-take', '아직 제출이 없습니다. 학생이 H WORK에서 [제출하기]를 눌렀는지 확인해 주세요.'); return false; }
     var ok = {}, ans = {}; Object.keys(sub.detail || {}).forEach(function(q){ var d = sub.detail[q] || {}; ok[q] = d.ok === true; ans[q] = d.mine != null ? String(d.mine) : ''; });
     x.submitted_at = new Date(sub.ts.replace(' ', 'T') + ':00+09:00').toISOString();
@@ -1126,7 +1218,7 @@ function pollSubs(){
 }
 setInterval(pollSubs, 15000);
 function omrSave(r){
-  var a = S.omr.ans || {}, t = testOf($('t-key').value);
+  var a = S.omr.ans || {}, t = testFor(r);
   if (!t || !t.hw_code){ setMsg('m-omr', '이 시험의 H WORK 과제(정답)가 없습니다.', 'err'); return; }
   setMsg('m-omr', '채점하는 중…');
   var go = S.omr.rid ? Promise.resolve((S.res[r.id] || []).filter(function(y){ return y.id === S.omr.rid; })[0]) :
@@ -1344,7 +1436,10 @@ function printRc(){
   var p = S.rcFor, k = S.ikFor; if (!p && !k) return;
   $('rcwrap').innerHTML = p ? rcHtml(p[0], p[1], p[2]) : intakeDoc(k[0], k[1]);
   var old = document.title; document.title = p ? p[0].name + ' 입학테스트 진단 결과지' : k[0].name + ' 입학 카드';
-  document.body.classList.add('rc-print'); if (p) fitRc($('rcwrap'));
+  document.body.classList.add('rc-print');
+  // #rcwrap 은 인쇄 때만 보여 여기서는 크기를 잴 수 없다 — 미리보기에서 맞춘 줄임 단계를 그대로 옮긴다(PR #436 Codex 검토)
+  if (p){ var pv = $('rcPrev') && $('rcPrev').querySelector('.rvw'), wv = $('rcwrap').querySelector('.rvw');
+    if (pv && wv) ['tight', 'tighter'].forEach(function(c){ if (pv.classList.contains(c)) wv.classList.add(c); }); }
   var done = function(){ document.body.classList.remove('rc-print'); document.title = old; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(ok){ setTimeout(ok, 3000); })]) : Promise.resolve()).then(function(){ window.print(); });
@@ -1410,9 +1505,17 @@ function stuAll(){
 }
 function schShort(x){ return String(x || '').replace(/\s+/g, '').replace(/등학교$/, '').replace(/학교$/, ''); }
 function randTok(){ var c = 'abcdefghijklmnopqrstuvwxyz0123456789', s = ''; for (var i = 0; i < 10; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
-function doRegister(r, force){
+// 동명이인이면 다음 알파벳 — 퇴원생까지 보고 비어 있는 B·C·D… 중 첫째(이름만 쓴 학생은 A로 친다)
+// (2026-12-18 원장님 "동명이인이 있을때 등록이 진행되지 않습니다. 그다음 알파벳을 붙여 등록을 진행하는 과정")
+function nextSuffixName(base, rows){
+  var taken = {};
+  rows.forEach(function(s){ var n = String(s.name || '').trim(); if (n.replace(/[A-Za-z]$/, '') === base) taken[(n.slice(base.length) || 'A').toUpperCase()] = 1; });
+  for (var i = 1; i < 26; i++){ var L = String.fromCharCode(65 + i); if (!taken[L]) return base + L; }
+  return '';
+}
+function doRegister(r, force, asName){
   // 등록 칸은 없앴다(2026-12-07 원장님 "불필요") — 1단계 학생 정보 + 입학 카드 값으로 등록
-  var name = String(r.name || '').trim(), grade = gradeLabel(r.year || nowYear(), r.grade), school = String(r.school || '').trim();
+  var name = String(asName || r.name || '').trim(), grade = gradeLabel(r.year || nowYear(), r.grade), school = String(r.school || '').trim();
   var pstu = String(intakeVal(r, 'sp') || '').replace(/\D/g, ''), pp1 = String(r.phone_parent || '').replace(/\D/g, ''), pp2 = String(intakeVal(r, 'p2') || '').replace(/\D/g, '');
   if (!name || !grade || !school){ setMsg('m-reg', '1단계 학생 정보에 이름·학년·학교를 적고 저장해 주세요.', 'err'); return; }
   if (pp1.length < 8 || pp1.length > 11){ setMsg('m-reg', '1단계 학생 정보의 학부모님 연락처를 확인해 주세요.', 'err'); return; }
@@ -1421,7 +1524,7 @@ function doRegister(r, force){
   var sid = pp1.slice(-8), base = name.replace(/[A-Za-z]$/, '');
   setMsg('m-reg', '등록하는 중…');
   stuAll().then(function(rows){
-    var warns = [], used = {}, maxSeq = 0, same = [];
+    var warns = [], used = {}, maxSeq = 0, same = [], nameHit = false;
     rows.forEach(function(s){
       maxSeq = Math.max(maxSeq, s.seq || 0); if (s.code) used[s.code] = 1;
       if (!s.name || LEFT_RE.test(String(s.enrolled || ''))) return;
@@ -1429,6 +1532,7 @@ function doRegister(r, force){
       // 이미 등록된 같은 학생(이름·학부모님 번호·학교가 모두 같음)은 '그래도 등록하기'로도 넘기지 않는다
       // (2026-12-12 원장님 — 12/6 [바로 등록]한 이윤서를 12/10 입학 화면에서 다시 등록해 기록이 둘이 됐다)
       if (s.name.replace(/[A-Za-z]$/, '') === base && String(s.student_id || '').replace(/^'/, '') === sid && schShort(s.school) === schShort(school)){ same.push(s); return; }
+      if (s.name === name || (base === name && s.name.replace(/[A-Za-z]$/, '') === base)) nameHit = true;
       if (s.name === name) warns.push('같은 이름의 재원생이 있습니다: ' + who + ' — 동명이인이면 이름 뒤에 A·B를 붙여 등록하세요.');
       // 새 이름에 이미 A·B를 붙였으면(이윤서B) 기존 이윤서·이윤서A 와 구분된 것이라 묻지 않는다(2026-12-11 원장님 — 붙였는데도 막혔다)
       else if (base === name && s.name.replace(/[A-Za-z]$/, '') === base) warns.push('이름이 비슷한 재원생이 있습니다: ' + who + ' — 다른 학생이면 이름 뒤에 다른 알파벳(B·C)을 붙여 등록하세요.');
@@ -1441,8 +1545,12 @@ function doRegister(r, force){
         (same.length === 1 ? '<div style="margin-top:8px"><button class="btn main" data-reg="link:' + same[0].id + '">이미 등록된 학생으로 입학 처리</button></div>' : '') + '</div>';
       setMsg('m-reg', '이미 등록된 학생이라 새로 등록하지 않았습니다.', 'err'); return;
     }
+    var nx = (!asName && nameHit) ? nextSuffixName(base, rows) : '';
+    if (nx) warns.push('다른 학생이면 [' + nx + '(으)로 등록하기]를 눌러 주세요. 대기 명단의 이름도 ' + nx + '(으)로 바뀝니다.');
     if (warns.length && !force){
-      $('g-warn').innerHTML = '<div class="note warn"><b>확인해 주세요</b><ul style="margin:6px 0">' + warns.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('') + '</ul><button class="btn red" data-reg="force">그래도 등록하기</button></div>';
+      $('g-warn').innerHTML = '<div class="note warn"><b>확인해 주세요</b><ul style="margin:6px 0">' + warns.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' +
+        (nx ? '<button class="btn main" data-reg="as:' + esc(nx) + '">' + esc(nx) + '(으)로 등록하기</button> ' : '') +
+        '<button class="btn red" data-reg="' + (asName ? 'forceas:' + esc(asName) : 'force') + '">그래도 등록하기</button></div>';
       setMsg('m-reg', ''); return;
     }
     var token; do { token = randTok(); } while (used[token]);
@@ -1458,6 +1566,7 @@ function doRegister(r, force){
       act('신입 등록', name + ' (' + school + ' ' + grade + ')', '입학 메뉴', true);
       S.fil = '입학';
       var rb = { status: '입학', done_note: '입학 메뉴에서 등록 · ' + todayKst(), done_by_name: myName(), updated_by_name: myName() };
+      if (name !== String(r.name || '').trim()) rb.name = name;   // 다음 알파벳으로 등록했으면 대기 명단 이름도
       if (stu && stu.id && 'student_id' in r) rb.student_id = stu.id;
       return patchRow(r, rb, '등록 · 입학');
     }).then(function(){ drawDet(); var e = $('det').querySelector('[data-place]'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
@@ -1506,9 +1615,15 @@ function nsMins(t){
 function nsYmd(d){ return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
 function nsWed(d){ return new Date(d.getTime() + (2 - (d.getUTCDay() + 6) % 7) * 864e5); }
 function nsTokPlain(t){ return String(t).replace(/^\s*\([^)]*\)\s*/, '').replace(/\(.*\)$/, ''); }
+// 반마다 등원 시작일(이름 뒤 'M/D부터') — 반이 달라 시작일이 다르면 그 반은 그 날부터만 첫 수업 후보(PR #454 Codex 검토)
 function nsStartOf(tt, nm){
+  var st = '', now = false;
+  tt.forEach(function(c){ var v = nsClassStart(c, nm); if (!v) now = true; else if (!st || v < st) st = v; });
+  return now ? '' : st;   // 시작일 없는 반이 있으면 오늘부터 찾는다
+}
+function nsClassStart(c, nm){
   var st = '';
-  tt.forEach(function(c){ String(c.roster || '').split(/\s+/).forEach(function(t){
+  [c].forEach(function(c){ String(c.roster || '').split(/\s+/).forEach(function(t){
     if (nsTokPlain(t) !== nm) return; var m = /\((\d{1,2})\/(\d{1,2})부터\)$/.exec(t); if (!m) return;
     var y = todayKst().slice(0, 4), v = y + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
     if (v < todayKst() && (Date.parse(todayKst()) - Date.parse(v)) > 180 * 864e5) v = (+y + 1) + v.slice(4);
@@ -1516,7 +1631,7 @@ function nsStartOf(tt, nm){
   }); });
   return st;
 }
-function nsFirst(picks, P, grade, startYmd){
+function nsFirst(picks, P, grade, startYmd, nm, off){
   var t = todayKst(), fromToday = !(startYmd && startYmd > t), base = new Date((fromToday ? t : startYmd) + 'T00:00:00Z');
   var kst = new Date(Date.now() + 9 * 3600e3), nowM = kst.getUTCHours() * 60 + kst.getUTCMinutes();
   for (var i = 0; i < 28; i++){
@@ -1525,6 +1640,9 @@ function nsFirst(picks, P, grade, startYmd){
     picks.forEach(function(c){
       if (String(c.day || '').charAt(0) !== dayCh) return;
       if (P && c.book && c.book !== bk) return;
+      var ymd = nsYmd(d), cs = nm ? nsClassStart(c, nm) : '';
+      if (cs && ymd < cs) return;                                 // 이 반은 아직 등원 전
+      if (off && off[c.class_id + '|' + ymd]) return;              // 그 날 휴강·옮긴 수업(messenger loadLessons 와 같은 기록)
       var m = nsMins(c.start_time);
       if (fromToday && i === 0 && m <= nowM) return;
       if (!best || m < best.m) best = { m: m, c: c };
@@ -1547,14 +1665,16 @@ function nsLoadStu(r){
 function fillNs(r){
   var box = $('ns-box'); if (!box) return;
   var nm = (S.reg && S.reg.wid === r.id && S.reg.name) || r.name, nowG = shiftGrade(r.grade, nowYear() - (r.year || nowYear()));
-  Promise.all([nsLoadStu(r), loadTT(), sb('GET', '/tt_period?select=week_wednesday,book,overrides&week_wednesday=gte.' + nsYmd(nsWed(new Date(todayKst() + 'T00:00:00Z'))) + '&limit=20').catch(function(){ return null; })])
+  Promise.all([nsLoadStu(r), loadTT(), sb('GET', '/tt_period?select=week_wednesday,book,overrides&week_wednesday=gte.' + nsYmd(nsWed(new Date(todayKst() + 'T00:00:00Z'))) + '&limit=20').catch(function(){ return null; }),
+      sb('GET', '/tt_log?select=kind,from_class_id,apply_date&kind=in.(' + encodeURIComponent('주간반휴강,주간반이동') + ')&apply_date=gte.' + todayKst() + '&limit=1000').catch(function(){ return null; })])
   .then(function(a){
     if (!$('ns-box') || !cur() || cur().id !== r.id) return;
     var stu = a[0], tt = a[1] || [], P = null;
     if (a[2]){ P = {}; a[2].forEach(function(x){ P[String(x.week_wednesday).slice(0, 10)] = x; }); }
     if (!stu){ $('ns-box').innerHTML = '<div class="admalim"><div class="ah">신입생 안내 알림톡</div><div class="note warn">학생정보에서 이 학생을 하나로 찾지 못했습니다 — 슈퍼스타 관리 슈스 링크에서 확인해 주세요.</div></div>'; return; }
     var picks = tt.filter(function(c){ return String(c.roster || '').split(/\s+/).some(function(t){ return nsTokPlain(t) === nm; }); });
-    var f = picks.length ? nsFirst(picks, P, nowG, nsStartOf(picks, nm)) : null;
+    var off = {}; (a[3] || []).forEach(function(x){ if (x.from_class_id && x.apply_date) off[x.from_class_id + '|' + String(x.apply_date).slice(0, 10)] = 1; });
+    var f = picks.length ? nsFirst(picks, P, nowG, nsStartOf(picks, nm), nm, off) : null;
     NS = { r: r, name: nm, token: stu.code || '' };
     var sent = nsSent(r);
     var whos = [['학생', '학생', stu.phone_student], ['학부모1', '학부모님1', stu.phone_parent1], ['학부모2', '학부모님2', stu.phone_parent2]];
@@ -1639,8 +1759,10 @@ function fillPlace(r){
       return '<label class="f">' + label + '<select id="' + id + '"><option value="">배정 안 함</option>' + list.map(ttOpt).join('') + '</select></label>';
     };
     h += '<div class="note">' + esc(stuName) + ' 학생을 반 명단에 넣습니다. 학년 ' + esc(nowG || '—') + ' 반을 먼저 보여 드려요' + (nowG ? '' : ' (지금 학년이 없어 모든 반)') + '.</div>';
-    h += '<div class="plsec" style="border:0;padding-top:4px"><h4>지금 시간표</h4><div class="grid">' + sel('정규', '정규 가 반', 'p-a', '가') + sel('정규', '정규 나 반', 'p-b', '나') + sel('내신', '내신 진도 반', 'p-p', '진도') + sel('내신', '내신 확인 반', 'p-c', '확인') + '</div>' +
-      '<div class="acts"><label class="chk"><input type="checkbox" id="p-pend">입학 예정 (등원 시작일)</label><input type="date" id="p-start" min="' + todayKst() + '" disabled style="border:1px solid #DFE5E1;border-radius:10px;padding:6px 8px"></div></div>';
+    h += '<div class="plsec" style="border:0;padding-top:4px"><h4><span class="sn">1</span>첫 등원일</h4>' +
+      '<div class="acts"><input type="date" id="p-start" min="' + todayKst() + '" style="border:1px solid #DFE5E1;border-radius:10px;padding:8px 10px;font-size:15px"><span class="pl-q" id="pl-q"></span></div>' +
+      '<div class="hn">첫 수업에 오는 날을 골라 주세요. 오늘보다 뒤 날짜면 시간표에 \'이름(M/D부터)\'로 들어가 그날까지 파랗게 보이고, 그날이 지나면 표기가 저절로 지워집니다.</div></div>' +
+      '<div class="plsec" style="border:0;padding-top:4px"><h4><span class="sn">2</span>반 고르기</h4><div class="grid">' + sel('정규', '정규 가 반', 'p-a', '가') + sel('정규', '정규 나 반', 'p-b', '나') + sel('내신', '내신 진도 반', 'p-p', '진도') + sel('내신', '내신 확인 반', 'p-c', '확인') + '</div></div>';
     if (P){
       var list = P.reg.filter(function(c){ return c.grade === planG; });
       var isGa = function(c){ return c.part === '가' || c.part === '문학' || c.part === '수업'; };
@@ -1651,8 +1773,14 @@ function fillPlace(r){
         '<div class="seats">12/14 시간표 개편 때 이 계획대로 새 반이 만들어집니다. 개편 전에 등록한 학생은 여기에도 꼭 넣어 주세요.</div>'
         : '<div class="seats">계획에 ' + esc(planG || '이 학년') + ' 반이 없습니다.</div>') + '</div>';
     }
-    h += '<div class="acts"><button class="btn main" data-place="1">시간표에 넣기</button><span class="msg" id="m-pl"></span></div>';
+    h += '<div class="acts"><span class="sn">3</span><button class="btn main" data-place="1">시간표에 넣기</button><span class="msg" id="m-pl"></span></div>';
     $('pl-box').innerHTML = h;
+    var pl = plOf(r);
+    [['a', 'p-a', '정규'], ['b', 'p-b', '정규'], ['p', 'p-p', '내신'], ['c', 'p-c', '내신']].forEach(function(x){
+      var v = pl[x[0]], el = $(x[1]); if (!v || !el) return;
+      if ([].some.call(el.options, function(o){ return o.value === x[2] + '|' + v; })){ el.value = x[2] + '|' + v; el.insertAdjacentHTML('afterend', '<span class="hn">상담 때 정한 반이에요</span>'); }
+    });
+    plQuick();
   }, function(e){ if ($('pl-box')) $('pl-box').innerHTML = '<div class="note warn">반 목록을 불러오지 못했습니다 — ' + esc(e.message) + '</div>'; });
 }
 function ttPick(id){ var v = $(id) && $(id).value; if (!v) return null; var p = v.split('|'); return (S.tt || []).filter(function(c){ return c.book === p[0] && c.class_id === p[1]; })[0] || null; }
@@ -1667,14 +1795,39 @@ function ttAppend(nm, c, tok){
   });
 }
 function md(ymd){ return (+ymd.slice(5, 7)) + '/' + (+ymd.slice(8, 10)); }
+/* 첫 등원일 빠른 고르기 — 고른 반들의 다음 수업 날짜(2026-12-22 원장님 "등록을 하면 첫등원일을 정하고 그 후 시간표에 반영") */
+function plNextYmd(day){
+  var w = NS_DAYS.indexOf(String(day || '').charAt(0)); if (w < 0) return '';
+  var t = todayKst(), d = new Date(t + 'T00:00:00Z');
+  for (var i = 0; i < 14; i++){ var x = new Date(d.getTime() + i * 864e5); if (x.getUTCDay() === w) return x.toISOString().slice(0, 10); }
+  return '';
+}
+function plQuick(){
+  var box = $('pl-q'); if (!box) return;
+  var seen = {}, out = [];
+  ['p-a', 'p-b', 'p-p', 'p-c'].forEach(function(id){ var c = ttPick(id); if (!c) return; var y = plNextYmd(c.day); if (y && !seen[y]){ seen[y] = 1; out.push({ y: y, c: c }); } });
+  out.sort(function(a, b){ return a.y < b.y ? -1 : 1; });
+  box.innerHTML = out.map(function(o){ return '<button type="button" class="qp" data-plq="' + o.y + '">' + md(o.y) + ' (' + NS_DAYS[new Date(o.y + 'T00:00:00Z').getUTCDay()] + ')' + (o.y === todayKst() ? ' 오늘' : '') + ' · ' + esc(o.c.name) + '</button>'; }).join('');
+}
 function doPlace(r){
+  // 등록한 학생(대기 줄 student_id)이 있으면 그 학생의 이름·학교·번호로 — 대기 이름과 다르게 등록했어도 다른 학생에 잇지 않게
+  if (!(S.reg && S.reg.wid === r.id) && r.student_id){
+    setMsg('m-pl', '등록한 학생을 확인하는 중…');
+    sb('GET', '/students?id=eq.' + r.student_id + '&select=id,name,school,grade,code').then(function(rows){
+      var s0 = rows && rows[0]; if (!s0){ setMsg('m-pl', '등록한 학생 정보를 찾지 못했습니다. 슈스 링크에서 확인해 주세요.', 'err'); return; }
+      S.reg = { wid: r.id, token: s0.code, name: s0.name, stuId: s0.id, school: s0.school, grade: s0.grade }; doPlace(r);
+    }, function(e){ setMsg('m-pl', '등록한 학생을 확인하지 못했습니다 — ' + e.message, 'err'); });
+    return;
+  }
   var nm = (S.reg && S.reg.wid === r.id && S.reg.name) || r.name, school = (S.reg && S.reg.wid === r.id && S.reg.school) || r.school;
   var picks = [['p-a', 'class_a'], ['p-b', 'class_b'], ['p-p', 'naeshin_a'], ['p-c', 'naeshin_b']].map(function(p){ return { c: ttPick(p[0]), col: p[1] }; }).filter(function(p){ return p.c; });
   var ga = $('p27g') ? $('p27g').value : '', na = $('p27n') ? $('p27n').value : '';
-  var start = $('p-pend') && $('p-pend').checked ? $('p-start').value : '';
-  if ($('p-pend') && $('p-pend').checked && !(start > todayKst())){ setMsg('m-pl', '등원 시작일을 오늘보다 뒤 날짜로 골라 주세요.', 'err'); return; }
+  var first = $('p-start') ? $('p-start').value : '';
+  if (!first){ setMsg('m-pl', '1. 첫 등원일을 먼저 골라 주세요.', 'err'); var ps = $('p-start'); if (ps) ps.focus(); return; }
+  if (first < todayKst()){ setMsg('m-pl', '첫 등원일은 오늘이나 그 뒤 날짜로 골라 주세요.', 'err'); return; }
   if (!picks.length && !ga && !na){ setMsg('m-pl', '반을 하나 이상 골라 주세요.', 'err'); return; }
-  var tok = start ? nm + '(' + md(start) + '부터)' : nm, reason = '신입 등록(입학 메뉴)' + (start ? ' · ' + md(start) + '부터 등원' : '');
+  var start = first > todayKst() ? first : '';
+  var tok = start ? nm + '(' + md(start) + '부터)' : nm, reason = '신입 등록(입학 메뉴) · 첫 등원 ' + md(first);
   var ok = [], fail = [], chain = Promise.resolve(), slots = {};
   setMsg('m-pl', '넣는 중…');
   picks.forEach(function(p){
@@ -1695,7 +1848,7 @@ function doPlace(r){
   chain.then(function(){
     S.tt = null; S.plan = null;
     act('시간표 배치', nm, ok.join(', '), true);
-    patchRow(r, { done_note: (r.done_note || '') + ' · 시간표 ' + ok.length + '곳' }, '시간표 배치 · ' + ok.join(', ')).catch(function(){});
+    patchRow(r, { done_note: (r.done_note || '') + ' · 시간표 ' + ok.length + '곳' }, '시간표 배치 · 첫 등원 ' + md(first) + ' · ' + ok.join(', ')).catch(function(){});
     fillNs(r);
     setMsg('m-pl', (ok.length ? '✓ 넣었습니다: ' + ok.join(', ') : '') + (fail.length ? ' — 못 넣은 반: ' + fail.join(', ') : ''), fail.length ? 'err' : 'ok');
   });
@@ -1749,8 +1902,9 @@ function saveNew(){
 document.addEventListener('click', function(e){
   var hs = !e.target.closest('button,a,input,select,label') && e.target.closest('h2[data-step],#flow span[data-jump]');
   if (hs && cur()){ var rr = cur(), sn = +(hs.getAttribute('data-step') || hs.getAttribute('data-jump'));
-    if (hs.hasAttribute('data-jump')){ S.open = S.open || {}; if (sn > 1) S.open[sn] = true; drawDet(); var tgt = document.querySelectorAll('#det .step')[sn - 1]; if (tgt) tgt.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
-    if (sn !== curStep(rr)){ S.open = S.open || {}; S.open[sn] = !S.open[sn]; drawDet(); } return; }
+    // 펼치기·접기는 그 단계 표시만 바꾼다 — 상세 화면을 다시 그리면 저장 전 입력(통화 메모·의견 등)이 사라진다(PR #451 Codex 검토)
+    if (hs.hasAttribute('data-jump')){ S.open = S.open || {}; if (sn > 1){ S.open[sn] = true; stepFold(sn, false); } var tgt = document.querySelectorAll('#det .step')[sn - 1]; if (tgt) tgt.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (sn !== curStep(rr)){ S.open = S.open || {}; S.open[sn] = !S.open[sn]; stepFold(sn, !S.open[sn]); } return; }
   var t = e.target.closest('button,a'); if (!t) return;
   var r = cur(), d = t.dataset;
   if (d.fil){ S.fil = d.fil; drawFil(); drawList(); return; }
@@ -1799,12 +1953,15 @@ document.addEventListener('click', function(e){
   else if (d.copy){ (navigator.clipboard ? navigator.clipboard.writeText(d.copy) : Promise.reject()).then(function(){ t.textContent = '복사됨'; }, function(){ prompt('주소를 복사해 주세요', d.copy); }); }
   else if (d.delres){ if (confirm('이 응시 기록을 지울까요?')) sb('DELETE', '/adm_results?id=eq.' + d.delres, null, 'return=minimal').then(function(){ return loadResults(r.id); }).then(drawDet); }
   else if (d.reg && d.reg.indexOf('link:') === 0) linkRegister(r, Number(d.reg.slice(5)));
+  else if (d.reg && d.reg.indexOf('as:') === 0) doRegister(r, false, d.reg.slice(3));
+  else if (d.reg && d.reg.indexOf('forceas:') === 0) doRegister(r, true, d.reg.slice(8));
   else if (d.reg) doRegister(r, d.reg === 'force');
   else if (d.place) doPlace(r);
+  else if (d.plq){ var ps = $('p-start'); if (ps){ ps.value = d.plq; document.querySelectorAll('[data-plq]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-plq') === d.plq); }); } }
 });
 document.addEventListener('change', function(e){
   if (e.target.id === 't-key' && cur()){ (S.tkeys = S.tkeys || {})[cur().id] = e.target.value; drawDet(); return; }
-  if (e.target.id === 'p-pend'){ $('p-start').disabled = !e.target.checked; if (!e.target.checked) $('p-start').value = ''; }
+  if (/^p-[abpc]$/.test(e.target.id)) plQuick();
 });
 document.addEventListener('input', function(e){ if (e.target && (e.target.id === 'ns-first' || e.target.id === 'ns-place')) nsPreview(); });
 $('q').addEventListener('input', function(){ S.q = this.value.trim(); drawList(); });

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
 <title>어휘 테스트 · 슈국 티쳐스</title>
 <script src="assets/teacher-auth.js" data-mode="protected"></script>
+<script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
 <meta name="description" content="이수경국어 어휘 테스트 교사용 — 결과 확인 / 종합 문제 출제" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -57,6 +58,7 @@
   .toggle-box{background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--radius);
     padding:18px 20px;margin-bottom:16px;}
   .t-label{font-family:"Gowun Batang",serif;font-weight:700;font-size:1.05rem;margin:0;color:var(--ink);}
+  .t-sub{font-weight:400;color:var(--ink-soft);}
   .t-state{margin:4px 0 0;font-size:.84rem;color:var(--ink-soft);line-height:1.5;}
   .t-state.on{color:var(--accent);}
   .t-state.off{color:#B4544A;}
@@ -73,6 +75,27 @@
   .t-btn:disabled{opacity:.55;cursor:default;}
   .t-btn:active{opacity:.85;}
 
+  /* 참여 안내 알림톡 (2026-12-18 원장님 "어휘테스트를 열고 이 화면에서 바로 알림톡") */
+  .al-open{margin-top:12px;border:none;border-radius:999px;padding:8px 16px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;background:#EDE4F4;color:#5A4A6A;}
+  .al-open[hidden]{display:none;}
+  .al{display:none;margin-top:12px;padding:14px 16px;border-radius:14px;background:#F6F3F9;font-size:.88rem;line-height:1.6;}
+  .al.show{display:block;}
+  .al .al-h{font-weight:700;color:#5A4A6A;margin:0 0 8px;}
+  .al .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0;}
+  .al .lb{font-size:.78rem;font-weight:700;color:var(--ink-soft);min-width:52px;}
+  .al label.ck{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:999px;padding:4px 11px;cursor:pointer;font-size:.84rem;}
+  .al label.ck input{margin:0;accent-color:#5A4A6A;}
+  .al input.tt{flex:1;min-width:160px;font:inherit;font-size:.9rem;border:1.5px solid var(--line);border-radius:9px;padding:7px 10px;}
+  .al .sum{margin:8px 0 6px;color:var(--ink);font-weight:700;}
+  .al .note{color:var(--ink-soft);font-size:.8rem;}
+  .al .pv{white-space:pre-wrap;background:#FFF9EC;border-radius:10px;padding:10px 12px;font-size:.82rem;color:#4a4232;margin:6px 0;}
+  .al .al-go{margin:6px 0 0;}
+  .al .send{border:none;border-radius:11px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;background:#5A4A6A;color:#fff;}
+  .al .send:disabled{opacity:.5;cursor:default;}
+  .al .x{margin-left:6px;border:none;background:none;color:var(--ink-soft);font:inherit;font-size:.84rem;cursor:pointer;text-decoration:underline;}
+  .al .res{margin-top:8px;font-weight:700;}
+  .al .res.ok{color:#2F6B55;} .al .res.bad{color:#B4544A;}
+
   @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
 </style>
 </head>
@@ -88,16 +111,30 @@
     <p class="intro">결과 확인과 종합 문제 출제를 선택하세요.</p>
   </header>
 
-  <!-- 학생 페이지 어휘 테스트 켜기/끄기 + 열린 주차 선택 -->
-  <div class="toggle-box">
-    <p class="t-label">학생 페이지 어휘 테스트</p>
-    <p class="t-state" id="vocaState">상태 불러오는 중…</p>
+  <!-- 학생 페이지 어휘 테스트 켜기/끄기 + 열린 주차 선택 — 중등·고등 따로 (2026-12-16 원장님) -->
+  <div class="toggle-box" data-level="중등">
+    <p class="t-label">학생 페이지 어휘 테스트 · <b>중등</b> <span class="t-sub">(중1~중3)</span></p>
+    <p class="t-state" id="vocaState-중등">상태 불러오는 중…</p>
     <div class="t-controls">
-      <label class="t-week" for="vocaWeekSel">열린 주차
-        <select id="vocaWeekSel" disabled><option>…</option></select>
+      <label class="t-week" for="vocaWeekSel-중등">열린 주차
+        <select id="vocaWeekSel-중등" disabled><option>…</option></select>
       </label>
-      <button type="button" class="t-btn" id="vocaBtn" disabled>…</button>
+      <button type="button" class="t-btn" id="vocaBtn-중등" disabled>…</button>
     </div>
+    <button type="button" class="al-open" id="alOpen-중등" hidden>중등 학생에게 참여 안내 알림톡 보내기</button>
+    <div class="al" id="al-중등"></div>
+  </div>
+  <div class="toggle-box" data-level="고등">
+    <p class="t-label">학생 페이지 어휘 테스트 · <b>고등</b> <span class="t-sub">(고1~고3)</span></p>
+    <p class="t-state" id="vocaState-고등">상태 불러오는 중…</p>
+    <div class="t-controls">
+      <label class="t-week" for="vocaWeekSel-고등">열린 주차
+        <select id="vocaWeekSel-고등" disabled><option>…</option></select>
+      </label>
+      <button type="button" class="t-btn" id="vocaBtn-고등" disabled>…</button>
+    </div>
+    <button type="button" class="al-open" id="alOpen-고등" hidden>고등 학생에게 참여 안내 알림톡 보내기</button>
+    <div class="al" id="al-고등"></div>
   </div>
 
   <div class="list">
@@ -135,55 +172,72 @@
 
 <script>
   // 리포트 백엔드(어휘 켜기/끄기 + 열린 주차 저장). s.html 과 동일한 엔드포인트.
+  // 중등·고등을 따로 켠다(2026-12-16 원장님 "중등 고등으로 구분") — 설정 항목 '어휘 테스트 중등' 등,
+  // 급 항목이 비어 있으면 공통 항목('어휘 테스트'·'어휘 주차')을 그대로 쓴다(백엔드 vocaCfg_).
   var REPORT_URL = "https://script.google.com/macros/s/AKfycbzhCncBwn-JlqXARC3wfrWUCuNHzlNK2df0bdhx-w78Xr8mzYUcIYZOJdRi9N4bHtsb/exec";
   var MAX_WEEK = 40;
-  var stateEl = document.getElementById("vocaState");
-  var btnEl = document.getElementById("vocaBtn");
-  var weekSel = document.getElementById("vocaWeekSel");
-  var vocaOpen = null, vocaWeek = null, savedPw = null;
+  var LEVELS = ["중등", "고등"];
+  var savedPw = null;
+  var ST = {};   // level → { open:true|false|null, week:n|null }
+  LEVELS.forEach(function(lv){ ST[lv] = { open: null, week: null }; });
+
+  function el(id, lv){ return document.getElementById(id + "-" + lv); }
 
   // 주차 드롭다운 채우기 (미설정 + 1~MAX_WEEK주차)
-  (function fillWeeks(){
+  LEVELS.forEach(function(lv){
     var html = '<option value="">주차 미설정</option>';
     for(var i=1;i<=MAX_WEEK;i++) html += '<option value="'+i+'">'+i+'주차</option>';
-    weekSel.innerHTML = html;
-  })();
+    el("vocaWeekSel", lv).innerHTML = html;
+  });
 
-  function render(){
-    if(vocaOpen === null){
+  function render(lv){
+    var stateEl = el("vocaState", lv), btnEl = el("vocaBtn", lv), weekSel = el("vocaWeekSel", lv);
+    var st = ST[lv];
+    if(st.open === null){
       stateEl.textContent = "상태를 불러올 수 없어요"; stateEl.className = "t-state";
       btnEl.textContent = "다시 시도"; btnEl.className = "t-btn"; btnEl.disabled = false;
       weekSel.disabled = true; return;
     }
-    var wkTxt = (vocaWeek >= 1) ? (vocaWeek + "주차") : "주차 미설정";
-    stateEl.textContent = vocaOpen
-      ? ("지금 켜져 있어요 — 학생은 " + wkTxt + " 시험만 열려요")
-      : "지금 꺼져 있어요 — 학생 카드가 '준비 중'으로 보여요";
-    stateEl.className = "t-state " + (vocaOpen ? "on" : "off");
-    btnEl.textContent = vocaOpen ? "끄기" : "켜기";
-    btnEl.className = "t-btn " + (vocaOpen ? "off" : "");
+    var wkTxt = (st.week >= 1) ? (st.week + "주차") : "주차 미설정";
+    stateEl.textContent = st.open
+      ? ("지금 켜져 있어요 — " + lv + " 학생은 " + wkTxt + " 시험만 열려요")
+      : ("지금 꺼져 있어요 — " + lv + " 학생 카드가 '준비 중'으로 보여요");
+    stateEl.className = "t-state " + (st.open ? "on" : "off");
+    btnEl.textContent = st.open ? "끄기" : "켜기";
+    btnEl.className = "t-btn " + (st.open ? "off" : "");
     btnEl.disabled = false;
-    weekSel.value = (vocaWeek >= 1) ? String(vocaWeek) : "";
+    weekSel.value = (st.week >= 1) ? String(st.week) : "";
     weekSel.disabled = false;
+    el("alOpen", lv).hidden = !(st.open && st.week >= 1) || el("al", lv).classList.contains("show");
+    if(!st.open) alClose(lv);
+  }
+  function renderAll(){ LEVELS.forEach(render); }
+
+  // 서버 응답(levels{중등,고등})을 ST에 담는다 — 옛 배포본(levels 없음)이면 공통 값을 둘 다에
+  function take(d){
+    LEVELS.forEach(function(lv){
+      var x = (d && d.levels && d.levels[lv]) ? d.levels[lv] : d;
+      ST[lv] = { open: !!x.open, week: x.week || null };
+    });
   }
 
   function load(){
-    btnEl.disabled = true; btnEl.textContent = "…"; weekSel.disabled = true;
+    LEVELS.forEach(function(lv){ el("vocaBtn", lv).disabled = true; el("vocaBtn", lv).textContent = "…"; el("vocaWeekSel", lv).disabled = true; });
     fetch(REPORT_URL + "?action=vocaStatus&t=" + Date.now())
       .then(function(r){ return r.json(); })
       .then(function(d){
-        if(d && d.result === "success"){ vocaOpen = !!d.open; vocaWeek = d.week || null; }
-        else { vocaOpen = null; }
-        render();
+        if(d && d.result === "success") take(d);
+        else LEVELS.forEach(function(lv){ ST[lv].open = null; });
+        renderAll();
       })
-      .catch(function(){ vocaOpen = null; render(); });
+      .catch(function(){ LEVELS.forEach(function(lv){ ST[lv].open = null; }); renderAll(); });
   }
 
   // 비밀번호: 한 번 맞으면 세션 동안 기억(매번 묻지 않음)
   function getPw(){ return savedPw !== null ? savedPw : prompt("비밀번호를 입력하세요"); }
 
   /* 수파베이스 미러 (2026-08-23 DB 이전) — 어휘 설정을 미러(report_config)에도 반영
-   * (학생 페이지 s.html이 읽음). 실패해도 무해 — 일일 점검이 복구. */
+   * (학생 페이지 s.html·voca_submit이 읽음). 실패해도 무해 — 일일 점검이 복구. */
   function sbMirrorVocaConfig(key, value){
     try {
       var K = "sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT";
@@ -196,37 +250,39 @@
     } catch (e) {}
   }
 
-  btnEl.addEventListener("click", function(){
-    if(vocaOpen === null){ load(); return; }
+  function toggle(lv){
+    var btnEl = el("vocaBtn", lv);
+    if(ST[lv].open === null){ load(); return; }
     var pw = getPw(); if(pw === null || pw === "") return;
-    var target = vocaOpen ? 0 : 1;
+    var target = ST[lv].open ? 0 : 1;
     btnEl.disabled = true; btnEl.textContent = "처리 중…";
-    fetch(REPORT_URL + "?action=setVoca&open=" + target + "&pw=" + encodeURIComponent(pw) + "&t=" + Date.now())
+    fetch(REPORT_URL + "?action=setVoca&level=" + encodeURIComponent(lv) + "&open=" + target + "&pw=" + encodeURIComponent(pw) + "&t=" + Date.now())
       .then(function(r){ return r.json(); })
       .then(function(d){
-        if(d && d.result === "success"){ savedPw = pw; vocaOpen = !!d.open; sbMirrorVocaConfig("어휘 테스트", d.open ? "열림" : "중단"); render(); }
-        else if(d && d.message === "unauthorized"){ savedPw = null; alert("비밀번호가 틀렸어요."); render(); }
-        else { alert("문제가 생겼어요. 다시 시도해 주세요."); render(); }
+        if(d && d.result === "success"){ savedPw = pw; ST[lv].open = !!d.open; sbMirrorVocaConfig("어휘 테스트 " + lv, d.open ? "열림" : "중단"); render(lv); if(d.open && ST[lv].week >= 1) alShow(lv, true); }
+        else if(d && d.message === "unauthorized"){ savedPw = null; alert("비밀번호가 틀렸어요."); render(lv); }
+        else { alert("문제가 생겼어요. 다시 시도해 주세요."); render(lv); }
       })
-      .catch(function(){ alert("연결에 실패했어요."); render(); });
-  });
-
-  function saveWeek(w){
-    var pw = getPw(); if(pw === null || pw === ""){ render(); return; }
-    weekSel.disabled = true;
-    fetch(REPORT_URL + "?action=setVocaWeek&w=" + encodeURIComponent(w) + "&pw=" + encodeURIComponent(pw) + "&t=" + Date.now())
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        if(d && d.result === "success"){ savedPw = pw; vocaWeek = d.week; sbMirrorVocaConfig("어휘 주차", d.week == null ? "" : d.week); render(); }
-        else if(d && d.message === "unauthorized"){ savedPw = null; alert("비밀번호가 틀렸어요."); render(); }
-        else { alert("문제가 생겼어요. 다시 시도해 주세요."); render(); }
-      })
-      .catch(function(){ alert("연결에 실패했어요."); render(); });
+      .catch(function(){ alert("연결에 실패했어요."); render(lv); });
   }
 
-  weekSel.addEventListener("change", function(){
+  function saveWeek(lv, w){
+    var pw = getPw(); if(pw === null || pw === ""){ render(lv); return; }
+    el("vocaWeekSel", lv).disabled = true;
+    fetch(REPORT_URL + "?action=setVocaWeek&level=" + encodeURIComponent(lv) + "&w=" + encodeURIComponent(w) + "&pw=" + encodeURIComponent(pw) + "&t=" + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d && d.result === "success"){ savedPw = pw; ST[lv].week = d.week; sbMirrorVocaConfig("어휘 주차 " + lv, d.week == null ? "" : d.week); render(lv); }
+        else if(d && d.message === "unauthorized"){ savedPw = null; alert("비밀번호가 틀렸어요."); render(lv); }
+        else { alert("문제가 생겼어요. 다시 시도해 주세요."); render(lv); }
+      })
+      .catch(function(){ alert("연결에 실패했어요."); render(lv); });
+  }
+
+  function changeWeek(lv){
+    var weekSel = el("vocaWeekSel", lv);
     var w = weekSel.value;
-    if(!w){ render(); return; }   // '주차 미설정' 선택은 되돌림
+    if(!w){ render(lv); return; }   // '주차 미설정' 선택은 되돌림
     weekSel.disabled = true;
 
     // 저장 전에 서버의 현재 설정을 새로 확인 — 오래된 화면이 최신 값을 덮어쓰지 않도록.
@@ -234,31 +290,184 @@
       .then(function(r){ return r.json(); })
       .then(function(st){
         if(!(st && st.result === "success")) throw new Error("status");
-        var serverWeek = st.week || null;
-        vocaOpen = !!st.open;
+        var x = (st.levels && st.levels[lv]) ? st.levels[lv] : st;
+        var serverWeek = x.week || null;
+        var mine = ST[lv].week;
+        ST[lv].open = !!x.open;
 
-        if(String(serverWeek || "") !== String(vocaWeek || "")){
+        if(String(serverWeek || "") !== String(mine || "")){
           // 이 화면이 낡았음 — 저장하지 않고 최신 상태로 갱신만.
-          vocaWeek = serverWeek;
-          render();
-          alert("이 화면이 오래되어 최신 설정과 달랐어요.\n현재 설정(" + (serverWeek >= 1 ? serverWeek + "주차" : "주차 미설정") + ")으로 새로고침했어요.\n바꾸시려면 다시 선택해 주세요.");
+          ST[lv].week = serverWeek;
+          render(lv);
+          alert("이 화면이 오래되어 최신 설정과 달랐어요.\n현재 설정(" + lv + " " + (serverWeek >= 1 ? serverWeek + "주차" : "주차 미설정") + ")으로 새로고침했어요.\n바꾸시려면 다시 선택해 주세요.");
           return;
         }
-        if(String(w) === String(serverWeek)){ render(); return; }  // 이미 그 주차
+        if(String(w) === String(serverWeek)){ render(lv); return; }  // 이미 그 주차
 
-        var curTxt = (vocaWeek >= 1) ? (vocaWeek + "주차") : "주차 미설정";
-        if(!confirm("어휘 주차를 " + curTxt + " → " + w + "주차로 변경할까요?\n학생 페이지에 바로 반영됩니다.")){ render(); return; }
-        saveWeek(w);
+        var curTxt = (mine >= 1) ? (mine + "주차") : "주차 미설정";
+        if(!confirm(lv + " 어휘 주차를 " + curTxt + " → " + w + "주차로 변경할까요?\n" + lv + " 학생 페이지에 바로 반영됩니다.")){ render(lv); return; }
+        saveWeek(lv, w);
       })
       .catch(function(){
-        if(confirm("현재 설정을 확인하지 못했어요.\n그래도 " + w + "주차로 변경할까요?")) saveWeek(w);
-        else render();
+        if(confirm("현재 설정을 확인하지 못했어요.\n그래도 " + lv + " " + w + "주차로 변경할까요?")) saveWeek(lv, w);
+        else render(lv);
       });
+  }
+
+  LEVELS.forEach(function(lv){
+    el("vocaBtn", lv).addEventListener("click", function(){ toggle(lv); });
+    el("vocaWeekSel", lv).addEventListener("change", function(){ changeWeek(lv); });
   });
 
   // 다른 탭/기기에 갔다가 돌아오면 최신 설정을 다시 불러온다 (낡은 화면 방지)
   document.addEventListener("visibilitychange", function(){
     if(document.visibilityState === "visible") load();
+  });
+
+  /* ===== 참여 안내 알림톡 (2026-12-18 원장님 "어휘테스트를 열고 이 화면에서 바로 알림톡을 보낼 수 있도록") =====
+   * 승인된 템플릿 '어휘 테스트 참여 안내'(notice_voca, 변수 학생명·제목·접근코드, 버튼 학생 페이지 링크).
+   * 대상 = 그 급(중등/고등)의 재원생 — 학년 칩으로 고름(고3은 자율 참여라 기본 해제). 자동 발송 없음 — 확인 창 뒤 보낸다.
+   * 보내는 길은 알림톡 보내기(alimtalk.html)와 같다: 리포트 백엔드 alimSend 50건씩, 중복 키 'N:오늘|제목'(같은 날 같은 제목은
+   * 두 번 안 감 — 알림톡 보내기 화면과도 같은 키), 같은 번호는 한 통, 접근코드 없는 학생은 뺀다(버튼이 깨진 링크가 되므로). */
+  var AL_KIND = "notice_voca", AL_PW = "sh", AL_BATCH = 50;
+  var AL_GRADES = { "중등": ["중1","중2","중3"], "고등": ["고1","고2","고3"] };
+  var AL_WHO = [["학생","phone_student","학생"],["학부모1","phone_parent1","학부모님1"],["학부모2","phone_parent2","학부모님2"]];
+  var AL = { stus: null, cfg: null, by: "", st: {} };
+  var SB_REST = "https://bangdbhqpphqqdwcledg.supabase.co/rest/v1", SB_PUB = "sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT";
+  if(window.TeacherAuth && TeacherAuth.ready) TeacherAuth.ready.then(function(c){ var pf = c && c.profile; AL.by = String((pf && (pf.display_name || pf.login_id)) || "").trim().replace(/\s*(선생님|쌤|T)$/, ""); }).catch(function(){});
+  function alEsc(x){ return String(x == null ? "" : x).replace(/[&<>"]/g, function(c){ return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]; }); }
+  function alKst(){ var d = new Date(Date.now() + 9*3600e3), p = function(n){ return ("0"+n).slice(-2); }; return d.getUTCFullYear()+"-"+p(d.getUTCMonth()+1)+"-"+p(d.getUTCDate()); }
+  function alPhone(v){ var d = String(v || "").replace(/\D/g, ""); return /^01\d{8,9}$/.test(d) ? d : ""; }
+  function alGrade(g){ var s = String(g || "").replace(/20\d{2}/, ""), m = s.match(/[1-3]/); if(!m) return ""; return (s.indexOf("중") >= 0 ? "중" : s.indexOf("고") >= 0 ? "고" : "") + m[0]; }
+  function alStus(){
+    if(AL.stus) return Promise.resolve(AL.stus);
+    var out = [], LIM = 1000;
+    function step(off){
+      return fetch(SB_REST + "/students?select=id,name,school,grade,code,enrolled,phone_student,phone_parent1,phone_parent2&order=seq,id&limit=" + LIM + "&offset=" + off,
+        { headers: { apikey: SB_PUB, Authorization: "Bearer " + SB_PUB }, cache: "no-store" })
+        .then(function(r){ if(!r.ok) throw new Error("sb " + r.status); return r.json(); })
+        .then(function(rows){ out = out.concat(rows); return rows.length < LIM ? out : step(off + LIM); });
+    }
+    return step(0).then(function(rows){
+      AL.stus = rows.filter(function(r){ return String(r.name || "").trim() && !/^(퇴원|n|no|off|x|중단|비재원|졸업)$/i.test(String(r.enrolled || "").trim()); })
+        .map(function(r){ r.g = alGrade(r.grade); r.name = String(r.name).trim(); r.code = String(r.code || "").trim(); return r; });
+      return AL.stus;
+    });
+  }
+  function alCfg(){
+    if(AL.cfg) return Promise.resolve(AL.cfg);
+    return fetch(REPORT_URL + "?action=alimConfig&pw=" + AL_PW + "&t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.json(); })
+      .then(function(d){ if(d && d.result === "success") AL.cfg = d; return d; });
+  }
+  function alState(lv){
+    if(!AL.st[lv]) AL.st[lv] = { grades: AL_GRADES[lv].filter(function(g){ return g !== "고3"; }), who: ["학생","학부모1"], title: "", res: "" };
+    return AL.st[lv];
+  }
+  function alPlan(lv){
+    var st = alState(lv), items = [], nophone = [], nocode = [], same = 0, seen = {}, n = 0;
+    (AL.stus || []).forEach(function(s){
+      if(st.grades.indexOf(s.g) < 0) return;
+      n++;
+      if(!s.code){ nocode.push(s.name); return; }
+      var any = false;
+      AL_WHO.forEach(function(w){
+        if(st.who.indexOf(w[0]) < 0) return;
+        var to = alPhone(s[w[1]]); if(!to) return;
+        any = true;
+        if(seen[to]){ same++; return; }
+        seen[to] = 1; items.push({ student: s.name, to: to, who: w[0], code: s.code });
+      });
+      if(!any) nophone.push(s.name);
+    });
+    return { n: n, items: items, nophone: nophone, nocode: nocode, same: same };
+  }
+  function alTitle(lv){ var st = alState(lv); return (st.title || "").trim() || (ST[lv].week + "주차 어휘 테스트"); }
+  function alDraw(lv){
+    var box = el("al", lv), st = alState(lv);
+    if(!AL.stus || !AL.cfg){ box.innerHTML = '<p class="al-h">참여 안내 알림톡</p><p class="note">명단과 알림톡 설정을 불러오는 중…</p>'; return; }
+    var tpl = AL.cfg.templates && AL.cfg.templates[AL_KIND];
+    if(!AL.cfg.ready || !tpl || !tpl.ready){ box.innerHTML = '<p class="al-h">참여 안내 알림톡</p><p class="note">알림톡 \'어휘 테스트 참여 안내\' 템플릿이 준비되지 않아 보낼 수 없어요.</p><button type="button" class="x" data-al-close>닫기</button>'; return; }
+    var p = alPlan(lv), title = alTitle(lv);
+    var first = p.items[0];
+    var pv = String(tpl.text || "").replace(/#\{([^}]+)\}/g, function(_, k){ return k === "학생명" ? (first ? first.student : "○○○") : k === "제목" ? title : ""; });
+    var h = '<p class="al-h">' + lv + ' 학생에게 참여 안내 알림톡</p>' +
+      '<div class="row"><span class="lb">학년</span>' + AL_GRADES[lv].map(function(g){
+        var c = (AL.stus || []).filter(function(s){ return s.g === g; }).length;
+        return '<label class="ck"><input type="checkbox" data-al-g="' + g + '"' + (st.grades.indexOf(g) >= 0 ? " checked" : "") + '>' + g + ' ' + c + '명</label>'; }).join("") + '</div>' +
+      '<div class="row"><span class="lb">받는 분</span>' + AL_WHO.map(function(w){
+        return '<label class="ck"><input type="checkbox" data-al-w="' + w[0] + '"' + (st.who.indexOf(w[0]) >= 0 ? " checked" : "") + '>' + w[2] + '</label>'; }).join("") + '</div>' +
+      '<div class="row"><span class="lb">제목</span><input class="tt" data-al-t maxlength="60" value="' + alEsc(title) + '"></div>' +
+      '<p class="sum">학생 ' + p.n + '명 · 알림톡 ' + p.items.length + '건</p>' +
+      (p.same ? '<p class="note">같은 번호를 쓰는 형제는 한 통만 보냅니다(' + p.same + '건 줄임).</p>' : "") +
+      (p.nophone.length ? '<p class="note">연락처가 없어 못 보내는 학생 ' + p.nophone.length + '명: ' + alEsc(p.nophone.slice(0, 8).join(", ")) + (p.nophone.length > 8 ? " 외" : "") + '</p>' : "") +
+      (p.nocode.length ? '<p class="note">접근코드가 없어 빼는 학생 ' + p.nocode.length + '명: ' + alEsc(p.nocode.slice(0, 8).join(", ")) + '</p>' : "") +
+      '<div class="pv">' + alEsc(pv) + '</div>' +
+      '<p class="note">같은 날 같은 제목으로는 한 번만 갑니다. 버튼을 눌러야 보내져요.</p>' +
+      '<div class="al-go"><button type="button" class="send" data-al-send' + (p.items.length ? "" : " disabled") + '>알림톡 ' + p.items.length + '건 보내기</button><button type="button" class="x" data-al-close>닫기</button></div>' +
+      (st.res ? '<div class="res ' + (st.resOk ? "ok" : "bad") + '">' + st.res + '</div>' : "");
+    box.innerHTML = h;
+  }
+  function alShow(lv, justOpened){
+    var box = el("al", lv);
+    box.classList.add("show"); el("alOpen", lv).hidden = true;
+    alState(lv).res = justOpened ? (lv + " 어휘 테스트를 켰습니다. 학생들에게 알림톡을 보낼까요?") : "";
+    alState(lv).resOk = true;
+    alDraw(lv);
+    Promise.all([alStus(), alCfg()]).then(function(){ alDraw(lv); })
+      .catch(function(){ box.innerHTML = '<p class="al-h">참여 안내 알림톡</p><p class="note">명단이나 알림톡 설정을 불러오지 못했어요. 새로고침해 주세요.</p><button type="button" class="x" data-al-close>닫기</button>'; });
+  }
+  function alClose(lv){ var b = el("al", lv); if(!b) return; b.classList.remove("show"); b.innerHTML = ""; el("alOpen", lv).hidden = !(ST[lv].open && ST[lv].week >= 1); }
+  function alSend(lv){
+    var st = alState(lv), p = alPlan(lv), title = alTitle(lv), ref = "N:" + alKst() + "|" + title;
+    if(!p.items.length || st.sending) return;
+    if(!confirm(lv + " 학생 " + p.n + "명에게 '어휘 테스트 참여 안내' 알림톡 " + p.items.length + "건을 보낼까요?\n제목: " + title + "\n학년: " + st.grades.join(", "))) return;
+    st.sending = true;
+    var btn = el("al", lv).querySelector("[data-al-send]"); if(btn){ btn.disabled = true; btn.textContent = "보내는 중…"; }
+    var ok = 0, dup = 0, bad = [], err = "", chunks = [];
+    for(var i = 0; i < p.items.length; i += AL_BATCH) chunks.push(p.items.slice(i, i + AL_BATCH));
+    function post(ch, attempt){
+      return fetch(REPORT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ pw: AL_PW, action: "alimSend", kind: AL_KIND, by: AL.by,
+          items: ch.map(function(it){ return { student: it.student, to: it.to, who: it.who, cls: "공지", date: ref, vars: { "학생명": it.student, "제목": title, "접근코드": it.code } }; }) }) })
+        .then(function(r){ return r.json(); })
+        .then(function(res){
+          if(!(res && res.result === "success" && Array.isArray(res.sent))) throw new Error((res && res.message) || "알 수 없는 답");
+          ok += res.okCount || 0;
+          res.sent.forEach(function(x){ if(x.dup){ if(attempt) ok++; else dup++; } else if(!x.ok) bad.push(x.student + " (" + x.message + ")"); });
+        })
+        .catch(function(e){
+          if(attempt < 2) return new Promise(function(r){ setTimeout(r, window.__alRetryWait != null ? window.__alRetryWait : 4000); }).then(function(){ return post(ch, attempt + 1); });
+          err += (err ? " / " : "") + ch.length + "건 (" + ((e && e.message && e.message !== "Failed to fetch") ? e.message : "인터넷 연결 문제") + ")";
+        });
+    }
+    chunks.reduce(function(pr, ch){ return pr.then(function(){ return post(ch, 0); }); }, Promise.resolve()).then(function(){
+      st.sending = false;
+      st.resOk = !bad.length && !err;
+      st.res = "알림톡 " + ok + "건을 보냈습니다." + (dup ? " 오늘 같은 제목으로 이미 받은 " + dup + "건은 건너뛰었어요." : "") +
+        (bad.length ? "<br>보내지 못한 분 " + bad.length + "건: " + alEsc(bad.slice(0, 10).join(", ")) : "") + (err ? "<br>전송 결과를 받지 못한 묶음: " + alEsc(err) : "");
+      try { if(ok && window.shuegukActivity) shuegukActivity("알림톡", "어휘 테스트 참여 안내", title, ok + "건", true); } catch(e){}
+      alDraw(lv);
+    });
+  }
+  LEVELS.forEach(function(lv){
+    el("alOpen", lv).addEventListener("click", function(){ alShow(lv, false); });
+    var box = el("al", lv);
+    box.addEventListener("change", function(e){
+      var t = e.target, st = alState(lv);
+      if(t.hasAttribute("data-al-g")){ var g = t.getAttribute("data-al-g"); st.grades = st.grades.filter(function(x){ return x !== g; }); if(t.checked) st.grades.push(g); st.res = ""; alDraw(lv); }
+      else if(t.hasAttribute("data-al-w")){ var w = t.getAttribute("data-al-w"); st.who = st.who.filter(function(x){ return x !== w; }); if(t.checked) st.who.push(w); st.res = ""; alDraw(lv); }
+    });
+    // 제목은 다시 그리지 않고 미리보기만 고친다(다시 그리면 입력 중 커서·바로 누른 [보내기]가 사라짐)
+    box.addEventListener("input", function(e){
+      if(!e.target.hasAttribute("data-al-t")) return;
+      alState(lv).title = e.target.value;
+      var pv = box.querySelector(".pv"), tpl = AL.cfg && AL.cfg.templates && AL.cfg.templates[AL_KIND], first = alPlan(lv).items[0];
+      if(pv && tpl) pv.textContent = String(tpl.text || "").replace(/#\{([^}]+)\}/g, function(_, k){ return k === "학생명" ? (first ? first.student : "○○○") : k === "제목" ? alTitle(lv) : ""; });
+    });
+    box.addEventListener("click", function(e){
+      if(e.target.closest("[data-al-close]")) alClose(lv);
+      else if(e.target.closest("[data-al-send]")) alSend(lv);
+    });
   });
 
   load();

@@ -2,7 +2,7 @@
 // ① 받을 기기 고르기(plan) ② 이 런타임(Deno)에서 web-push 암호화가 되는지 — 가짜 구독 키로 만든 요청을
 //    그 기기의 비밀 키로 풀어 내용이 같은지 본다(네트워크 없음).
 import { plan, cut, handPlan } from './index.ts'
-import { workSet, workYmd, teacherKey, mutedSet } from '../_shared/push.ts'
+import { workSet, workYmd, teacherKey, mutedSet, quietNow, loudAtNight, stuDigestPayload, HW_LIST } from '../_shared/push.ts'
 import webpush from 'npm:web-push@3.6.7'
 import ece from 'npm:http_ece@1.2.0'
 import crypto from 'node:crypto'
@@ -174,4 +174,32 @@ Deno.test('알림 근무일 — 시작일부터 정한 요일 · 시작 전은 �
   const task = [{ assignee: 'hs', text: '확인' }]
   assertEquals(plan(msg, task, [sub], new Set(['boss'])).length, 0)
   assertEquals(plan(msg, task, [sub], new Set(['boss', 'hs'])).length, 1)
+})
+
+Deno.test('밤 11시~아침 7시(한국 시각)는 선생님·조교에게 알림 없음 · 원장님·대표님은 받음', () => {
+  const kst = (hm: string) => Date.parse('2026-12-19T' + hm + ':00+09:00')
+  assertEquals(quietNow(kst('22:59')), false)
+  assertEquals(quietNow(kst('23:00')), true)
+  assertEquals(quietNow(kst('02:30')), true)
+  assertEquals(quietNow(kst('06:59')), true)
+  assertEquals(quietNow(kst('07:00')), false)
+  assertEquals(loudAtNight({ role: 'admin', login_id: 'x' }), true)
+  assertEquals(loudAtNight({ role: 'teacher', login_id: 'parkeh' }), true)
+  assertEquals(loudAtNight({ role: 'teacher', login_id: 'leehs' }), false)
+  assertEquals(loudAtNight({ role: 'assistant', login_id: 'a1' }), false)
+})
+
+Deno.test('밤사이 학생 질문은 아침에 사람마다 한 통으로 묶는다', () => {
+  const p = stuDigestPayload([
+    { id: 1, text: '[H WORK 질문] 박보검(고1) · wkly 1호 · 3번\n어려워요\nhttps://x', requester_name: 'H WORK 질문' },
+    { id: 2, text: '[H WORK 질문] 김하늘(고1) · 7번', requester_name: 'H WORK 질문' },
+    { id: 3, text: '[H WORK 질문] 이솔(고1) · 1번', requester_name: 'H WORK 질문' },
+    { id: 4, text: '[H WORK 질문] 최윤(고1) · 2번', requester_name: 'H WORK 질문' },
+  ])
+  assertEquals(p.title, 'H WORK 학생 질문 4개 · 밤사이 도착')
+  assertEquals(p.url, HW_LIST)
+  assertEquals(p.body.endsWith('외 1개'), true)
+  assertEquals(p.body.startsWith('박보검(고1)'), true)
+  const q = stuDigestPayload([{ id: 1, text: 'a', requester_name: 'H WORK 질문' }, { id: 2, text: 'b', requester_name: '영상보충 질문' }])
+  assertEquals(q.title, '학생 질문·과제 2개 · 밤사이 도착')
 })

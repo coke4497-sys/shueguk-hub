@@ -13,7 +13,7 @@ const ok = (c, m) => { c ? (pass++, console.log('  ✓ ' + m)) : (fail++, consol
 const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const wd = new Date(kst + 'T00:00:00Z').getUTCDay();
 const add = (y, n) => { const d = new Date(y + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const WED = add(kst, (wd === 1 || wd === 2) ? 3 - wd : -((wd - 3 + 7) % 7));
+const WED = add(kst, (wd === 1 || wd === 2) ? 3 - wd - 7 : -((wd - 3 + 7) % 7));   // 월·화는 지난 수요일 주(오늘이 든 수~화)
 const SAT = add(WED, 3), WID = 'w' + SAT.slice(2).replace(/-/g, '') + 'a';
 const TT = [
   { book: '정규', class_id: 'r1', name: '고3 문학(화정A)', day: '토', start_time: '6:00', end_time: '7:30', teacher: '슈', location: '본원', roster: '김가 박나 이다', cap: 3 },
@@ -55,7 +55,13 @@ const SPANS = [{ book: '정규', from_class_id: 'r9', apply_date: '2026-11-07', 
       if (!url.startsWith(SB)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
       const p = decodeURIComponent(url.slice(SB.length));
       if (p.startsWith('/rest/v1/teacher_accounts')) return json([{ user_id: '11111111-1111-1111-1111-111111111111', login_id: login, display_name: '테스트', role, active: true }]);
-      if (p.startsWith('/rest/v1/tt_classes')) return json(/offset=0/.test(p) ? TT : []);
+      if (p.startsWith('/rest/v1/tt_classes')){
+        if (!/offset=0/.test(p)) return json([]);
+        const q = decodeURIComponent(p), lo = /class_id=gte\.(w\d+)/.exec(q), hi = /class_id=lt\.(w\d+)/.exec(q);
+        if (/class_id=not\.like\.w\*/.test(q)) return json(TT.filter(c => !/^w/.test(c.class_id)));
+        if (lo) return json(TT.filter(c => /^w/.test(c.class_id) && c.class_id >= lo[1] && (!hi || c.class_id < hi[1])));
+        return json(TT);
+      }
       if (p.startsWith('/rest/v1/students')) return json(/offset=0/.test(p) ? STUS : []);
       if (p.startsWith('/rest/v1/tt_period')) return json([{ week_wednesday: WED, book: '정규', overrides: {} }]);
       if (p.startsWith('/rest/v1/tt_log') && /적용일변경/.test(p)) return json(SPANS);

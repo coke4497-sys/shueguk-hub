@@ -175,6 +175,8 @@ async function showTask(pg, sel){
       Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register(){ return Promise.resolve(reg); }, getRegistrations(){ return Promise.resolve([reg]); }, addEventListener(){} } });
     }, opts.perm || 'granted');
     if (opts.now) await ctx.addInitScript(t => { const D = Date, off = t - D.now(); window.Date = class extends D { constructor(...a){ super(...(a.length ? a : [D.now() + off])); } static now(){ return D.now() + off; } }; }, opts.now);
+    // 폴링 간격은 옛 값(3초·15초)으로 돌려 둔다 — 아래 절들이 그 간격을 기다린다. 실제 값은 ㉝에서 따로 본다(pollCfg)
+    if (!opts.pollCfg) await ctx.addInitScript(() => { window.__msgPollCfg = { on: 3000, idle: 3000, off: 15000, idleAfter: 1e12, small: 0, home: 0 }; });
     await ctx.addInitScript(id => localStorage.setItem('shueguk_teacher_session_v2', JSON.stringify({
       access_token: 'tok', refresh_token: 'refresh-tok', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id } })), ME);
     ctx.setDefaultTimeout(8000);
@@ -191,7 +193,7 @@ async function showTask(pg, sel){
       if (p === '/rest/v1/teacher_accounts') return json([{ user_id: ME, login_id: 'heeju', display_name: '고희주', active: true, role: 'assistant' }]);
       if (missing && p.startsWith('/rest/v1/rpc/msg')) return json({ code: 'PGRST202', message: 'Could not find the function' }, 404);
       if (p === '/rest/v1/rpc/msg_members') return json(MEMBERS);
-      if (p === '/rest/v1/msg_reads') return noReads ? json({ code: 'PGRST205', message: 'Could not find the table public.msg_reads' }, 404) : json(Object.keys(READS).map(k => ({ user_id: k, last_id: READS[k] })));
+      if (p === '/rest/v1/msg_reads'){ calls.push(['reads']); return noReads ? json({ code: 'PGRST205', message: 'Could not find the table public.msg_reads' }, 404) : json(Object.keys(READS).map(k => ({ user_id: k, last_id: READS[k] }))); }
       if (p === '/rest/v1/rpc/msg_read_mark'){ const b = JSON.parse(req.postData()); calls.push(['readmark', b]); READS[ME] = Math.max(READS[ME] || 0, Math.min(b.p_id, mid)); return json(READS[ME]); }
       if (p === '/rest/v1/rpc/msg_heart'){
         const b = JSON.parse(req.postData()); calls.push(['heart', b]);
@@ -199,8 +201,8 @@ async function showTask(pg, sel){
         m.hearts = (m.hearts || []).filter(x => x !== ME); if (b.p_on) m.hearts.push(ME); m.updated_at = ts();
         return json(m);
       }
-      if (p === '/rest/v1/msg_presence') return noPres ? json({ code: 'PGRST205', message: 'Could not find the table' }, 404) : json(Object.values(PRESENCE));
-      if (p === '/rest/v1/msg_home_loc') return json(Object.keys(HOMES).map(k => ({ user_id: k, loc: HOMES[k] })));
+      if (p === '/rest/v1/msg_presence'){ calls.push(['presq']); return noPres ? json({ code: 'PGRST205', message: 'Could not find the table' }, 404) : json(Object.values(PRESENCE)); }
+      if (p === '/rest/v1/msg_home_loc'){ calls.push(['homeq']); return json(Object.keys(HOMES).map(k => ({ user_id: k, loc: HOMES[k] }))); }
       if (p === '/rest/v1/rpc/msg_home_set'){ const b = JSON.parse(req.postData()); calls.push(['home', b]); if (b.p_loc) HOMES[b.p_user] = b.p_loc; else delete HOMES[b.p_user]; return json({ user_id: b.p_user, loc: b.p_loc }); }
       if (p === '/rest/v1/rpc/work_ensure'){ calls.push(['ensure', JSON.parse(req.postData())]); return json(null, 204); }
       if (p === '/rest/v1/work_shifts') return json(filterRows(SHIFTS, u));
@@ -816,7 +818,7 @@ async function showTask(pg, sel){
   console.log('⑰ 꼬리표 알약');
   ({ ctx, page } = await open());
   await page.waitForSelector('#m' + m3.id);
-  ok(await page.locator('#tags .tg').count() === 7 && (await page.locator('#tags').textContent()) === '결석지각이동입학상담요청공지질문' && await page.locator('#tags [data-tag="기타요청"]').textContent() === '요청', '알약 7개 — 시안 순서, 상담요청은 입력에서 뺌(기타요청은 화면에 \'요청\')');
+  ok(await page.locator('#tags .tg').count() === 8 && (await page.locator('#tags').textContent()) === '결석지각이동입학상담요청공지질문퇴원' && await page.locator('#tags [data-tag="기타요청"]').textContent() === '요청', '알약 8개 — 시안 순서 + 질문 옆 퇴원, 상담요청은 입력에서 뺌(기타요청은 화면에 \'요청\')');
   await page.click('#tags [data-tag="지각"]'); await page.click('#tags [data-tag="지각"]');
   ok(await page.locator('#tags .tg.on').count() === 0, '같은 알약을 다시 누르면 빠짐');
   await page.click('#tags [data-tag="결석"]');
@@ -835,6 +837,23 @@ async function showTask(pg, sel){
   await page.click('#inp'); await page.keyboard.type('[모르는말] 그대로'); await page.click('#send');
   await page.waitForFunction(() => document.querySelector('#inp').value === '');
   ok((await page.locator('#m' + MSGS[MSGS.length - 1].id + ' .bb').textContent()).includes('[모르는말]'), '목록에 없는 대괄호는 글 그대로');
+  // [퇴원] (2026-12-17 원장님) — 고르면 안내 줄, 클로슈 정리 글(첫 줄 '[퇴원 정리] 이름 · 학교') 아래 [퇴원 처리하기]
+  await page.click('#tags [data-tag="퇴원"]'); await page.fill('#inp', '김민준 이번 주까지만 다녀요'); await page.dispatchEvent('#inp', 'input'); await sleep(200);
+  ok(/클로슈가 마지막 등원일과 이달 수납할 주차/.test(await page.locator('#ahint').textContent()) && await page.locator('#ahint').isVisible(), '퇴원 알약 → 안내 줄');
+  await page.click('#send'); await page.waitForFunction(() => document.querySelector('#inp').value === '');
+  const lvSrc = MSGS[MSGS.length - 1];
+  ok(lvSrc.body === '[퇴원] 김민준 이번 주까지만 다녀요' && (await page.locator('#m' + lvSrc.id + ' .bb span.tg.c9').textContent()) === '퇴원', '본문 앞에 [퇴원] · 대화에 퇴원 알약');
+  const lvNote = addMsg(null, '[퇴원 정리] 김민준 · 서정중 · 2027 중등 3학년\n마지막 등원: 12/15 (화)\n퇴원 처리할까요?\n통통통에서는 따로 처리해야 합니다.');
+  lvNote.author_name = '클로슈'; lvNote.bot = { kind: 'note', ai: true }; lvNote.reply_to = lvSrc.id;
+  await page.waitForSelector('#m' + lvNote.id + ' a.bopt', { timeout: 15000 });
+  const lvHref = await page.locator('#m' + lvNote.id + ' a.bopt').getAttribute('href');
+  ok(lvHref.endsWith('superstar.html?leave=%EA%B9%80%EB%AF%BC%EC%A4%80&school=%EC%84%9C%EC%A0%95%EC%A4%91&msg=' + lvNote.id + '#out') && (await page.locator('#m' + lvNote.id + ' a.bopt').textContent()).includes('퇴원 처리하기'), '정리 글 아래 [퇴원 처리하기] — 아웃 슈스로 (' + lvHref + ')');
+  STUDENTS[0].enrolled = '퇴원';   // 아웃 슈스에서 퇴원 처리를 마치면 버튼 대신 완료 안내(2026-12-17)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForSelector('#m' + lvNote.id + ' .bdone', { timeout: 8000 });
+  ok((await page.locator('#m' + lvNote.id + ' .bdone').textContent()).includes('김민준 학생의 퇴원 처리가 완료되었습니다') && await page.locator('#m' + lvNote.id + ' a.bopt').count() === 0, '퇴원 처리 뒤 — 버튼 대신 완료 안내');
+  STUDENTS[0].enrolled = 'Y';
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await sleep(500);
   await ctx.close();
 
   console.log('⑱ 확인했습니다 · @모두');
@@ -1533,7 +1552,7 @@ async function showTask(pg, sel){
     await page.click('#tabChat');
     await page.waitForFunction(() => document.querySelector('#staffList .cc[data-loc="민초센터"] .pr') && document.querySelector('#staffList .cc[data-loc="화정센터"] .pr'), null, { timeout: 8000 }).catch(() => {});
     const locs = await page.locator('#staffList .cc').evaluateAll(es => es.map(e => e.dataset.loc));
-    ok(locs.join(',') === '본원,화정센터,정리정독,민초센터,도래울센터', '다섯 센터가 늘 보임 — 본원 → 화정센터 → 정리정독 → 민트초코 → 도래울 (' + locs.join(',') + ')');
+    ok(locs.join(',') === '본원,민초센터,화정센터,정리정독,도래울센터', '다섯 센터가 늘 보임 — 본원 → 민트초코 → 화정센터 → 정리정독 → 도래울 (' + locs.join(',') + ')');
     ok((await page.locator('#staffList .cc[data-loc="도래울센터"]').textContent()).includes('일정이 있는 사람이 없습니다'), '사람 없는 센터는 \'일정이 있는 사람이 없습니다\'');
     const myRow = page.locator('#staffList .pr[data-uid="' + ME + '"]');
     ok((await myRow.locator('.prs').textContent()).startsWith('출근 전'), '출근 예정 시각은 안 보이고 \'출근 전\' (' + (await myRow.locator('.prs').textContent()) + ')');
@@ -1628,7 +1647,10 @@ async function showTask(pg, sel){
     await page.waitForFunction(() => !document.getElementById('wtback').hidden && document.querySelectorAll('#wtClass option').length > 1);
     let r = await page.evaluate(() => ({ kind: document.querySelector('#wtKind button.on').textContent, who: document.getElementById('wtWho').textContent, year: document.getElementById('wtYear').value,
       opts: [...document.querySelectorAll('#wtClass option')].map(o => o.textContent), schools: [...document.querySelectorAll('#wtSchools option')].map(o => o.value) }));
-    const kst = new Date(Date.now() + 9 * 3600e3), nextYr = kst.getUTCMonth() + 1 >= 3 ? kst.getUTCFullYear() + 1 : kst.getUTCFullYear();
+    // 학원 학년도 = 12월 둘째 월요일에 바뀐다(2026-12-04 원장님 "해마다 12월 둘째 주" — 옛 기준 3월) · messenger.html wtmNowYear 와 같은 규칙
+    const kst = new Date(Date.now() + 9 * 3600e3), kyr = kst.getUTCFullYear();
+    const dec1 = new Date(Date.UTC(kyr, 11, 1)).getUTCDay(), mon2 = 1 + (8 - dec1) % 7 + 7;
+    const nextYr = (kst.getUTCMonth() === 11 && kst.getUTCDate() >= mon2 ? kyr + 1 : kyr) + 1;
     ok(r.kind === '예비 슈스 대기' && r.who === '고희주' && +r.year === nextYr, '창 — 예비 슈스가 기본 · 저장한 사람 = 나 · 연도 = 다음 학년도(3월부터 내년) ' + r.year);
     ok(r.opts[0] === '미정' && r.opts.some(t => /고2 가 · .* · 은지T · 1명/.test(t)) && !r.opts.some(t => /고2 화정A/.test(t)), '정규 반 드롭다운 = 미정 + 정규 반(인원 표시)');
     ok(r.schools.includes('서정중') && r.schools.includes('화정고'), '학교 자동완성은 재원 명단의 학교');
@@ -1919,6 +1941,30 @@ async function showTask(pg, sel){
     const r = await page.evaluate(() => { const a = document.getElementById('reqBtn'), w = document.querySelector('.wrow'); return { tag: a.tagName, href: a.href, tgt: a.target, txt: a.textContent.trim(), first: w.firstElementChild === a, rows: [...w.children].map(e => Math.round(e.getBoundingClientRect().height)) }; });
     ok(r.tag === 'A' && r.href === 'https://coke4497-sys.github.io/shueguk-report/timetable.html?req=1' && r.tgt === '_blank' && r.txt === '슈콩이 요청' && r.first, '[슈콩이 요청] = 슈국 스케쥴 창(timetable.html?req=1) 새 탭, 줄 맨 앞 ' + JSON.stringify(r));
     ok(r.rows.every(h => h === r.rows[0] && h < 40), '휴대폰 390px에서 버튼 넷이 같은 높이 한 줄 ' + JSON.stringify(r.rows));
+    await ctx.close();
+  }
+
+  console.log('㉝ 폴링 정리 — 쓰는 중 6초 · 쉬는 창 30초 · 가려진 창 60초, 작은 표는 12초 (2026-12-16 원장님)');
+  {
+    ({ ctx, page } = await open(null, { pollCfg: true }));   // 실제 기본값 그대로(검사용 덮어쓰기 없이)
+    await page.waitForSelector('#msgs .m');
+    const cfg = await page.evaluate(() => window.__msgPoll.cfg);
+    ok(cfg.on === 6000 && cfg.idle === 30000 && cfg.off === 60000 && cfg.idleAfter === 300000 && cfg.small === 12000 && cfg.home === 300000, '기본값 — 6초 / 30초 / 60초 · 쉬는 기준 5분 · 작은 표 12초 · 기본 센터 5분 ' + JSON.stringify(cfg));
+    ok(await page.evaluate(() => window.__msgPoll.ms() === 6000 && !window.__msgPoll.idle()), '쓰는 중에는 6초마다');
+    ok(await page.evaluate(() => { window.__msgPoll.act(Date.now() - 6 * 60000); return window.__msgPoll.idle() && window.__msgPoll.ms() === 30000; }), '창은 떠 있어도 5분 넘게 손대지 않으면 30초마다');
+    const before = calls.length;
+    await page.mouse.wheel(0, 10);                            // 손을 대면 다시 빠르게 + 바로 한 번
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => !window.__msgPoll.idle() && window.__msgPoll.ms() === 6000), '손을 대면 다시 6초마다');
+    ok(calls.slice(before).some(c => c[0] === 'reads' || c[0] === 'presq') || calls.length > before, '쉬던 창은 손을 대는 즉시 한 번 받아 온다');
+    ok(await page.evaluate(() => { const d = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden'); Object.defineProperty(document, 'hidden', { configurable: true, value: true }); const v = window.__msgPoll.ms(); Object.defineProperty(document, 'hidden', d || { configurable: true, value: false }); return v === 60000; }), '다른 탭·화면이 꺼지면 60초마다');
+    const a = calls.filter(c => c[0] === 'reads').length, pa = calls.filter(c => c[0] === 'presq').length, ha = calls.filter(c => c[0] === 'homeq').length;
+    await page.waitForTimeout(7000);                          // 메시지·할 일 폴링은 한 번 돌지만(6초)
+    const b = calls.filter(c => c[0] === 'reads').length, pb = calls.filter(c => c[0] === 'presq').length, hb = calls.filter(c => c[0] === 'homeq').length;
+    ok(b === a && pb === pa, '읽은 자리·출근은 폴링 때마다 묻지 않는다 — 12초마다 (읽은 자리 ' + a + '→' + b + ', 출근 ' + pa + '→' + pb + ')');
+    ok(hb === ha, '기본 센터(msg_home_loc)는 5분마다 — 그 사이에는 다시 묻지 않는다 ' + ha + '→' + hb);
+    await page.waitForTimeout(6000);
+    ok(calls.filter(c => c[0] === 'reads').length > b && calls.filter(c => c[0] === 'presq').length > pb, '12초가 지나면 읽은 자리·출근을 다시 받아 온다');
     await ctx.close();
   }
 
