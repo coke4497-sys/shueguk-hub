@@ -398,6 +398,9 @@ var CORE = (function(){
                      '고1': { '정규': 33750, '내신': 33750 },
                      '고2': { '정규': 33750, '내신': 33750 },
                      '고3': { '정규': 33750, '내신': 33750 } };
+  /* 학원 전체 휴강 — 이 날짜의 수업은 모든 반이 없는 것으로 센다(예정 회차에서도 뺀다). 원장님 2026-12-25 "12/28주차는 휴강, 1/3일까지 아무도 등원하지 않아요" */
+  var CLOSED = [{ from: '2026-12-28', to: '2027-01-03', why: '학원 휴강' }];
+  function closedOn(ds){ return CLOSED.filter(function(x){ return ds >= x.from && ds <= x.to; })[0] || null; }
   var RATE_PLANS = [{ from: '2027-01', rates: RATES_2027 }, { from: '', rates: RATES }];
   function ratesOf(ym){ return RATE_PLANS.filter(function(p){ return ym >= p.from; })[0].rates; }
   /* 중3·고3은 내신 주에도 같은 수업(정규·내신 명단 동일)이라 전부 정규로 적는다 — 사용자 2026-09-20 */
@@ -555,15 +558,17 @@ var CORE = (function(){
     /* 학교·학년이 다른 학생은 잇지 않는다(원장님 지침) —
      * ① '(입학예정)' 같은 등록 전 표기는 이름이 같은 재원생과 합치지 않고 '이름(입학예정)'으로 따로 센다
      * ② 끝의 A 대조는 그 반의 학년과 학생 학년이 맞을 때만(승급 전 반도 있어 한 학년 차이까지) */
-    var GL = ['초4','초5','초6','중1','중2','중3','고1','고2','고3'], PEND = /입학|예비|미정|입테|상담|체험/, pend = {};
-    classes.forEach(function(c){ c.roster.split(/\s+/).forEach(function(t){ if (PEND.test(nameNote(t))) pend[plainName(t)] = nameNote(t); }); });
+    var GL = ['초4','초5','초6','중1','중2','중3','고1','고2','고3'], PEND = /입학|예비|미정|입테|상담|체험/, pend = {}, plainTok = {};
+    classes.forEach(function(c){ c.roster.split(/\s+/).forEach(function(t){ if (PEND.test(nameNote(t))) pend[plainName(t)] = { note: nameNote(t), g: gradeFromClass(c.name) }; else plainTok[plainName(t)] = 1; }); });
+    /* 등록을 마쳤는데 표기만 남은 학생 — 같은 이름·같은 학년 학생정보가 있고, 그 이름이 다른 반 명단에 따로 없을 때만 같은 학생으로 본다 */
+    Object.keys(pend).forEach(function(n){ if (smap[n] && smap[n].length === 1 && !plainTok[n] && pend[n].g && gradeShort(smap[n][0].grade) === pend[n].g) delete pend[n]; });
     function nearGrade(k, cls){
       var g = GL.indexOf(gradeFromClass(cls)); if (g < 0) return true;
       return smap[k].some(function(x){ var i = GL.indexOf(gradeShort(x.grade)); return i < 0 || Math.abs(i - g) <= 1; });
     }
     function canon(tok, cls){
       var n = plainName(tok), alt = /A$/.test(n) ? n.slice(0, -1) : n + 'A';
-      if (PEND.test(nameNote(tok)) && pend[n] && (smap[n] || smap[alt])) return n + '(' + pend[n] + ')';
+      if (PEND.test(nameNote(tok)) && pend[n] && (smap[n] || smap[alt])) return n + '(' + pend[n].note + ')';
       if (smap[n]) return n;
       return smap[alt] && nearGrade(alt, cls) ? alt : n;
     }
@@ -622,7 +627,8 @@ var CORE = (function(){
         });
         /* 예정 회차 — 정규 명단 반(이 주만 반·논술 제외)이 그 날 열리기로 되어 있었으면 명단 전원에게 1회.
          * 휴강·이동·빼기를 보기 전에 세므로 '원래 계획'이 된다. */
-        if (!c.wk && !isNonsul(c.name) && (inMid || inHigh)){
+        var shut = closedOn(ds);
+        if (!shut && !c.wk && !isNonsul(c.name) && (inMid || inHigh)){
           names.forEach(function(n){
             if (inMid) planMid[n] = (planMid[n] || 0) + 1;
             if (inHigh) planHigh[n] = (planHigh[n] || 0) + 1;
@@ -633,8 +639,8 @@ var CORE = (function(){
         var mvOf = {};
         (stuMove[key] || []).forEach(function(m){ mvOf[canon(m.name, c.name)] = m; });
         function note(n, kind, x){ var o = { date: ds, cls: c.name, kind: kind, book: book, when: c.day + c.start, ckind: c.kind }; for (var k in x) o[k] = x[k]; push(notes, n, o); }
-        if (off[key]){
-          names.forEach(function(n){ if (mvOf[n]) return; note(n, '휴강', { reason: String(off[key].reason || '').trim() }); });
+        if (shut || off[key]){
+          names.forEach(function(n){ if (mvOf[n]) return; note(n, '휴강', { reason: off[key] ? String(off[key].reason || '').trim() : shut.why }); });
           Object.keys(mvOf).forEach(function(n){ addSess(n, c, ds, book, c.kind, mvOf[n]); });
           return;
         }
@@ -647,7 +653,7 @@ var CORE = (function(){
           /* 이동 사유에 적힌 다른 날짜('9/4, 11, 18에 앞당겨 진행') = 그 수업을 나눠 한 날들 — 그 날의 같은 반 추가 세션을 이 줄로 끌어온다 */
           datesInReason(mv.reason, hy).forEach(function(x){ if (x !== ds && x !== hy && mvDates.indexOf(x) < 0) mvDates.push(x); });
           hc = cp[0]; held = hy; hkey = hc.id + '|' + held;
-          if (off[hkey]){ lost = '휴강'; break; }
+          if (off[hkey] || closedOn(held)){ lost = '휴강'; break; }
         }
         (stuMove[hkey] || []).forEach(function(m){ mvOf[canon(m.name, c.name)] = m; });   // 복사본 쪽에 기록된 학생 이동도
         if (lost){
@@ -886,8 +892,10 @@ var CORE = (function(){
       var amtReal = rate ? regular * rate['정규'] + naeshin * rate['내신'] : 0;
       function detailOf(list){ return list.map(function(b){ return b.label + ' ' + b.dates.length + '회(' + b.dates.map(function(d){ return dlabel(b, d); }).join(', ') + ')'; }).join(' / '); }
       var bl = billOf(n); if (bl) bl.used = true;
+      var pending = !st && !bl && !!pend[plainName(n)] && !billed.length && ymKey >= '2027-01';   // 학생 등록 전 — 등록하면 청구(원장님 2026-12-25)
+      if (pending) amtReal = 0;
       if (bl) amtReal = bl.amount; else if (billed.length) amtReal = 0;   // 청구 기록이 있는 달은 계산하지 않는다
-      rows.push({ bill: bl, noBill: billed.length > 0 && !bl, grade: grade || '미상', name: n, school: school, count: main.length, regular: regular, naeshin: naeshin, nonsul: nonsul,
+      rows.push({ bill: bl, pending: pending, noBill: (billed.length > 0 && !bl) || pending, grade: grade || '미상', name: n, school: school, count: main.length, regular: regular, naeshin: naeshin, nonsul: nonsul,
                   weekly: weekly, threshold: thr,
                   over: thr > 0 && main.length > thr, under: thr > 0 && main.length < thr, diff: thr > 0 ? main.length - thr : 0,
                   plan: plan, planDiff: main.length - plan, noClass: plan === 0 && main.length === 0 && nonsul === 0,
@@ -1070,7 +1078,7 @@ var CORE = (function(){
     const w = RESULT.windows;
     return '<div class="tiles">'
       + tile('대상 학생', all.length + '명', '정규 ' + reg + ' · 내신 ' + nae + '회')
-      + tile('청구 합계', won(bill) + '원', all.some(r => r.bill) ? '청구 기록 ' + all.filter(r => r.bill).length + '명 · 기록 없음 ' + all.filter(r => r.noBill).length + '명' : '정규 ' + reg + '회 + 내신 ' + nae + '회')
+      + tile('청구 합계', won(bill) + '원', all.some(r => r.bill) ? '청구 기록 ' + all.filter(r => r.bill).length + '명 · 기록 없음 ' + all.filter(r => r.noBill).length + '명' : '정규 ' + reg + '회 + 내신 ' + nae + '회' + (all.some(r => r.pending) ? ' · 등록 전 ' + all.filter(r => r.pending).length + '명 제외' : ''))
       + tile('논술 (별도)', nsn + '명', nsc ? '논술 수업 ' + nsc + '회 · 단가 없음' : '논술 수업 없음')
       + tile('기준 기간', '중등 ' + mdLabel(w.mid.from) + '~' + mdLabel(w.mid.to) + '\n고등 ' + mdLabel(w.high.from) + '~' + mdLabel(w.high.to), '', 'v2')
       + '</div>';
@@ -1104,7 +1112,7 @@ var CORE = (function(){
           + '<td class="bk">' + r.regular + cellAmt(r, '정규') + '</td>'
           + '<td class="bk">' + r.naeshin + cellAmt(r, '내신') + '</td>'
           + '<td class="ns">' + (r.nonsul || '') + '</td>'
-          + '<td class="bill">' + (r.noBill ? '<span class="norate">청구 기록 없음</span>' : r.rate || r.bill ? won(r.amtReal) : '<span class="norate">단가 없음</span>') + '</td>'
+          + '<td class="bill">' + (r.noBill ? '<span class="norate">' + (r.pending ? '학생 등록 전' : '청구 기록 없음') + '</span>' : r.rate || r.bill ? won(r.amtReal) : '<span class="norate">단가 없음</span>') + '</td>'
           + '<td class="cls">' + r.byCls.map(b => '<span class="cc' + (b.jb ? ' jb' : '') + (b.ns ? ' ns' : '') + '">' + esc(b.label) + ' <b>' + b.dates.length + '</b></span>').join('')
           + (r.noClass ? '<span class="nocls">이 달 수업 없음</span>' : '')
           + (r.notes.length && !r.byCls.length && !r.noClass ? '<span class="cc">휴강·이동만 ' + r.notes.length + '건</span>' : '') + '</td></tr>';
@@ -1208,7 +1216,7 @@ var CORE = (function(){
   function payHtml(r){
     if (r.bill) return '<div class="dt-pay">청구 기록: 기본 ' + won(r.bill.base) + (r.bill.is_new ? '(신입)' : '')
       + (r.bill.extra ? ' + 추가 ' + r.bill.extra + '회 × ' + won(r.bill.unit) : '') + ' &nbsp;→&nbsp; 청구 <b>' + won(r.bill.amount) + '</b>원</div>';
-    if (r.noBill) return '<div class="dt-pay">이 달 청구 기록에 없는 학생이에요.</div>';
+    if (r.noBill) return '<div class="dt-pay">' + (r.pending ? '아직 학생 등록 전이라 청구 합계에 넣지 않았습니다. 등록하면 계산돼요.' : '이 달 청구 기록에 없는 학생이에요.') + '</div>';
     if (!r.rate) return '<div class="dt-pay">' + esc(r.grade) + ' 회당 수강료가 정해지지 않아 금액을 계산하지 않았어요.</div>';
     const parts = [];
     if (r.regular) parts.push('정규 ' + r.regular + '회 × ' + won(r.rate['정규']) + ' = ' + won(r.regular * r.rate['정규']));

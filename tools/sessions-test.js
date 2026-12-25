@@ -474,8 +474,8 @@ ok('didElsewhere: 미리·먼저·선행·앞서도 한 것으로', CORE.didElse
     students: [{ name: '가나', school: '화정고', grade: '2027 고등 3학년' }, { name: '다라', school: '화정고', grade: '2027 고등 3학년' }, { name: '마바', school: '화정고', grade: '2027 고등 3학년' }],
     billed: [{ ym: '2026-12', name: '가나', grade: '고3', base: 250000, extra: 1, unit: 31250, amount: 281250 }, { ym: '2026-12', name: '가나A', grade: '중3', base: 190000, extra: 0, unit: 0, amount: 190000 }] };
   const R = CORE.build(d, 2026, 12), at = n => R.rows.find(r => r.name === n);
-  ok("12월: '12/26부터'는 1월 수업까지 세고 '1/6부터'는 세지 않는다", at('다라').count === 2 && at('마바').count === 0, [at('다라').count, at('마바').count]);
-  ok('청구 기록이 있는 달은 그 금액', at('가나').amtReal === 281250 && at('가나').count === 4, at('가나').amtReal);
+  ok("12월: '12/26부터'부터 세고(1/2는 학원 휴강) '1/6부터'는 세지 않는다", at('다라').count === 1 && at('마바').count === 0, [at('다라').count, at('마바').count]);
+  ok('청구 기록이 있는 달은 그 금액', at('가나').amtReal === 281250 && at('가나').count === 3, at('가나').amtReal);
   ok('기록에 없는 학생은 noBill · 0원', at('다라').noBill && at('다라').amtReal === 0);
   ok("학년이 다른 '가나A'는 '가나'에 붙지 않고 따로", at('가나A') && at('가나A').grade === '중3' && at('가나A').amtReal === 190000 && at('가나A').school === '', at('가나A'));
   const N = CORE.build(d, 2026, 11).rows.find(r => r.name === '가나');
@@ -484,17 +484,20 @@ ok('didElsewhere: 미리·먼저·선행·앞서도 한 것으로', CORE.didElse
 
 /* ── 이름만 같은 다른 학생 · 반 이동 예약 (원장님 2026-12-25 "1월 계산이 중요합니다") ── */
 {
-  const d = { classes: [cls('정규', 'r401', '수', '5:30', '고2 가', '가나'), cls('정규', 'r402', '금', '5:30', '고2 나', '가나'), cls('정규', 'r403', '금', '5:00', '정리정독 중3', '가나(입학예정) 바사(입학예정)'),
+  const d = { classes: [cls('정규', 'r401', '수', '5:30', '고2 가', '가나'), cls('정규', 'r402', '금', '5:30', '고2 나', '가나'), cls('정규', 'r403', '금', '5:00', '정리정독 중3', '가나(입학예정) 바사(입학예정) 아자(입학예정)'),
       cls('정규', 'r404', '토', '11:00', '고3 독서', '다라A'), cls('정규', 'r405', '일', '4:30', '정리정독 중3', '다라'),
       cls('정규', 'r406', '토', '6:30', '정리정독 중3', '마바'), cls('정규', 'r407', '토', '1:30', '정리정독 중3', '')], periods: [],
     logs: [['주간빼기', 'r406', '', '2026-12-26'], ['주간빼기', 'r406', '', '2027-01-02'], ['주간추가', '', 'r407', '2026-12-26'], ['주간추가', '', 'r407', '2027-01-02']].map((x, i) =>
       ({ id: 900 + i, at: '2026-12-23T09:21:54+00:00', kind: x[0], student: '마바', from_class_id: x[1], to_class_id: x[2], apply_date: x[3], reason: '반 이동 예약 — 1/6 주부터 새 반' })),
-    students: [{ name: '가나', school: '화수고', grade: '2027 고등 2학년' }, { name: '다라A', school: '백양고', grade: '2027 고등 3학년' }, { name: '마바', school: '화정중', grade: '2027 중등 3학년' }] };
+    students: [{ name: '가나', school: '화수고', grade: '2027 고등 2학년' }, { name: '다라A', school: '백양고', grade: '2027 고등 3학년' }, { name: '아자', school: '서정중', grade: '2027 중등 3학년' }, { name: '마바', school: '화정중', grade: '2027 중등 3학년' }] };
   const R = CORE.build(d, 2027, 1), at = n => R.rows.find(r => r.name === n);
-  ok('등록 전 표기는 같은 이름 재원생과 따로', at('가나').count === 9 && at('가나').amtReal === 303750 && at('가나(입학예정)').count === 5 && at('가나(입학예정)').grade === '중3' && at('가나(입학예정)').school === '', at('가나').count);
-  ok('같은 이름이 없으면 이름 그대로', at('바사') && at('바사').amtReal === 262500);
-  ok('끝 A 대조는 학년이 맞을 때만', at('다라A').count === 5 && at('다라').count === 4 + 1 && at('다라').grade === '중3', at('다라A').count);
-  ok('반 이동 예약 — 1/2는 원래 반 한 번만', at('마바').count === 5 && at('마바').amtReal === 262500, at('마바').count);
+  ok('등록 전 표기는 같은 이름 재원생과 따로', at('가나').count === 9 && at('가나').amtReal === 303750 && at('가나(입학예정)').count === 4 && at('가나(입학예정)').grade === '중3' && at('가나(입학예정)').school === '', at('가나').count);
+  ok('등록을 마친 학생은 표기가 남아도 계산한다', at('아자').amtReal === 210000 && at('아자').school === '서정중' && !at('아자').pending, at('아자'));
+  ok('등록 전이면 청구하지 않는다', at('바사').pending && at('바사').count === 4 && at('바사').amtReal === 0);
+  ok('끝 A 대조는 학년이 맞을 때만', at('다라A').count === 5 && at('다라').count === 4 && at('다라').grade === '중3', at('다라A').count);
+  ok('학원 휴강(12/28~1/3) — 1월 중등은 4회, 예정에서도 빠지고 참고에 남는다', at('마바').count === 4 && at('마바').amtReal === 210000 && at('마바').plan === 4 && /1\/2 .*휴강/.test(at('마바').noteText), at('마바').noteText);
+  const D12 = CORE.build(d, 2026, 12).rows.find(r => r.name === '마바');
+  ok('반 이동 예약 — 12/26은 원래 반 한 번만', D12.items.filter(i => i.date === '2026-12-26').length === 1 && D12.count === 4, D12.items.map(i => i.date + i.when));
 }
 
 console.log(`\n${pass + fail}건 중 ${pass}건 통과` + (fail ? `, ${fail}건 실패` : ''));
