@@ -1278,6 +1278,32 @@ async function showTask(pg, sel){
   if (process.env.SHOT){ await page.click('#tags [data-tag="공지"]'); await sendAtt('결석', '중3 김민준 병결'); await page.screenshot({ path: path.join(process.env.SHOT, 'att-hint.png') }); }
   await ctx.close();
 
+  console.log('㉔-2 지각·결석 글에 적힌 수업의 선생님에게 (2026-12-25 조수민)');
+  { // 담당은 이은지, 오늘 5:30 수업은 지원T
+    const kd = new Date(Date.now() + 9 * 3600e3), y = kd.toISOString().slice(0, 10), w = '일월화수목금토'[kd.getUTCDay()], md = (kd.getUTCMonth() + 1) + '/' + kd.getUTCDate();
+    const JIWON = '44444444-4444-4444-4444-444444444444', n0 = TT.length, l0 = TTLOG.length;
+    TT.push({ book: '정규', class_id: 'r901', name: '고3 문학', day: w, start_time: '5:30', end_time: '7:00', teacher: '지원', roster: '김민준 이준A' },
+            { book: '정규', class_id: 'r902', name: '고3 독서', day: w, start_time: '8:30', end_time: '10:00', teacher: '은지', roster: '박하늘' });
+    TTLOG.push({ kind: '1회', student: '이준A', from_class_id: 'r901', to_class_id: 'r902', apply_date: y });
+    ({ ctx, page } = await open());
+    await page.waitForSelector('#msgs .m');
+    const put = async (text) => { await page.fill('#inp', text); await page.dispatchEvent('#inp', 'input'); await page.waitForFunction(() => !document.querySelector('#ahint').hidden && !/찾는 중/.test(document.querySelector('#ahint').textContent), null, { timeout: 5000 }); return page.locator('#ahint').textContent(); };
+    await page.click('#tags [data-tag="지각"]');
+    let h = await put('<' + md + ' ' + w + '5:30 고3 지각생>\n김민준 5분');
+    ok(/김지원 선생님께/.test(h) && !/이은지/.test(h), '그 시간 수업 선생님에게 (' + h + ')');
+    await page.click('#send'); await page.waitForFunction(() => document.querySelector('#inp').value === '');
+    ok(JSON.stringify(calls.filter(c => c[0] === 'send').pop()[1].p_mentions) === JSON.stringify([JIWON]), '보낼 때도 그 시간 수업 선생님');
+    await page.click('#tags [data-tag="지각"]');
+    h = await put('<' + md + ' ' + w + '8:30 고3 지각생>\n박하늘 2분, 이준A 3분');
+    ok(/이은지 선생님께/.test(h) && /박하늘/.test(h) && /이준/.test(h) && !/김지원/.test(h), '1회 이동해 온 학생도 옮긴 수업 선생님 (' + h + ')');
+    h = await put('<' + md + ' ' + w + '2:00 지각생>\n박하늘 2분');
+    ok(/김지원 선생님께/.test(h), '그 시간 수업을 못 찾으면 종전대로 담당 선생님');
+    h = await put('이준B 3분 지각');
+    ok(/김지원 선생님께/.test(h), '이름 뒤 알파벳을 적으면 그 학생의 담당 선생님');
+    TT.length = n0; TTLOG.length = l0;
+    await ctx.close();
+  }
+
   console.log('⑫ 출근 전 카드는 흐리게 · 오늘 수업 기록 줄 (2026-10-20 원장님)');
   const kd = new Date(Date.now() + 9 * 3600e3), today = kd.toISOString().slice(0, 10), dn = '일월화수목금토'[kd.getUTCDay()];
   const wedOf = y => { const d = new Date(y + 'T00:00:00Z'), k = d.getUTCDay(); d.setUTCDate(d.getUTCDate() + (k === 1 || k === 2 ? 3 - k : -((k - 3 + 7) % 7))); return d.toISOString().slice(0, 10); };   // 월·화는 다가오는 수요일 주차
@@ -1295,7 +1321,12 @@ async function showTask(pg, sel){
     { book: '내신', class_id: 'n006', name: '고3파이널A', day: dn, start_time: '7:00', end_time: '9:00', teacher: '슈', roster: '아' },
     { book: '내신', class_id: 'n007', name: '고1 모르는T', day: dn, start_time: '7:00', end_time: '9:00', teacher: '현지', roster: '자' },
     { book: '내신', class_id: 'n008', name: '논술B 수학', day: dn, start_time: '8:30', end_time: '10:00', teacher: '은지', roster: '(화정)차' },   // 유일한 학생을 1회 이동으로 옮김
-    { book: '내신', class_id: 'n009', name: '고1 반만이동', day: dn, start_time: '6:00', end_time: '7:00', teacher: '지원', roster: '카 타' });   // 한 명만 옮김
+    { book: '내신', class_id: 'n009', name: '고1 반만이동', day: dn, start_time: '6:00', end_time: '7:00', teacher: '지원', roster: '카 타' },   // 한 명만 옮김
+    { book: '내신', class_id: 'n010', name: '고1 모의고사 특강 A반', day: dn, start_time: '12:00', end_time: '1:30', teacher: '지원', roster: '파' },   // 특강 — 시작일 전
+    { book: '내신', class_id: 'n011', name: '고1 담당바뀐반', day: dn, start_time: '10:00', end_time: '11:00', teacher: '지원', roster: '하' });   // 오늘부터 은지T
+  const sp = (id, d, spec) => ({ kind: '적용일변경', book: '내신', from_class_id: id, apply_date: d, reason: '특강\n#spec ' + JSON.stringify(spec) });
+  const later = new Date(Date.now() + 9 * 3600e3 + 14 * 864e5).toISOString().slice(0, 10);
+  TTLOG.push(sp('n010', '2000-01-01', { end: true }), sp('n010', later, { after: {} }), sp('n011', today, { before: { teacher: '지원' }, after: { teacher: '은지' } }));
   TTLOG.push({ kind: '주간반휴강', from_class_id: 'n004', apply_date: today },
              { kind: '1회', student: '차', from_class_id: 'n008', to_class_id: wid + 'b', apply_date: today },
              { kind: '1회', student: '카', from_class_id: 'n009', to_class_id: wid + 'b', apply_date: today });
@@ -1307,12 +1338,13 @@ async function showTask(pg, sel){
   await page.waitForSelector('.pc[data-person="' + EUNJI + '"] .ls', { state: 'attached' });
   const ec = page.locator('.pc[data-person="' + EUNJI + '"]');
   const ls = await ec.locator('.ls').allTextContents();
-  ok(ls.length === 3, '이은지 오늘 수업 3개 (' + ls.length + ')');
-  ok(/9:30.*고2 확인/.test(ls[0]) && /5:30.*고2 화정A/.test(ls[1]) && /8:00.*정리정독 중2/.test(ls[2]), '시작 시각 순 · 정규 반 없음 · 학년 예외 반 포함 · 휴강·빈 반 없음');
+  ok(ls.length === 4, '이은지 오늘 수업 4개 (' + ls.length + ')');
+  ok(/9:30.*고2 확인/.test(ls[0]) && /10:00.*고1 담당바뀐반/.test(ls[1]) && /5:30.*고2 화정A/.test(ls[2]) && /8:00.*정리정독 중2/.test(ls[3]), '시작 시각 순 · 정규 반 없음 · 학년 예외 반 포함 · 휴강·빈 반 없음 · 적용일 변경으로 오늘부터 담당이 바뀐 반');
+  ok(!(await page.locator('#cards').textContent()).includes('모의고사 특강'), '시작일 전 특강 반은 수업 기록 줄에 없다 (2026-12-24 김지원T)');
   ok(await ec.locator('.ls').nth(0).locator('.bx.on').count() === 1 && ls[0].includes('기록 완료'), '[리포트 생성]한 수업은 자동 체크');
-  ok(ls[1].includes('리포트 생성 전') && await ec.locator('.ls').nth(1).locator('.bx.on').count() === 0, '저장만 한 수업은 체크 안 됨');
-  ok(ls[2].includes('아직 기록 전'), '기록 없는 수업');
-  ok((await ec.locator('.ls a').nth(1).getAttribute('href')).endsWith('timetable.html?cr=' + encodeURIComponent('내신|n001|' + today)), '누르면 그 수업 기록 창 주소');
+  ok(ls[2].includes('리포트 생성 전') && await ec.locator('.ls').nth(2).locator('.bx.on').count() === 0, '저장만 한 수업은 체크 안 됨');
+  ok(ls[3].includes('아직 기록 전'), '기록 없는 수업');
+  ok((await ec.locator('.ls a').nth(2).getAttribute('href')).endsWith('timetable.html?cr=' + encodeURIComponent('내신|n001|' + today)), '누르면 그 수업 기록 창 주소');
   const pcnt = await ec.locator('.pcnt').textContent(), want = (await ec.locator('.ci.d').count()) + ' / ' + (await ec.locator('.ci').count());
   ok(pcnt.startsWith(want), '수업 기록도 진행률에 (' + pcnt + ')');
   ok((await page.locator('.pc[data-person="44444444-4444-4444-4444-444444444444"]').textContent()).includes('고1 직보'), '오늘 \'이 주만\' 반은 그 담당T 카드에');
