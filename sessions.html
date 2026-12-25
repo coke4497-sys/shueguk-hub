@@ -92,6 +92,8 @@
        `amtDiff` = 실제 − 기준(+ 더 받을 금액 / − 돌려줄 금액). 표의 '정산(원)' 열·'수강료 정산' 타일·상세와 개인 카드의 계산 줄·내보내기 다섯 열.
        **회차가 기준과 같아도 금액은 다를 수 있다** — 중2는 정규 단가가 내신보다 높아 정규 회차가 섞이면 더 받게 된다. 논술과 단가 없는 학년(중1·미상)은 금액에서 뺀다.
      · **2027년 1월분부터 새 단가**(원장님 2026-12-25 중등 21만·고등 27만): `ratesOf(ym)`가 달에 맞는 단가표를 고른다(중등 정규 52,500·내신 33,750 / 고등 33,750). 2026년 달은 옛 단가 그대로.
+     · **청구 기록이 있는 달은 그 금액 그대로**(원장님 2026-12-25 "12월에 청구 금액이 화면상에 달라서는 안됩니다"): 표 `tuition_billed`(허브 202612250001)에 그 달 줄이 있으면
+       회차 × 단가 대신 청구한 금액을 보이고, 기록에 없는 학생은 '청구 기록 없음'. 12월 전 달은 `gradeAt`이 승급 전 학년으로 되돌려 계산한다.
      · 집계 로직은 SESSIONS-CORE 블록 한 곳 — tools/sessions-test.js 가 그 블록만 떼어 검증한다. 고치면 테스트도 함께.
      · 학생마다 정규 몇 회·내신 몇 회로 나눠 적는다(그 주의 기간이 정규면 정규, 내신이면 내신 — 사용자 2026-09-20 "내신 몇 회, 정규 몇 회로 기록").
      · 강조 = 주1회 학생은 5회부터, 주2회 학생은 9회부터(사용자 지정) — 일반화해 '4 × 주당 횟수'를 넘으면 강조(CORE.RULE.perWeek).
@@ -426,8 +428,20 @@ var CORE = (function(){
   function plainName(nm){ return String(nm || '').replace(/^\s*\([^)]*\)\s*/, '').replace(/\(.*\)$/, '').trim(); }
   function nameNote(nm){ var m = /\((.+)\)\s*$/.exec(String(nm || '')); return m ? m[1].trim() : ''; }
   /* 'M/D부터' 표기 = 등원 시작일 — 그 전 날짜는 세지 않는다 */
-  function startFrom(nm, year){ var m = /^(\d{1,2})\/(\d{1,2})부터$/.exec(nameNote(nm)); return m ? new Date(year, +m[1] - 1, +m[2]) : null; }
+  function startFrom(nm, near){   // near = 보고 있는 날짜(또는 연도). 연도가 없는 표기라 그 날짜에 가장 가까운 해로 읽는다(12월에 '1/6부터', 1월에 '12/26부터')
+    var m = /^(\d{1,2})\/(\d{1,2})부터$/.exec(nameNote(nm)); if (!m) return null;
+    if (typeof near === 'number') return new Date(near, +m[1] - 1, +m[2]);
+    return [-1, 0, 1].map(function(k){ return new Date(near.getFullYear() + k, +m[1] - 1, +m[2]); })
+                     .sort(function(a, b){ return Math.abs(a - near) - Math.abs(b - near); })[0];
+  }
   function gradeShort(g){ var m = /(고등|중등)\s*(\d)학년/.exec(String(g || '')); return m ? (m[1] === '고등' ? '고' : '중') + m[2] : ''; }
+  /* 그 달의 학년 — 명단 학년은 '2027 고등 3학년'처럼 연도가 붙은 지금 값이라, 승급(12월) 전 달을 볼 때는 되돌린다.
+   * 학원 학년도는 12월에 바뀐다(2026-12 = 2027학년도). 앞 학년도 표기(2026 고3 졸업 등)는 그대로 둔다. */
+  function gradeAt(g, ym){
+    var s = gradeShort(g), m = /^\s*(\d{4})/.exec(String(g || '')); if (!s || !m || !ym) return s;
+    var ay = +ym.slice(0, 4) + (+ym.slice(5, 7) >= 12 ? 1 : 0), back = +m[1] - ay, L = ['중1','중2','중3','고1','고2','고3'];
+    return back > 0 ? (L[L.indexOf(s) - back] || '') : s;
+  }
   function gradeFromClass(name){ var m = /(중|고)\s?([1-3])/.exec(String(name || '')); return m ? m[1] + m[2] : ''; }
   function md(s){ return (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)); }
   /* 반별 날짜 표기 — 옮겨 진행한 수업은 '10/10(9/19 진행)', 나눠 한 수업은 '10/8(9/3·9/10·9/17 진행)', 같은 날 다른 시간은 '10/1(7:00 진행)' */
@@ -598,7 +612,7 @@ var CORE = (function(){
         var names = [];
         c.roster.split(/\s+/).forEach(function(t){
           if (!t) return;
-          var sf = startFrom(t, d.getFullYear());
+          var sf = startFrom(t, d);
           if (sf && d < sf) return;
           var p = plainName(t); if (p) names.push(canon(p));
         });
@@ -816,15 +830,23 @@ var CORE = (function(){
       return { weekly: w, book: bk };
     }
     var rows = [];
+    /* 실제 청구 기록(tuition_billed)이 있는 달은 회차로 계산하지 않고 그 금액을 쓴다 — 2026-12(원장님 2026-12-25) */
+    var billed = (data.billed || []).filter(function(b){ return b.ym === ymKey; }).map(function(b){ var o = {}; for (var k in b) o[k] = b[k]; 
+      /* 끝의 A 대조는 학년까지 같을 때만 — 명단에서 지워진 중2 '○○A'가 고등 '○○'에 붙지 않게 */
+      var c = canon(b.name), st = smap[c];
+      o.key = smap[b.name] || (st && st.some(function(x){ return gradeAt(x.grade, ymKey) === b.grade; })) ? c : b.name; return o; });
+    function billOf(n){ return billed.filter(function(b){ return b.key === n; })[0] || null; }
+    billed.forEach(function(b){ rosterNames[b.key] = 1; });
     Object.keys(sess).concat(Object.keys(notes)).concat(Object.keys(rosterNames)).filter(function(n, i, a){ return a.indexOf(n) === i; }).forEach(function(n){
       var st = find(n), grade = '', school = '';
       if (st){
-        var gs = st.map(function(x){ return gradeShort(x.grade); }).filter(function(g, i, a){ return a.indexOf(g) === i; });
+        var gs = st.map(function(x){ return gradeAt(x.grade, ymKey); }).filter(function(g, i, a){ return a.indexOf(g) === i; });
         if (gs.length === 1) grade = gs[0];
         var ss = st.map(function(x){ return x.school || ''; }).filter(function(g, i, a){ return a.indexOf(g) === i; });
         school = ss.length === 1 ? ss[0] : '동명이인';
       }
       var items = absorbParts(claimJikbo(claimExtras(Object.keys(sess[n] || {}).map(function(k){ return sess[n][k]; }))), notes[n] || []);
+      if (billOf(n)){ grade = billOf(n).grade; if (!smap[n]) school = ''; }
       if (!grade) items.concat(notes[n] || []).some(function(it){ grade = gradeFromClass(it.cls); return !!grade; });
       var w = (grade.charAt(0) === '중') ? win.mid : win.high;
       items = items.filter(function(it){ return it.date >= w.from && it.date <= w.to; })
@@ -859,7 +881,9 @@ var CORE = (function(){
       var amtBase = rate ? thr * rate[wk.book] : 0;
       var amtReal = rate ? regular * rate['정규'] + naeshin * rate['내신'] : 0;
       function detailOf(list){ return list.map(function(b){ return b.label + ' ' + b.dates.length + '회(' + b.dates.map(function(d){ return dlabel(b, d); }).join(', ') + ')'; }).join(' / '); }
-      rows.push({ grade: grade || '미상', name: n, school: school, count: main.length, regular: regular, naeshin: naeshin, nonsul: nonsul,
+      var bl = billOf(n); if (bl) bl.used = true;
+      if (bl) amtReal = bl.amount; else if (billed.length) amtReal = 0;   // 청구 기록이 있는 달은 계산하지 않는다
+      rows.push({ bill: bl, noBill: billed.length > 0 && !bl, grade: grade || '미상', name: n, school: school, count: main.length, regular: regular, naeshin: naeshin, nonsul: nonsul,
                   weekly: weekly, threshold: thr,
                   over: thr > 0 && main.length > thr, under: thr > 0 && main.length < thr, diff: thr > 0 ? main.length - thr : 0,
                   plan: plan, planDiff: main.length - plan, noClass: plan === 0 && main.length === 0 && nonsul === 0,
@@ -891,7 +915,7 @@ var CORE = (function(){
             + (it.jbRun && rs.length === 1 ? '에 직보로 진행' : rs.length > 1 ? '에 나눠 진행' : same ? '에 대체 진행' : (rs[0].date < it.date ? '에 앞당겨 진행' : '에 미뤄 진행'));
     return txt + (it.alt ? ' — ' + it.alt : '');
   }
-  return { RULE: RULE, RATES: RATES, ratesOf: ratesOf, ALL_REGULAR: ALL_REGULAR, GRADE_BOOK: GRADE_BOOK, bookOf: bookOf, itemBook: itemBook, TWIN_END: TWIN_END, threshold: threshold, windows: windows, build: build, isNonsul: isNonsul, dlabel: dlabel, runNote: runNote, heldFromReason: heldFromReason, datesInReason: datesInReason, didElsewhere: didElsewhere, weekHint: weekHint, runsFromReason: runsFromReason, partMark: partMark, weekWed: weekWed, ymd: ymd, plainName: plainName, startFrom: startFrom, gradeShort: gradeShort, md: md };
+  return { RULE: RULE, RATES: RATES, ratesOf: ratesOf, ALL_REGULAR: ALL_REGULAR, GRADE_BOOK: GRADE_BOOK, bookOf: bookOf, itemBook: itemBook, TWIN_END: TWIN_END, threshold: threshold, windows: windows, build: build, isNonsul: isNonsul, dlabel: dlabel, runNote: runNote, heldFromReason: heldFromReason, datesInReason: datesInReason, didElsewhere: didElsewhere, weekHint: weekHint, runsFromReason: runsFromReason, partMark: partMark, weekWed: weekWed, ymd: ymd, plainName: plainName, startFrom: startFrom, gradeShort: gradeShort, gradeAt: gradeAt, md: md };
 })();
 /* ==/SESSIONS-CORE== */
 </script>
@@ -972,11 +996,14 @@ var CORE = (function(){
         .catch(e => { if (!/sb 400/.test(String(e && e.message))) throw e; return sbAll('/tt_period?select=week_wednesday,book'); }),   // overrides 열 없는 DB(047 전)
       sbAll('/tt_log?select=id,at,kind,student,from_class_id,to_class_id,reason,apply_date&kind=in.(' + kinds + ')&at=gte.' + encodeURIComponent(since) + '&order=id'),
       sbAll('/students?select=name,school,grade,enrolled&order=seq,id'),
-      sbAll('/tt_log?select=book,from_class_id,apply_date,reason&kind=eq.' + encodeURIComponent('적용일변경') + '&order=apply_date,id').catch(() => [])   // 적용일 변경(2026-11-01)
-    ]).then(([classes, periods, logs, students, spans]) => {
-      DATA = { classes, periods, logs, students, spans, at: new Date() };
+      sbAll('/tt_log?select=book,from_class_id,apply_date,reason&kind=eq.' + encodeURIComponent('적용일변경') + '&order=apply_date,id').catch(() => []),   // 적용일 변경(2026-11-01)
+      sbAll('/tuition_billed?select=ym,name,grade,base,extra,unit,amount,is_new&ym=eq.' + YEAR + '-' + (MONTH < 10 ? '0' : '') + MONTH + '&order=id')
+        .catch(e => { if (!/sb 404/.test(String(e && e.message))) throw e; return []; })   // 표가 없는 DB만 넘어간다 — 다른 오류에서 틀린 금액을 보여 주지 않게
+    ]).then(([classes, periods, logs, students, spans, billed]) => {
+      DATA = { classes, periods, logs, students, spans, billed, at: new Date() };
       RESULT = CORE.build(DATA, YEAR, MONTH);
       fillSelects();
+      if (DATA.billed.length) document.getElementById('rateLegend').innerHTML = '<b>실제 청구한 금액</b>입니다. 회차로 계산하지 않고 청구 기록을 그대로 보여 줘요. 학년은 12월 승급 뒤 기준입니다.';
       render();
     }).catch(e => {
       document.getElementById('view').innerHTML = '<div class="empty">시간표를 불러오지 못했어요.<br>' + esc(e.message) + '</div>';
@@ -1034,12 +1061,12 @@ var CORE = (function(){
   }
   function summaryHtml(all){
     const reg = all.reduce((t, r) => t + r.regular, 0), nae = all.reduce((t, r) => t + r.naeshin, 0);
-    const bill = all.reduce((t, r) => t + (r.rate ? r.amtReal : 0), 0);
+    const bill = all.reduce((t, r) => t + (r.rate || r.bill ? r.amtReal : 0), 0);
     const nsn = all.filter(r => r.nonsul).length, nsc = all.reduce((t, r) => t + r.nonsul, 0);
     const w = RESULT.windows;
     return '<div class="tiles">'
       + tile('대상 학생', all.length + '명', '정규 ' + reg + ' · 내신 ' + nae + '회')
-      + tile('청구 합계', won(bill) + '원', '정규 ' + reg + '회 + 내신 ' + nae + '회')
+      + tile('청구 합계', won(bill) + '원', all.some(r => r.bill) ? '청구 기록 ' + all.filter(r => r.bill).length + '명 · 기록 없음 ' + all.filter(r => r.noBill).length + '명' : '정규 ' + reg + '회 + 내신 ' + nae + '회')
       + tile('논술 (별도)', nsn + '명', nsc ? '논술 수업 ' + nsc + '회 · 단가 없음' : '논술 수업 없음')
       + tile('기준 기간', '중등 ' + mdLabel(w.mid.from) + '~' + mdLabel(w.mid.to) + '\n고등 ' + mdLabel(w.high.from) + '~' + mdLabel(w.high.to), '', 'v2')
       + '</div>';
@@ -1073,7 +1100,7 @@ var CORE = (function(){
           + '<td class="bk">' + r.regular + cellAmt(r, '정규') + '</td>'
           + '<td class="bk">' + r.naeshin + cellAmt(r, '내신') + '</td>'
           + '<td class="ns">' + (r.nonsul || '') + '</td>'
-          + '<td class="bill">' + (r.rate ? won(r.amtReal) : '<span class="norate">단가 없음</span>') + '</td>'
+          + '<td class="bill">' + (r.noBill ? '<span class="norate">청구 기록 없음</span>' : r.rate || r.bill ? won(r.amtReal) : '<span class="norate">단가 없음</span>') + '</td>'
           + '<td class="cls">' + r.byCls.map(b => '<span class="cc' + (b.jb ? ' jb' : '') + (b.ns ? ' ns' : '') + '">' + esc(b.label) + ' <b>' + b.dates.length + '</b></span>').join('')
           + (r.noClass ? '<span class="nocls">이 달 수업 없음</span>' : '')
           + (r.notes.length && !r.byCls.length && !r.noClass ? '<span class="cc">휴강·이동만 ' + r.notes.length + '건</span>' : '') + '</td></tr>';
@@ -1102,7 +1129,7 @@ var CORE = (function(){
     return '<div class="person"><h3>' + esc(r.name) + '</h3><div class="meta">' + esc(r.grade) + (r.school ? ' · ' + esc(r.school) : '') + ' · 기준 기간 ' + mdLabel(r.win.from) + '~' + mdLabel(r.win.to)
       + '</div>'
       + '<div class="sum"><span>정규 <b>' + r.regular + '</b>회</span><span>내신 <b>' + r.naeshin + '</b>회</span><span>합계 <b>' + r.count + '</b>회</span>'
-      + '<span class="bill">청구 <b>' + (r.rate ? won(r.amtReal) : '—') + '</b>원</span>'
+      + '<span class="bill">청구 <b>' + (!r.noBill && (r.rate || r.bill) ? won(r.amtReal) : '—') + '</b>원</span>'
       + (r.nonsul ? '<span>논술 <b>' + r.nonsul + '</b>회 (별도)</span>' : '') + '</div>'
       + payHtml(r)
       + (r.noClass ? '<div class="mv">이 달은 시간표에 잡힌 수업이 없어요 — 주차 기간과 소속 반을 확인해 주세요.</div>' : '')
@@ -1170,11 +1197,14 @@ var CORE = (function(){
   /* 회차 칸 아래에 그 회차의 금액을 작게 */
   function cellAmt(r, book){
     const n = book === '정규' ? r.regular : r.naeshin;
-    if (!r.rate || !n) return '';
+    if (!r.rate || !n || r.bill || r.noBill) return '';
     return '<span class="amt2">' + won(n * r.rate[book]) + '</span>';
   }
   /* 수강료 계산 줄 — 회차마다 단가를 곱해 청구 금액을 낸다 */
   function payHtml(r){
+    if (r.bill) return '<div class="dt-pay">청구 기록: 기본 ' + won(r.bill.base) + (r.bill.is_new ? '(신입)' : '')
+      + (r.bill.extra ? ' + 추가 ' + r.bill.extra + '회 × ' + won(r.bill.unit) : '') + ' &nbsp;→&nbsp; 청구 <b>' + won(r.bill.amount) + '</b>원</div>';
+    if (r.noBill) return '<div class="dt-pay">이 달 청구 기록에 없는 학생이에요.</div>';
     if (!r.rate) return '<div class="dt-pay">' + esc(r.grade) + ' 회당 수강료가 정해지지 않아 금액을 계산하지 않았어요.</div>';
     const parts = [];
     if (r.regular) parts.push('정규 ' + r.regular + '회 × ' + won(r.rate['정규']) + ' = ' + won(r.regular * r.rate['정규']));
@@ -1198,7 +1228,7 @@ var CORE = (function(){
     const head = ['학년', '이름', '학교', MONTH + '월 정규 회차', '정규 금액', MONTH + '월 내신 회차', '내신 금액', '합계 회차', '청구 금액',
                   '논술(별도)', '기준 기간', '수업 상세(반 · 날짜)', '논술 상세', '휴강·옮긴 수업(참고)'];
     const body = visibleRows().map(r => [r.grade, r.name, r.school,
-      r.regular, r.rate ? r.regular * r.rate['정규'] : '', r.naeshin, r.rate ? r.naeshin * r.rate['내신'] : '', r.count, r.rate ? r.amtReal : '',
+      r.regular, r.rate && !r.bill && !r.noBill ? r.regular * r.rate['정규'] : '', r.naeshin, r.rate && !r.bill && !r.noBill ? r.naeshin * r.rate['내신'] : '', r.count, !r.noBill && (r.rate || r.bill) ? r.amtReal : '',
       r.nonsul || '', mdLabel(r.win.from) + '~' + mdLabel(r.win.to), r.detail, r.nonsulDetail, r.noClass ? '이 달 수업 없음' : r.noteText]);
     return [head].concat(body);
   }

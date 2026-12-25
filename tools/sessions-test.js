@@ -466,6 +466,22 @@ ok('didElsewhere: 미리·먼저·선행·앞서도 한 것으로', CORE.didElse
   ok('2027-01부터 새 단가, 2026-12까지 옛 단가', at(2027, 1, '마바').rate['정규'] === 33750 && at(2026, 12, '마바').rate['정규'] === 31250 && at(2026, 12, '다라').rate['정규'] === 47500);
 }
 
+/* ── 승급 전 달의 학년 · 해를 넘는 'M/D부터' · 청구 기록 (원장님 2026-12-25) ── */
+{
+  ok('gradeAt: 승급 전 달은 한 학년 아래, 12월부터 지금 학년', CORE.gradeAt('2027 고등 3학년', '2026-11') === '고2' && CORE.gradeAt('2027 고등 1학년', '2026-10') === '중3'
+     && CORE.gradeAt('2027 고등 3학년', '2026-12') === '고3' && CORE.gradeAt('2027 고등 3학년', '2027-03') === '고3' && CORE.gradeAt('2026 고등 3학년', '2026-12') === '고3');
+  const d = { classes: [cls('정규', 'r301', '토', '1:30', '고3 문학', '가나 다라(12/26부터) 마바(1/6부터)')], periods: [], logs: [],
+    students: [{ name: '가나', school: '화정고', grade: '2027 고등 3학년' }, { name: '다라', school: '화정고', grade: '2027 고등 3학년' }, { name: '마바', school: '화정고', grade: '2027 고등 3학년' }],
+    billed: [{ ym: '2026-12', name: '가나', grade: '고3', base: 250000, extra: 1, unit: 31250, amount: 281250 }, { ym: '2026-12', name: '가나A', grade: '중3', base: 190000, extra: 0, unit: 0, amount: 190000 }] };
+  const R = CORE.build(d, 2026, 12), at = n => R.rows.find(r => r.name === n);
+  ok("12월: '12/26부터'는 1월 수업까지 세고 '1/6부터'는 세지 않는다", at('다라').count === 2 && at('마바').count === 0, [at('다라').count, at('마바').count]);
+  ok('청구 기록이 있는 달은 그 금액', at('가나').amtReal === 281250 && at('가나').count === 4, at('가나').amtReal);
+  ok('기록에 없는 학생은 noBill · 0원', at('다라').noBill && at('다라').amtReal === 0);
+  ok("학년이 다른 '가나A'는 '가나'에 붙지 않고 따로", at('가나A') && at('가나A').grade === '중3' && at('가나A').amtReal === 190000 && at('가나A').school === '', at('가나A'));
+  const N = CORE.build(d, 2026, 11).rows.find(r => r.name === '가나');
+  ok('11월은 고2 단가로 계산', N.grade === '고2' && N.rate['정규'] === 31250 && !N.noBill && N.amtReal === N.count * 31250);
+}
+
 console.log(`\n${pass + fail}건 중 ${pass}건 통과` + (fail ? `, ${fail}건 실패` : ''));
 if (fail) process.exit(1);
 
