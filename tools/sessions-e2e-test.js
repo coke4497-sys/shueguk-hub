@@ -152,6 +152,8 @@ const DB = {
   const y = await rowOf('유채아');
   ok(y.cells[3] === '295,000' && y.cells[4] === '0' && y.cells[6] === '95,000',
      '내신 반이 없는 학생도 정규 2회 = 95,000으로 청구 — ' + y.cells.slice(3, 7).join(' / '));
+  ok((await pg.$eval('#rateLegend', e => e.textContent)).includes('중2 정규 47,500 · 내신 31,250 / 중3 47,500 / 고1·고2 31,250 / 고3 62,500원'), '2026년 달은 옛 단가표');
+  ok(await pg.evaluate(() => rateLegend(CORE.ratesOf('2027-01'))).then(h => h.replace(/<[^>]+>/g, '').includes('중1·중2·중3 정규 52,500 · 내신 33,750 / 고1·고2·고3 33,750원')), '2027-01 새 단가표');
   ok(!(await pg.$('tr.r.over')) && !(await pg.$('tr.r.under')), '기준 초과·미달 강조는 없앴다');
   ok((await pg.$$eval('.cc.jb', els => els.length)) === 1, '직전보강 칩 표시');
   ok(p.cells[5] === '4' && a.cells[5] === '', '논술 열: 박민선 4, 없는 학생은 빈칸');

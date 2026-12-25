@@ -91,6 +91,7 @@
        `amtReal` = 정규 회차 × 정규 단가 + 내신 회차 × 내신 단가, `amtBase` = 기준 회차 × **그 달 주차가 더 많은 기간**의 단가(`weeklyIn`이 돌려주는 `book`),
        `amtDiff` = 실제 − 기준(+ 더 받을 금액 / − 돌려줄 금액). 표의 '정산(원)' 열·'수강료 정산' 타일·상세와 개인 카드의 계산 줄·내보내기 다섯 열.
        **회차가 기준과 같아도 금액은 다를 수 있다** — 중2는 정규 단가가 내신보다 높아 정규 회차가 섞이면 더 받게 된다. 논술과 단가 없는 학년(중1·미상)은 금액에서 뺀다.
+     · **2027년 1월분부터 새 단가**(원장님 2026-12-25 중등 21만·고등 27만): `ratesOf(ym)`가 달에 맞는 단가표를 고른다(중등 정규 52,500·내신 33,750 / 고등 33,750). 2026년 달은 옛 단가 그대로.
      · 집계 로직은 SESSIONS-CORE 블록 한 곳 — tools/sessions-test.js 가 그 블록만 떼어 검증한다. 고치면 테스트도 함께.
      · 학생마다 정규 몇 회·내신 몇 회로 나눠 적는다(그 주의 기간이 정규면 정규, 내신이면 내신 — 사용자 2026-09-20 "내신 몇 회, 정규 몇 회로 기록").
      · 강조 = 주1회 학생은 5회부터, 주2회 학생은 9회부터(사용자 지정) — 일반화해 '4 × 주당 횟수'를 넘으면 강조(CORE.RULE.perWeek).
@@ -304,7 +305,7 @@
   <select id="selSchool" hidden></select>
   <input type="search" id="q" placeholder="이름 찾기" hidden>
 </div>
-<div class="legend">회당 수강료 — 중2 <b>정규 47,500 · 내신 31,250</b> / 중3 <b>47,500</b> / 고1·고2 <b>31,250</b> / 고3 <b>62,500</b>원 &nbsp;·&nbsp; 청구 금액 = 정규 회차 × 정규 단가 + 내신 회차 × 내신 단가</div>
+<div class="legend" id="rateLegend"></div>
 <div id="view"><div class="loading">불러오는 중…</div></div>
 <div class="toast" id="toast"></div>
 
@@ -385,6 +386,18 @@ var CORE = (function(){
                 '고1': { '정규': 31250, '내신': 31250 },
                 '고2': { '정규': 31250, '내신': 31250 },
                 '고3': { '정규': 62500, '내신': 62500 } };
+  /* 2027년 1월분부터(원장님 2026-12-25) — 월 수강료 중등 19만 → 21만, 고등 25만 → 27만.
+   * 중등 정규 = 21만 ÷ 4회, 고등 = 27만 ÷ 8회. 고3도 2027 시간표부터 주 2회라 고1·고2와 같다.
+   * 중등 내신(주 2회)은 옛 단가가 고등과 같은 31,250이었으므로 새 고등 단가를 따른다.
+   * 달은 화면에서 고른 달(고등 1월분 = 1/7~2/6). 단가가 또 바뀌면 이 목록 맨 앞에 한 줄을 더한다. */
+  var RATES_2027 = { '중1': { '정규': 52500, '내신': 33750 },
+                     '중2': { '정규': 52500, '내신': 33750 },
+                     '중3': { '정규': 52500, '내신': 33750 },
+                     '고1': { '정규': 33750, '내신': 33750 },
+                     '고2': { '정규': 33750, '내신': 33750 },
+                     '고3': { '정규': 33750, '내신': 33750 } };
+  var RATE_PLANS = [{ from: '2027-01', rates: RATES_2027 }, { from: '', rates: RATES }];
+  function ratesOf(ym){ return RATE_PLANS.filter(function(p){ return ym >= p.from; })[0].rates; }
   /* 중3·고3은 내신 주에도 같은 수업(정규·내신 명단 동일)이라 전부 정규로 적는다 — 사용자 2026-09-20 */
   var ALL_REGULAR = { '중3':1, '고3':1 };
   /* 달마다 다른 예외 — 슈국 캘린더는 내신 주인데 그 학년만 정규 수업을 한 달.
@@ -842,7 +855,7 @@ var CORE = (function(){
       var wk = weeklyIn(mid ? wkMid : wkHigh, n, grade), weekly = wk.weekly, thr = threshold(weekly, rule);
       var plan = (mid ? planMid[n] : planHigh[n]) || 0;
       /* 수강료 — 기준 금액(받은 돈) · 실제 금액(등원한 회차) · 정산액(실제 − 기준). 논술은 단가가 없어 뺀다. */
-      var rate = RATES[grade] || null;
+      var rate = ratesOf(ymKey)[grade] || null;
       var amtBase = rate ? thr * rate[wk.book] : 0;
       var amtReal = rate ? regular * rate['정규'] + naeshin * rate['내신'] : 0;
       function detailOf(list){ return list.map(function(b){ return b.label + ' ' + b.dates.length + '회(' + b.dates.map(function(d){ return dlabel(b, d); }).join(', ') + ')'; }).join(' / '); }
@@ -878,7 +891,7 @@ var CORE = (function(){
             + (it.jbRun && rs.length === 1 ? '에 직보로 진행' : rs.length > 1 ? '에 나눠 진행' : same ? '에 대체 진행' : (rs[0].date < it.date ? '에 앞당겨 진행' : '에 미뤄 진행'));
     return txt + (it.alt ? ' — ' + it.alt : '');
   }
-  return { RULE: RULE, RATES: RATES, ALL_REGULAR: ALL_REGULAR, GRADE_BOOK: GRADE_BOOK, bookOf: bookOf, itemBook: itemBook, TWIN_END: TWIN_END, threshold: threshold, windows: windows, build: build, isNonsul: isNonsul, dlabel: dlabel, runNote: runNote, heldFromReason: heldFromReason, datesInReason: datesInReason, didElsewhere: didElsewhere, weekHint: weekHint, runsFromReason: runsFromReason, partMark: partMark, weekWed: weekWed, ymd: ymd, plainName: plainName, startFrom: startFrom, gradeShort: gradeShort, md: md };
+  return { RULE: RULE, RATES: RATES, ratesOf: ratesOf, ALL_REGULAR: ALL_REGULAR, GRADE_BOOK: GRADE_BOOK, bookOf: bookOf, itemBook: itemBook, TWIN_END: TWIN_END, threshold: threshold, windows: windows, build: build, isNonsul: isNonsul, dlabel: dlabel, runNote: runNote, heldFromReason: heldFromReason, datesInReason: datesInReason, didElsewhere: didElsewhere, weekHint: weekHint, runsFromReason: runsFromReason, partMark: partMark, weekWed: weekWed, ymd: ymd, plainName: plainName, startFrom: startFrom, gradeShort: gradeShort, md: md };
 })();
 /* ==/SESSIONS-CORE== */
 </script>
@@ -924,9 +937,19 @@ var CORE = (function(){
     history.replaceState(null, '', '?m=' + YEAR + '-' + (MONTH < 10 ? '0' : '') + MONTH);
     load();
   }
+  /* 그 달 단가표 — 단가가 같은 학년은 묶어 적는다 */
+  function rateLegend(rates){
+    const g = [];
+    Object.keys(rates).forEach(k => {
+      const a = rates[k]['정규'], b = rates[k]['내신'], key = a + '|' + b, hit = g.find(x => x.key === key);
+      if (hit) hit.gr.push(k); else g.push({ key, gr: [k], txt: a === b ? '<b>' + won(a) + '</b>' : '<b>정규 ' + won(a) + ' · 내신 ' + won(b) + '</b>' });
+    });
+    return '회당 수강료 — ' + g.map(x => x.gr.join('·') + ' ' + x.txt).join(' / ') + '원 &nbsp;·&nbsp; 청구 금액 = 정규 회차 × 정규 단가 + 내신 회차 × 내신 단가';
+  }
   function monthHead(){
     const w = CORE.windows(YEAR, MONTH);
     document.getElementById('mLabel').textContent = YEAR + '년 ' + MONTH + '월';
+    document.getElementById('rateLegend').innerHTML = rateLegend(CORE.ratesOf(YEAR + '-' + (MONTH < 10 ? '0' : '') + MONTH));
     document.getElementById('winLabel').textContent = '중등 ' + mdLabel(w.mid.from) + '~' + mdLabel(w.mid.to) + ' · 고등 ' + mdLabel(w.high.from) + '~' + mdLabel(w.high.to);
   }
 
