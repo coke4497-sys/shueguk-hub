@@ -399,7 +399,7 @@ var CORE = (function(){
                      '고2': { '정규': 33750, '내신': 33750 },
                      '고3': { '정규': 33750, '내신': 33750 } };
   /* 학원 전체 휴강 — 이 날짜의 수업은 모든 반이 없는 것으로 센다(예정 회차에서도 뺀다). 원장님 2026-12-25 "12/28주차는 휴강, 1/3일까지 아무도 등원하지 않아요" */
-  var CLOSED = [{ from: '2026-12-28', to: '2027-01-03', why: '학원 휴강' }];
+  var CLOSED = [{ from: '2026-12-28', to: '2027-01-03', why: '학원 휴강' }, { from: '2027-02-06', to: '2027-02-07', why: '설 휴강' }];
   function closedOn(ds){ return CLOSED.filter(function(x){ return ds >= x.from && ds <= x.to; })[0] || null; }
   var RATE_PLANS = [{ from: '2027-01', rates: RATES_2027 }, { from: '', rates: RATES }];
   function ratesOf(ym){ return RATE_PLANS.filter(function(p){ return ym >= p.from; })[0].rates; }
