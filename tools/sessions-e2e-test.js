@@ -246,6 +246,14 @@ const DB = {
   await pg.waitForSelector('table.t');
   ok(reqs.filter(u => /tt_classes/.test(u)).length === 2 && reqs.some(u => /tt_classes/.test(u) && !/kind/.test(u)), 'kind 400이면 옛 열로 다시 읽는다');
   ok((await rowOf('강준서')).cells[6] === '281,250', '폴백 뒤에도 같은 결과');
+  console.log('⑥ 청구 기록이 있는 달');
+  DB.tuition_billed = [{ ym: '2026-10', name: '강준서', grade: '고1', base: 250000, extra: 1, unit: 31250, amount: 281250, is_new: false }];
+  await pg.goto(`http://localhost:${PORT}/sessions.html?m=2026-10`);
+  await pg.waitForSelector('table.t');
+  ok((await rowOf('강준서')).cells[6] === '281,250' && (await rowOf('강준서')).cells[3] === '3' && (await rowOf('김건')).cells[6] === '청구 기록 없음', '기록 금액 그대로 · 회차 아래 계산 금액 없음 · 없는 학생 표시');
+  ok((await pg.$eval('#rateLegend', e => e.textContent)).startsWith('실제 청구한 금액') && (await pg.$$eval('.tile .v', e => e[1].textContent)) === '281,250원', '안내 줄 · 청구 합계');
+  await pg.click('tr.r[data-key$="|강준서"]');
+  ok((await pg.textContent('.dt-pay')).includes('기본 250,000 + 추가 1회 × 31,250'), '상세 청구 내역 줄');
   ok(!errors.length, '페이지 오류 없음' + (errors.length ? ' — ' + errors.join(' | ') : ''));
 
   await browser.close(); server.close();
