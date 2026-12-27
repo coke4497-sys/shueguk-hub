@@ -320,6 +320,19 @@ let nextRes = 100;
   ok(calls.gas.some(g => g.action === 'timetableAdd' && g.toId === 'r200'), '시트 사본 timetableAdd');
   ok(calls.stuPatch && calls.stuPatch.body.class_a === '토11:00' && /id=eq\.50/.test(calls.stuPatch.q), '학생정보 정규 가 시간');
   if (hasP27) ok(DB.planStu[0] && DB.planStu[0].ga === 'jj-1' && DB.planStu[0].student === '박보검', '2027 계획에도');
+  { // 이미 넣은 반 안내 · '응시 중' 기록이 남아 있어도 바뀐 것이 없으면 고르던 칸을 지우지 않는다(2026-12-27)
+    const keep = await pg.evaluate(async () => {
+      const id = S.sel, L0 = loadResults, R0 = loadRows, old = S.res[id], add = { id: 9999, status: '응시 중', test_key: 'm1' };
+      S.res[id] = [add].concat(old || []);
+      loadResults = () => { S.res[id] = JSON.parse(JSON.stringify([add].concat(old || []))); return Promise.resolve(S.res[id]); }; loadRows = () => Promise.resolve();
+      document.getElementById('p-b').value = '정규|r201'; if (document.activeElement) document.activeElement.blur();
+      const drew = await pollDet(); await new Promise(z => setTimeout(z, 200));
+      const v = document.getElementById('p-b').value; loadResults = L0; loadRows = R0; S.res[id] = old;
+      S.tt = null; fillPlace(cur()); await new Promise(z => setTimeout(z, 300));
+      const n = document.getElementById('pl-had'); return { drew, v, had: n ? n.textContent : '' };
+    });
+    ok(keep.drew === false && keep.v === '정규|r201', '응시 중이어도 바뀐 것이 없으면 고르던 반이 남음 — ' + keep.v);
+    ok(/이미 시간표에 들어 있습니다/.test(keep.had), '이미 넣은 반 안내 — ' + keep.had.slice(0, 60)); }
   console.log('⑦-2 신입생 안내 알림톡');
   await pg.waitForSelector('[data-nssend]');
   const ns = await pg.evaluate(() => ({ first: document.getElementById('ns-first').value, place: document.getElementById('ns-place').value,
