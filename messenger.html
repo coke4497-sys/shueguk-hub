@@ -2796,8 +2796,15 @@
   }
   // 대화로 가는 단추 — 내가 직접 추가한 업무(202610250002)는 메시지가 없어 가지 않는다
   // H WORK 질문 할 일(리포트 072) — 글 끝 주소에서 그 학생 제출 화면 주소를 꺼낸다
-  function hwUrl(t){ var m = String(t.text || '').match(/https:\/\/coke4497-sys\.github\.io\/shueguk-h-work\/hwork_result\.html\?sid=\d+(?:&q=[^\s&]+)?/); return m ? m[0] : ''; }
-  function hwGo(t){ var u = hwUrl(t); return u ? '<a class="hwgo" href="' + esc(u) + '" target="_blank" rel="noopener" title="그 학생 채점 결과 화면에서 문제를 보고 바로 답장해요">제출 페이지 열기 <span aria-hidden="true">↗</span></a>' : ''; }
+  // 학생 글 할 일(H WORK 질문 · 영상보충 질문 · 영상보충 필기) — 글 끝 주소를 단추로 (2026-12-29 원장님 "보충영상에 올라온 학생의 질문을 확인할 수가 없어요")
+  var STU_LINKS = [
+    { re: /https:\/\/coke4497-sys\.github\.io\/shueguk-h-work\/hwork_result\.html\?sid=\d+(?:&q=[^\s&]+)?/, txt: '제출 페이지 열기', tip: '그 학생 채점 결과 화면에서 문제를 보고 바로 답장해요' },
+    { re: /https:\/\/coke4497-sys\.github\.io\/shueguk-hub\/student_qa\.html\?c=[^\s&]+/, txt: '질문 보고 답장하기', tip: '그 학생과 나눈 대화를 열어 바로 답장해요' },
+    { re: /https:\/\/coke4497-sys\.github\.io\/shueguk-hub\/review\.html#v\d+/, txt: '필기 보러 가기', tip: '복습 영상 결과 표에서 필기를 보고 [확인했어요]를 눌러요' }
+  ];
+  function stuLink(t){ var s = String(t.text || ''); for (var i = 0; i < STU_LINKS.length; i++){ var m = s.match(STU_LINKS[i].re); if (m) return { u: m[0], txt: STU_LINKS[i].txt, tip: STU_LINKS[i].tip }; } return null; }
+  function hwUrl(t){ var l = stuLink(t); return l ? l.u : ''; }
+  function hwGo(t){ var l = stuLink(t); return l ? '<a class="hwgo" href="' + esc(l.u) + '" target="_blank" rel="noopener" title="' + esc(l.tip) + '">' + esc(l.txt) + ' <span aria-hidden="true">↗</span></a>' : ''; }
   function goAttr(t){ return t.message_id ? ' data-go="' + t.message_id + '" title="누르면 대화에서 이 메시지로"' : t.note ? ' title="DM"' : ' title="내가 직접 추가한 업무"'; }
   // 쪽지(202610290003)는 '쪽지 · 보낸 사람'으로 — 카드·기록 창 공용
   function byHtml(t){ return t.self_added ? '<span class="selfm">직접 추가</span>' : (t.note ? '<span class="notem">DM</span> ' : '') + esc(t.requester_name); }
@@ -3151,7 +3158,7 @@
     var who = t.done_by_name && t.done_by_name !== ME.name ? ' (' + esc(t.done_by_name) + ')' : '';
     var meta = byHtml(t) + ' · ' + (cx ? '취소 ' + hm(t.done_at) + who + (t.cancel_reason ? ' · 사유: ' + esc(t.cancel_reason) : '') : '완료 ' + hm(t.done_at) + who)
       + (t.message_id ? ' · <button class="hgo" type="button" data-go="' + t.message_id + '">대화에서 보기</button>' : '')
-      + (hwUrl(t) ? ' · <a class="hgo" href="' + esc(hwUrl(t)) + '" target="_blank" rel="noopener">제출 페이지 열기</a>' : '');
+      + (stuLink(t) ? ' · <a class="hgo" href="' + esc(stuLink(t).u) + '" target="_blank" rel="noopener">' + esc(stuLink(t).txt) + '</a>' : '');
     // 여러 줄 글·링크는 펼친 채로 — 쪽지는 메시지가 없어 다음 날엔 여기서만 다시 읽을 수 있다 (Codex 검토)
     var body = sp.steps.length ? stepsHtml(sp) : '';
     if (sp.urls.length) body += '<div class="links">' + sp.urls.map(function(u){ return '<a class="lk" href="' + esc(u) + '" target="_blank" rel="noopener" title="' + esc(u) + '"><span aria-hidden="true">↗</span> ' + esc(shortUrl(u)) + '</a>'; }).join('') + '</div>';
