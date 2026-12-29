@@ -1763,6 +1763,10 @@ function fillPlace(r){
       '<div class="acts"><input type="date" id="p-start" min="' + todayKst() + '" style="border:1px solid #DFE5E1;border-radius:10px;padding:8px 10px;font-size:15px"><span class="pl-q" id="pl-q"></span></div>' +
       '<div class="hn">첫 수업에 오는 날을 골라 주세요. 오늘보다 뒤 날짜면 시간표에 \'이름(M/D부터)\'로 들어가 그날까지 파랗게 보이고, 그날이 지나면 표기가 저절로 지워집니다.</div></div>' +
       '<div class="plsec" style="border:0;padding-top:4px"><h4><span class="sn">2</span>반 고르기</h4><div class="grid">' + sel('정규', '정규 가 반', 'p-a', '가') + sel('정규', '정규 나 반', 'p-b', '나') + sel('내신', '내신 진도 반', 'p-p', '진도') + sel('내신', '내신 확인 반', 'p-c', '확인') + '</div></div>';
+    // 이미 명단에 든 반을 알려 준다 — 화면을 다시 열면 고르는 칸은 비어 보여 되풀이해 넣던 일(2026-12-27)
+    var had = r.student_id ? tt.filter(function(c){ return String(c.roster || '').split(/\s+/).some(function(t){ return nsTokPlain(t) === stuName; }); }) : [];
+    if (had.length) h = '<div class="note" id="pl-had"><b>이미 시간표에 들어 있습니다.</b> ' + had.map(function(c){ var st = nsClassStart(c, stuName);
+      return esc(c.book + ' ' + c.name + ' · ' + c.day + ' ' + c.start_time + (c.teacher ? ' · ' + c.teacher + 'T' : '')) + (st ? ' (' + md(st) + '부터)' : ''); }).join(' / ') + '. 아래 칸은 반을 더 넣을 때만 고르면 돼요.</div>' + h;
     if (P){
       var list = P.reg.filter(function(c){ return c.grade === planG; });
       var isGa = function(c){ return c.part === '가' || c.part === '문학' || c.part === '수업'; };
@@ -1967,8 +1971,13 @@ document.addEventListener('input', function(e){ if (e.target && (e.target.id ===
 $('q').addEventListener('input', function(){ S.q = this.value.trim(); drawList(); });
 $('sortSel').addEventListener('change', function(){ S.sort = this.value; try { localStorage.setItem('adm_sort', S.sort); } catch (e){} drawList(); });
 $('rcModal').addEventListener('click', function(e){ if (e.target === this) this.classList.remove('on'); });
-setInterval(function(){ var r = cur(); if (r && S.res[r.id] && S.res[r.id].some(function(x){ return x.status === '응시 중'; }) && !S.omr.open)
-  Promise.all([loadResults(r.id), loadRows()]).then(function(){ drawFil(); drawList(); var a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) drawDet(); }); }, 15000);
+// 응시 기록이나 학생 줄이 실제로 바뀐 때만 다시 그린다 — 전에는 '응시 중'이 남아 있으면 15초마다 다시 그려 고르던 반·첫 등원일·알림톡 칸이 비었다(2026-12-27 수정 요청 신상엽)
+function detSig(id){ return JSON.stringify([S.res[id] || [], S.rows.filter(function(x){ return x.id === id; })[0] || null]); }
+function pollDet(){ var r = cur(); if (!(r && S.res[r.id] && S.res[r.id].some(function(x){ return x.status === '응시 중'; }) && !S.omr.open)) return Promise.resolve(false);
+  var id = r.id, was = detSig(id);
+  return Promise.all([loadResults(id), loadRows()]).then(function(){ drawFil(); drawList(); if (S.sel !== id || detSig(id) === was) return false;
+    var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return false; drawDet(); return true; }); }
+setInterval(pollDet, 15000);
 boot();
 </script>
 </body>
