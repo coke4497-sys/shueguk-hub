@@ -36,6 +36,7 @@
   .h-row{display:flex;align-items:center;gap:10px;}
   .help-btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;}
   .help-btn svg{width:16px;height:16px;}
+  #qaLink .qn{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:#D9485F;color:#fff;font-size:11.5px;line-height:18px;text-align:center;}
   /* 사용 방법 옆 창 (2026-09-27 사용자 "사용방법을 사이드 팝업으로") */
   .guide-dim{position:fixed;inset:0;background:rgba(42,51,47,.28);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;}
   .guide-dim.on{opacity:1;pointer-events:auto;}
@@ -898,6 +899,16 @@
   setMode('cls');
   setBook('정규');
   loadVideos();
+  // [학생 질문] 옆 빨간 숫자 = 마지막 글이 학생인 대화 수 (2026-12-29 원장님 "보충영상에 올라온 학생의 질문을 확인할 수가 없어요")
+  function qaCount(){
+    sb('GET', '/student_qa?select=code,who&order=id.desc&limit=2000').then(r => {
+      const seen = {}; let n = 0;
+      (r || []).forEach(m => { if (seen[m.code]) return; seen[m.code] = 1; if (m.who === '학생') n++; });
+      const a = document.getElementById('qaLink'); if (!a) return;
+      a.innerHTML = '학생 질문' + (n ? ' <span class="qn" title="답장을 기다리는 질문">' + n + '</span>' : '');
+    }).catch(() => {});
+  }
+  qaCount();
 </script>
 </body>
 </html>

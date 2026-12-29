@@ -93,6 +93,8 @@ function rpc(fn, p){
   tp.on('pageerror', e => { bad++; console.error('  ✗ pageerror', e.message); });
   await tp.goto(`http://localhost:${PORT}/review.html#v1`);
   await tp.waitForSelector('.res tbody tr');
+  await tp.waitForSelector('#qaLink .qn').catch(() => {});
+  ok(/학생 질문\s*\d+/.test(await tp.textContent('#qaLink')), '[학생 질문] 옆 답장 기다리는 수');
   ok(/필기 확인 기다림 1명/.test(await tp.textContent('.vid .stat')), '영상 요약에 필기 확인 기다림 1명');
   ok(await tp.locator('.res tbody tr').count() === 1 && /김철수/.test(await tp.textContent('.res tbody')), '#v1 로 열면 그 영상의 필기 확인 기다림만 펼침');
   ok(/필기 2장 보기/.test(await tp.textContent('.res tbody')) && /필기 확인 기다림/.test(await tp.textContent('.res tbody')), '과제 필기 칸·상태');
