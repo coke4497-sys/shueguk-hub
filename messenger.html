@@ -192,6 +192,7 @@
   .ahint.warn{color:var(--lateInk);background:#F7E2DE;}
   .ahint.soft{color:var(--ink2);background:var(--soft);}
   .ahint[hidden]{display:none;}
+  .ahint .cstog{border:0;background:#fff;color:inherit;border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer;margin-left:4px;}
   /* 할 일 취소 + 사유 (2026-10-20 원장님) */
   .cxb{border:0;background:transparent;color:var(--cap);font-size:12px;padding:3px 6px;margin-left:auto;flex:none;align-self:center;border-radius:8px;}
   .cxb:hover{background:var(--soft);color:var(--ink2);}
@@ -1647,7 +1648,7 @@
   $('tags').addEventListener('click', function(e){
     var b = e.target.closest('[data-tag]'); if (!b) return;
     curTag = curTag === b.dataset.tag ? '' : b.dataset.tag;   // 같은 알약을 다시 누르면 뺀다
-    drawTags(); attHint();
+    CS_OFF = false; drawTags(); attHint();
   });
   drawTags();
 
@@ -1740,6 +1741,96 @@
     });
     return out;
   }
+  // ── [입학상담] 글 → 대기 슈스 예비 명단(NEW 입학 문의)에 자동으로 (2026-12-30 원장님 "입학상담을 누르면 대기 슈스에 올려주세요") ──
+  // 글에서 이름·학교·학년·번호를 읽어 보내기 전에 안내 줄로 보여 주고, 보내면 student_waitlist 에 한 줄씩. 이름을 못 읽으면 올리지 않고 등록 창을 채워 연다.
+  /* CS-PARSE-START */
+  var CS_SUR = /^(남궁|황보|제갈|선우|독고|사공|서문|[김이박최정강조윤장임한오서신권황안송류유전홍고문양손배백허남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반라왕금옥육인맹제모탁국어은편용예경봉사부가복태목형피두감음빈동온호범좌팽승간상시갈단견당])/;
+  var CS_STOP = /^(학생|등원|문의|상담|요청|입학|예비|신입|신입생|재학|재학생|어머니|어머님|아버지|아버님|할머니|할머님|부모님|학부모|학부모님|남학생|여학생|현재|이전에|이번에|이번|오늘|내일|지금|아까|전화|연락|성함|이름|이름은|최대한|수강|수업|수업이|반배정|동생|형제|자매|남매|친구|퇴원생|지망|희망|정규|정규반|특강|고등|중등|고등부|중등부|문자|소개|주말|방학|여석|대기|성적|국어)$/;
+  function csPhone(t){ var m = /(01[016789])[-.\s]?(\d{3,4})[-.\s]?(\d{4})(?!\d)/.exec(t); return m ? { v: m[1] + m[2] + m[3], at: m.index, stu: /학생\s*(전화)?\s*번호[는은:]?\s*$/.test(t.slice(0, m.index)) } : null; }
+  function csSplit(t){   // 괄호 밖 쉼표로 나눈다(형제를 한 글에 적은 경우)
+    var out = [], d = 0, cur = ''; t.split('').forEach(function(c){ if (c === '(') d++; if (c === ')') d = Math.max(0, d - 1); if (!d && /[,\n/]/.test(c)){ out.push(cur); cur = ''; } else cur += c; });
+    out.push(cur); return out;
+  }
+  // names = 구성원 이름, schools = 아는 학교('화정고'…), nowYear = 지금 학원 학년도, spring = 3월~12월 개편 전(예비 = 다음 학년도)
+  function csParse(body, names, schools, nowYear, spring){
+    var t = String(body || '').replace(/^\[[^\]]*\]\s*/, '');
+    if (/입학테스트 성적표|상담[^.\n]{0,8}취소|입학\s*취소/.test(t)) return { stus: [], phone: null, skip: true };
+    (names || []).slice().sort(function(a, b){ return b.length - a.length; }).forEach(function(n){ t = t.split('@' + n).join(' '); });
+    t = t.replace(/@\S+/g, ' ').trim();
+    var ph = csPhone(t), seg = t, cut = t.search(/등원\s*문의|입학\s*상담|입학\s*문의|상담\s*(요청|문의)|수강\s*문의|01[016789][-.\s]?\d{3}|\.\s|\n/), bases = {};
+    if (cut >= 0) seg = t.slice(0, cut);
+    (schools || []).forEach(function(s){ var m = /^([가-힣]{2,6})(중|고)(등?학교)?$/.exec(String(s).replace(/학교$/, '').replace(/등$/, '')); if (m) bases[m[1]] = 1; });
+    var stus = [];
+    csSplit(seg).forEach(function(part){
+      var bare = part.replace(/\([^)]*\)?/g, ' '), name = '', m, re = /(?:초|중|고)(?:등?학교)?\s*[1-6]?(?:학년)?\s+([가-힣]{2,4})(?=[A-Z]?(?:\s|$))/g;
+      var good = function(w){ return w.length >= 2 && CS_SUR.test(w) && !CS_STOP.test(w) && !/(중|고|초|던|는|께)$/.test(w) && !bases[w]; };
+      while ((m = re.exec(bare))){ if (good(m[1])){ name = m[1]; break; } re.lastIndex = m.index + 1; }
+      if (!name){ m = /([가-힣]{2,4})\s*(?:학생|친구)(?![가-힣])/.exec(bare); if (m && good(m[1])) name = m[1]; }
+      if (!name){ m = /^\s*(?:신입생?\s+|학생\s+)?([가-힣]{3})(?=\s|$)/.exec(bare); if (m && good(m[1])) name = m[1]; }
+      if (!name) return;
+      // 학년 — '예비고2'·'고2(예비)'·'27백양고2'가 먼저, 없으면 적힌 학년을 지금 학원 학년도로 본다
+      var g = '', year = nowYear, pre;
+      if ((pre = /예비\s*(초|중|고)(?:등학교)?\s*([1-6])/.exec(part))){ g = pre[1] + pre[2]; if (spring) year = nowYear + 1; }
+      else if ((pre = /(초|중|고)(?:등?학교)?\s*([1-6])(?!\s*지망)/.exec(part))){
+        g = pre[1] + pre[2]; if (spring && /예비/.test(part)) year = nowYear + 1;
+        var y = /(?:^|\s)(?:20)?(2\d|3\d)(?:학년도|년)?\s*(?=[가-힣]{2,6}(?:중|고|초))/.exec(part); if (y) year = 2000 + Number(y[1]);
+      }
+      // 학교 — '1지망'은 빼고 처음 나오는 학교, 없으면 '능곡 예비고2'처럼 아는 학교 이름 + 학년의 급
+      var sc = '', rs = /([가-힣]{2,6}(?:중|고|초))(?:등?학교)?(?=[\s\d(),]|$)/g, q;
+      while ((q = rs.exec(part))){ if (/^예비/.test(q[1]) || /^\s*\d\s*지망|^\s*희망/.test(part.slice(rs.lastIndex)) || CS_STOP.test(q[1]) || /(다고|하고|려고|라고)$/.test(q[1])) continue; sc = q[1]; break; }
+      if (!sc) (part.match(/[가-힣]{2,6}/g) || []).some(function(w){ if (w === name || !bases[w]) return false; sc = w + (/^고[23]$/.test(g) ? '고' : /^중[23]$/.test(g) ? '중' : ''); return true; });
+      stus.push({ name: name, school: sc, grade: g, year: year });
+    });
+    return { stus: stus, phone: ph, skip: false, text: t };
+  }
+  /* CS-PARSE-END */
+  var CS_OFF = false;   // [올리지 않기] — 이번 글만
+  function csOn(body){ return (tagSplit(body).tag || curTag) === '입학상담'; }
+  function csRead(body){
+    var md = todayYmd().slice(5), y = wtmNowYear();
+    return csParse(tagSplit(body).rest, MEMBERS.map(function(m){ return m.name; }), (STU || []).map(function(x){ return x.school; }), y, md >= '03-01' && y === Number(todayYmd().slice(0, 4)));
+  }
+  function csLine(x){ return x.name + (x.school ? ' · ' + x.school : '') + (x.grade ? ' · ' + x.year + ' ' + x.grade : ''); }
+  function csHint(el, body){
+    var set = function(cls, html){ el.className = 'ahint' + (cls ? ' ' + cls : ''); el.innerHTML = html; el.hidden = false; };
+    if (editing){ el.hidden = true; return; }
+    if (CS_OFF){ set('soft', '이 글은 대기 슈스에 올리지 않습니다. <button type="button" class="cstog" data-cstog>다시 올리기</button>'); return; }
+    if (!STU){ set('soft', '학생 정보를 읽는 중…'); loadStudents().then(attHint); return; }
+    var r = csRead(body);
+    if (r.skip){ el.hidden = true; return; }
+    if (!r.stus.length){ set('soft', r.phone ? '학생 이름을 읽지 못했습니다. 이대로 보내면 대기생 등록 창이 열려요.' : '이름·학교·학년·학부모님 번호를 적어 보내면 대기 슈스에 올라갑니다. 예) 화정고 예비고2 박보검 010-0000-0000'); return; }
+    set('', '보내면 대기 슈스에 올립니다: <b>' + r.stus.map(function(x){ return esc(csLine(x)); }).join('</b>, <b>') + '</b>' + (r.phone ? ' · ' + (r.phone.stu ? '학생 ' : '') + esc(wtmPhoneFmt(r.phone.v)) : ' · 번호 없음') + ' <button type="button" class="cstog" data-cstog>올리지 않기</button>');
+  }
+  $('ahint').addEventListener('mousedown', function(e){ if (e.target.closest('[data-cstog]')) e.preventDefault(); });
+  $('ahint').addEventListener('click', function(e){ if (e.target.closest('[data-cstog]')){ CS_OFF = !CS_OFF; attHint(); } });
+  function csAdd(r){   // 글을 보낸 뒤 — 이미 대기 중인 같은 학생(이름 + 번호나 학교)은 다시 올리지 않는다
+    var tel = r.phone ? r.phone.v : '', nm = function(s){ return String(s || '').replace(/\s+/g, '').replace(/[A-Z]$/, ''); }, sc = function(s){ return String(s || '').replace(/\s+/g, '').replace(/등?학교$/, ''); };
+    if (!r.stus.length){
+      if (!tel) return;
+      wtmOpen(); wtmSetView('form'); wtmSetKind('예비'); $('wtYear').value = wtmNowYear(); wtmGradeOpts();
+      $(r.phone.stu ? 'wtMemo' : 'wtPhone').value = (r.phone.stu ? '학생 ' : '') + wtmPhoneFmt(tel); wtmStatus('글에서 이름을 읽지 못했습니다. 이름을 적어 올려 주세요.', true);
+      return;
+    }
+    var done = [], dup = [];
+    return api('/student_waitlist?select=name,school,phone_parent&kind=eq.' + encodeURIComponent('예비') + '&status=in.(' + encodeURIComponent('대기,입학') + ')&name=in.(' + r.stus.map(function(x){ return [x.name, x.name + 'A', x.name + 'B', x.name + 'C'].map(function(n){ return encodeURIComponent('"' + n + '"'); }).join(','); }).join(',') + ')').then(function(rows){
+      var add = r.stus.filter(function(x){
+        var hit = (rows || []).some(function(w){
+          var wt = String(w.phone_parent || '').replace(/\D/g, '');
+          return nm(w.name) === x.name && ((tel && wt === tel) || (sc(w.school) && sc(w.school) === sc(x.school)));
+        });
+        (hit ? dup : done).push(x.name); return !hit;
+      });
+      if (!add.length) return;
+      return api('/student_waitlist', { method: 'POST', headers: { 'Prefer': 'return=minimal' }, body: JSON.stringify(add.map(function(x){
+        return { kind: '예비', name: x.name, year: x.year, grade: x.grade, school: x.school, phone_parent: tel && !r.phone.stu ? tel : '', memo: tel && r.phone.stu ? '학생 ' + wtmPhoneFmt(tel) : '',
+          author_name: ME.name, updated_by_name: ME.name, cs_stage: '문의', cs_note: r.text.slice(0, 2000), cs_log: [{ at: new Date().toISOString(), by: ME.name, what: '슈톡 입학상담 글로 문의 접수' }] };
+      })) });
+    }).then(function(){
+      WTM.wl = null;
+      status((done.length ? '✓ ' + done.join(', ') + ' 학생을 대기 슈스(NEW 입학 문의)에 올렸습니다.' : '') + (dup.length ? (done.length ? ' ' : '') + dup.join(', ') + ' 학생은 이미 대기 슈스에 있어 다시 올리지 않았습니다.' : ''), 8000);
+    }).catch(function(e){ status('글은 보냈지만 대기 슈스에 올리지 못했습니다. [대기생 등록]으로 올려 주세요. (' + errText(e) + ')', 10000); });
+  }
+
   function attHint(){   // 가벼운 계산이라 입력마다 바로 그린다
     var el = $('ahint'), body = inp.value, tag = attTagOf(body);
     // [퇴원] — 클로슈가 마지막 등원일·이달 수납 주차를 정리해 올리고 퇴원 처리를 묻는다(2026-12-17 원장님)
@@ -1748,6 +1839,7 @@
       el.textContent = '학생 이름(학교)을 적어 주세요. 클로슈가 마지막 등원일과 이달 수납할 주차를 정리해 올리고, 퇴원 처리할지 여쭤봐요(순찰은 한 시간마다).';
       return;
     }
+    if (!tag && ME && csOn(body)){ csHint(el, body); return; }
     if (!tag || !ME){ el.hidden = true; return; }
     var set = function(cls, txt){ el.className = 'ahint' + (cls ? ' ' + cls : ''); el.textContent = txt; el.hidden = false; };
     if (hasMention(body)){ set('', '[' + tag + '] @로 부른 사람에게 확인 요청이 갑니다. 받은 사람은 [확인]만 누르면 끝나요.'); return; }
@@ -2392,6 +2484,7 @@
     sending = true; $('send').disabled = true;
     var files = pending.slice(), up = [];
     status(files.length ? '파일을 올리는 중…' : '', 30000);
+    var cs = csOn(body) && !CS_OFF ? (STU ? Promise.resolve() : loadStudents()).then(function(){ return csRead(body); }) : null;   // [입학상담] → 대기 슈스
     var att = attTagOf(body) && !hasMention(body);   // 결석·지각·이동인데 @가 없으면 학생 이름으로 담당 선생님을 찾는다
     files.reduce(function(p, f){ return p.then(function(){ return upload(f).then(function(x){ up.push(x); }); }); }, att ? attReady(body) : Promise.resolve())
       .then(function(){
@@ -2400,8 +2493,9 @@
         var a = { p_body: body, p_files: up, p_mentions: ids }; if (replyTo) a.p_reply = replyTo.id; return rpc('msg_send', a);
       })
       .then(function(res){
-        inp.value = ''; grow(); pending = []; drawPending(); curTag = ''; drawTags(); setReply(null); attHint();
+        inp.value = ''; grow(); pending = []; drawPending(); curTag = ''; CS_OFF = false; drawTags(); setReply(null); attHint();
         if (!lastAmbig) status('');
+        if (cs) cs.then(function(r){ if (!r.skip) return csAdd(r); }).catch(function(){});
         addMsgs([res.message]); addTasks(res.tasks);
         renderMsgs('bottom'); renderBoard();
         pushAfterSend(res.message.id);
