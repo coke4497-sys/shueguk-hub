@@ -340,7 +340,7 @@ async function showTask(pg, sel){
       if (p === '/rest/v1/students'){ calls.push(['stu']); return json(STUDENTS); }
       if (p === '/rest/v1/student_waitlist'){
         if (waitMissing) return json({ code: 'PGRST205', message: "Could not find the table 'public.student_waitlist' in the schema cache" }, 404);
-        if (req.method() === 'POST'){ const b = JSON.parse(req.postData()); calls.push(['wait', b]); const row = Object.assign({ id: 500 + WAIT.length, status: '대기', started_on: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) }, b); WAIT.push(row); return json([row], 201); }
+        if (req.method() === 'POST'){ const b = JSON.parse(req.postData()); calls.push(['wait', b]); const rows = [].concat(b).map(x => { const row = Object.assign({ id: 500 + WAIT.length, status: '대기', started_on: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) }, x); WAIT.push(row); return row; }); return json(rows, 201); }
         calls.push(['waitlist', u.search]); return json(WAIT.filter(x => x.status === '대기'));
       }
       if (p === '/rest/v1/tt_period') return json(TTP.filter(x => 'eq.' + x.week_wednesday === u.searchParams.get('week_wednesday')));
@@ -1768,6 +1768,36 @@ async function showTask(pg, sel){
     await ctx.close();
   }
 
+
+  console.log('㉘-2 [입학상담] 글 → 대기 슈스 자동 등록 (2026-12-30 원장님)');
+  {
+    WAIT.length = 0;
+    ({ ctx, page } = await open({ width: 390, height: 844 }));
+    await page.waitForSelector('#msgs .m');
+    const waits = () => calls.filter(c => c[0] === 'wait');
+    const base = waits().length, post = async t => { await page.fill('#inp', t); await page.click('#tags [data-tag="입학상담"]'); };
+    await post('무원고 예비고2 이충현, 행신고 예비고3 이장현 등원 문의입니다. 회신 부탁드립니다! 010-6433-9699');
+    await page.waitForFunction(() => /이충현 · 무원고 · \d{4} 고2/.test(document.getElementById('ahint').textContent));
+    ok(/이장현 · 행신고 · \d{4} 고3/.test(await page.textContent('#ahint')) && /010-6433-9699/.test(await page.textContent('#ahint')), '보내기 전 안내 줄에 읽은 학생 두 명·번호');
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '휴대폰 가로 넘침 없음');
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/cs-hint.png' });
+    await page.click('#send');
+    await page.waitForFunction(() => /이충현, 이장현 학생을 대기 슈스/.test(document.getElementById('status').textContent));
+    let w = waits()[base][1];
+    ok(w.length === 2 && w[0].name === '이충현' && w[0].school === '무원고' && w[0].grade === '고2' && w[0].phone_parent === '01064339699' && w[0].cs_stage === '문의' && w[0].kind === '예비' && /등원 문의/.test(w[0].cs_note) && w[0].cs_log.length === 1 && w[1].grade === '고3', '보내면 예비 명단에 두 줄 · 문의 단계 · 글은 상담 내용으로');
+    await post('무원고2 이충현 010-6433-9699'); await page.click('#send');
+    await page.waitForFunction(() => /이미 대기 슈스에 있어/.test(document.getElementById('status').textContent));
+    ok(waits().length === base + 1, '이미 대기 중인 같은 학생은 다시 올리지 않음');
+    await post('화정고2 최치원 010-4460-8422');
+    await page.waitForSelector('#ahint [data-cstog]'); await page.click('#ahint [data-cstog]');
+    ok(/올리지 않습니다/.test(await page.textContent('#ahint')), '[올리지 않기]');
+    await page.click('#send'); await page.waitForFunction(() => !document.getElementById('inp').value); await page.waitForTimeout(400);
+    ok(waits().length === base + 1, '끄고 보내면 글만 감');
+    await post('예비고1(지축중) 등원 문의입니다. 어머니 번호 010-4618-5940'); await page.click('#send');
+    await page.waitForFunction(() => !document.getElementById('wtback').hidden);
+    ok(await page.evaluate(() => document.getElementById('wtPhone').value === '010-4618-5940' && !document.getElementById('wtName').value) && waits().length === base + 1, '이름이 없으면 등록 창을 번호와 함께 연다');
+    await ctx.close(); WAIT.length = 0;
+  }
 
   console.log('㉙ DM(쪽지) 보내기 — 받는 사람의 업무 진행 상황에 쌓이고 [확인]으로 끝남 (2026-10-29 원장님)');
   {
