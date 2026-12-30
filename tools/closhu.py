@@ -198,10 +198,13 @@ def waitseat_info():
                 'count': n, 'cap': cap, 'already': already, 'open': bool(cap) and n < cap and not already}
         if item['open']:
             item['key'] = 'waitseat:%s:%s:%d' % (r['id'], c['class_id'], n)
+            # 마지막 줄 '#대기 줄번호 반ID'는 슈톡 화면이 [반 옮기기] 버튼을 만들 때 읽고 글에서는 숨긴다(messenger.html wsOf)
             item['text'] = ('[대기 여석] %s(%s %s) 학생이 기다리는 반에 자리가 났습니다.\n'
                             '희망 반: %s · %s · %s선생님 — 지금 %d명 / 정원 %d명\n'
-                            '반 이동 여부를 정해 주세요. 옮기면 슈퍼스타 관리 → 대기 슈스에서 [이동 완료]를 눌러 주세요.') % (
-                r['name'], item['school'], item['grade'], c['name'], item['when'], item['teacher'], n, cap)
+                            '박언호대표님, 이 반으로 옮길까요? [반 옮기기]를 누르면 슈국 스케쥴에서 이동 확인 창이 열립니다.\n'
+                            '#대기 %s %s') % (
+                r['name'], item['school'], item['grade'], c['name'], item['when'], item['teacher'], n, cap,
+                r['id'], c['class_id'])
         out.append(item)
     return {'rows': out, 'open': [x for x in out if x.get('open')]}
 
