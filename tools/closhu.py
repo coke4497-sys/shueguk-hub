@@ -9,6 +9,7 @@
 #   python3 tools/closhu.py cursor 456                            여기까지 읽음
 #   python3 tools/closhu.py leave 김민준 --school 화정고           [퇴원] 글 정리 — 마지막 등원일·이달 수납 주차 + 올릴 글(text)
 #                                                                 (클로슈 계정으로 출석 기록을 읽기만 한다 — 2026-12-17 원장님)
+#   python3 tools/closhu.py waitseat                              재원생 반 이동 대기 중 희망 반에 자리가 난 줄(open) + 올릴 글(text)·열쇠(key)
 # 비밀값은 환경 변수 CLOSHU_TOKEN 에서만 읽는다(저장소·대화에 넣지 않는다).
 import argparse
 import datetime as DT
@@ -161,6 +162,53 @@ def leave_info(name, school='', today=None):
     return out
 
 
+# ── 재원생 반 이동 대기 · 여석 (2026-12-30 원장님 "재원생 대기 중 해당 반에 여석이 나면 슈톡에 대표님을 태그해서 알려줘") ──
+#    희망 반(want_class_id)을 고른 '재원' 대기 줄만 본다. 자리 = 그 반 명단 인원 < 정원(대기 줄 cap, 없으면 반 cap).
+def _tok_name(t):
+    return re.sub(r'^\([^)]*\)|\([^)]*\)$', '', t).strip()
+
+
+def waitseat_info():
+    import urllib.parse as U
+    rows = rest('/student_waitlist?select=id,name,school,grade,want_book,want_class_id,want_class_name,cap,started_on'
+                '&kind=eq.' + U.quote('재원') + '&status=eq.' + U.quote('대기') + '&want_class_id=neq.')
+    ids = sorted({r['want_class_id'] for r in rows if r.get('want_class_id')})
+    cls = {}
+    if ids:
+        for c in rest('/tt_classes?select=book,class_id,name,day,start_time,teacher,location,roster,cap&class_id=in.(%s)'
+                      % ','.join(U.quote(i) for i in ids)):
+            cls.setdefault(c['class_id'], []).append(c)
+    out = []
+    for r in rows:
+        cs = cls.get(r['want_class_id']) or []
+        if r.get('want_book'):
+            cs = [c for c in cs if c['book'] == r['want_book']] or cs
+        if len(cs) != 1:
+            out.append({'wid': r['id'], 'name': r['name'], 'error': 'class_not_found' if not cs else 'class_ambiguous'})
+            continue
+        c = cs[0]
+        toks = [t for t in (c.get('roster') or '').split() if t]
+        n = len(toks)
+        cap = r.get('cap') or c.get('cap')
+        base = re.sub(r'[A-Z]$', '', r['name'])
+        already = any(_tok_name(t) in (r['name'], base) for t in toks)
+        item = {'wid': r['id'], 'name': r['name'], 'school': r.get('school') or '', 'grade': r.get('grade') or '',
+                'class_id': c['class_id'], 'book': c['book'], 'class': c['name'],
+                'when': '%s %s' % (c.get('day') or '', c.get('start_time') or ''), 'teacher': c.get('teacher') or '',
+                'count': n, 'cap': cap, 'already': already, 'open': bool(cap) and n < cap and not already}
+        if item['open']:
+            item['key'] = 'waitseat:%s:%s:%d' % (r['id'], c['class_id'], n)
+            # 마지막 줄 '#대기 줄번호 반ID'는 슈톡 화면이 [반 옮기기] 버튼을 만들 때 읽고 글에서는 숨긴다(messenger.html wsOf)
+            item['text'] = ('[대기 여석] %s(%s %s) 학생이 기다리는 반에 자리가 났습니다.\n'
+                            '희망 반: %s · %s · %s선생님 — 지금 %d명 / 정원 %d명\n'
+                            '박언호대표님, 이 반으로 옮길까요? [반 옮기기]를 누르면 슈국 스케쥴에서 이동 확인 창이 열립니다.\n'
+                            '#대기 %s %s') % (
+                r['name'], item['school'], item['grade'], c['name'], item['when'], item['teacher'], n, cap,
+                r['id'], c['class_id'])
+        out.append(item)
+    return {'rows': out, 'open': [x for x in out if x.get('open')]}
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -179,7 +227,11 @@ def main():
     c = sub.add_parser('cursor'); c.add_argument('id', type=int)
     lv = sub.add_parser('leave'); lv.add_argument('name'); lv.add_argument('--school', default='')
     lv.add_argument('--today', help='검사용 — YYYY-MM-DD')
+    sub.add_parser('waitseat')
     a = ap.parse_args()
+    if a.cmd == 'waitseat':
+        print(json.dumps(waitseat_info(), ensure_ascii=False, indent=1))
+        return
     if a.cmd == 'leave':
         out = leave_info(a.name, a.school, DT.date.fromisoformat(a.today) if a.today else None)
         print(json.dumps(out, ensure_ascii=False, indent=1))

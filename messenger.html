@@ -1511,9 +1511,9 @@
       if (mc || tc || deleted.length || qch){ renderMsgs(lastMsgId() > lastBefore ? 'new' : 'keep'); renderBoard(); }
       notifyNew(newMsgs.filter(function(m){ return m.id > lastBefore && m.author !== ME.id && !m.deleted_at; }));
     }).catch(function(){ setLive(false); }).then(function(){ polling = false; schedule(); });
-    loadPres(); loadLessons(); loadShifts(); botTick(); loadReads(); leaveLoad();
+    loadPres(); loadLessons(); loadShifts(); botTick(); loadReads(); leaveLoad(); wsLoad();
   }
-  document.addEventListener('visibilitychange', function(){ if (document.hidden) tellReading(false); if (!document.hidden){ lastAct = Date.now(); unseen = 0; document.title = '슈톡 · Shuetalk'; markRead(); poll(); leaveLoad(true); } });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) tellReading(false); if (!document.hidden){ lastAct = Date.now(); unseen = 0; document.title = '슈톡 · Shuetalk'; markRead(); poll(); leaveLoad(true); wsLoad(true); } });
 
   // ── 화면이 열려 있는 동안: 창 제목에 새 메시지 수 ─────────
   var unseen = 0;
@@ -1963,7 +1963,7 @@
     var canDel = !m.deleted_at && (mine || ME.role === 'admin');
     var canEdit = mine && !m.deleted_at && !m.bot && ('edited_at' in m);   // 글쓴이 본인만(202610290002 — edited_at 열이 없으면 수정 버튼을 숨김)
     // 답장 인용(위)·할 일 상태 줄(아래)은 말풍선 안에 — 2026-10-21 화면 개선안. 지운 메시지는 말풍선 없이 회색 한 줄
-    var inner = m.deleted_at ? '' : quoteHtml(m) + (m.body ? '<div class="bt">' + bodyHtml(m.body) + '</div>' : '') + chipsHtml(m.id);
+    var inner = m.deleted_at ? '' : quoteHtml(m) + (m.body ? '<div class="bt">' + bodyHtml(wsBody(m)) + '</div>' : '') + chipsHtml(m.id);
     var bb = m.deleted_at ? '<div class="bb del">삭제된 메시지 · ' + hm(m.created_at) + '</div>'
       : (inner ? '<div class="bb">' + inner + '</div>' : '');
     // 2026-10-21 리디자인 — 남의 글은 말풍선 위에 '티/조 동그라미 · 이름 칩 · 시각', 내 글은 시각을 말풍선 아래에
@@ -1976,7 +1976,7 @@
       + (m.deleted_at || !('reply_to' in m) ? '' : '<button class="mact" type="button" data-reply="' + m.id + '">답장</button>')   // reply_to 열이 없으면(0006 전) 답장 버튼을 숨김
       + (canEdit ? '<button class="mact" type="button" data-edit="' + m.id + '">수정</button>' : '')
       + (canDel ? '<button class="mact" type="button" data-del="' + m.id + '">지우기</button>' : '') + '</div>'
-      + (m.deleted_at ? '' : filesHtml(m.files)) + (m.bot ? botAskHtml(m) + leaveAskHtml(m) : '') + (mine && !m.deleted_at ? '<span class="t mt">' + hm(m.created_at) + edHtml(m) + '</span>' : '') + '</div></div>';
+      + (m.deleted_at ? '' : filesHtml(m.files)) + (m.bot ? botAskHtml(m) + leaveAskHtml(m) + wsAskHtml(m) : '') + (mine && !m.deleted_at ? '<span class="t mt">' + hm(m.created_at) + edHtml(m) + '</span>' : '') + '</div></div>';
   }
   // 고친 글은 시각 옆에 '수정됨'(마우스를 올리면 고친 때) — 202610290002
   function edHtml(m){ return m.edited_at ? ' <span class="edl" title="' + esc(hm(m.edited_at)) + '에 고침">수정됨</span>' : ''; }
@@ -3466,6 +3466,42 @@
     if (LEAVE_ST[leaveKey(lv.name, lv.school)] === '퇴원') return '<div class="bdone">✓ ' + esc(lv.name) + ' 학생의 퇴원 처리가 완료되었습니다.</div>';
     var href = LEAVE_URL + '?leave=' + encodeURIComponent(lv.name) + (/미상/.test(lv.school) ? '' : '&school=' + encodeURIComponent(lv.school)) + '&msg=' + m.id + '#out';   // msg = 이 정리 글 — 처리를 마치면 슈퍼스타 관리가 그 답글로 완료 글을 올린다
     return '<div class="bopts"><a class="bopt" href="' + esc(href) + '" target="_blank" rel="noopener">퇴원 처리하기 ↗</a></div>';
+  }
+  // [대기 여석] 알림(클로슈 note — 끝 줄 '#대기 줄번호 반ID') 아래 [반 옮기기] — 슈국 스케쥴이 그 학생 영구 이동 확인 창을 연다.
+  // 옮기면 그 화면이 대기 줄을 '완료'로 바꾸고, 여기는 1분마다 확인해 버튼 대신 완료 표시(2026-12-30 원장님 "옮길까요? 버튼")
+  var WS_URL = 'https://coke4497-sys.github.io/shueguk-report/timetable.html';
+  var WS_RE = /\n#대기 (\d+) ([rn]\d+)\s*$/;
+  function wsOf(m){
+    var b = m.bot || {};
+    if (b.kind !== 'note' || m.deleted_at) return null;
+    var mm = WS_RE.exec(String(m.body || ''));
+    return mm ? { wid: Number(mm[1]), to: mm[2] } : null;
+  }
+  function wsBody(m){ return wsOf(m) ? String(m.body).replace(WS_RE, '') : m.body; }
+  var WS_ST = {}, WS_AT = 0, WS_BUSY = false;
+  function wsLoad(force){
+    if (WS_BUSY || (!force && Date.now() - WS_AT < 60000)) return;
+    var ids = {};
+    MSGS.forEach(function(m){ var w = wsOf(m); if (w) ids[w.wid] = 1; });
+    var list = Object.keys(ids);
+    if (!list.length) return;
+    WS_BUSY = true; WS_AT = Date.now();
+    api('/student_waitlist?select=id,status,done_by_name&id=in.(' + list.join(',') + ')').then(function(rows){
+      var ch = false;
+      (rows || []).forEach(function(r){ var v = String(r.status || '') + '|' + String(r.done_by_name || ''); if (WS_ST[r.id] !== v){ WS_ST[r.id] = v; ch = true; } });
+      if (ch) renderMsgs('keep');
+    }).catch(function(){}).then(function(){ WS_BUSY = false; });
+  }
+  function wsAskHtml(m){
+    var w = wsOf(m);
+    if (!w) return '';
+    var st = WS_ST[w.wid];
+    if (st && st.split('|')[0] !== '대기'){
+      var p = st.split('|');
+      return '<div class="bdone">✓ ' + (p[0] === '완료' ? '반 이동 완료' : p[0] + ' 처리됨') + (p[1] ? ' · ' + esc(p[1]) : '') + '</div>';
+    }
+    var href = WS_URL + '?wmove=' + w.wid + '&wto=' + encodeURIComponent(w.to);
+    return '<div class="bopts"><a class="bopt" href="' + esc(href) + '" target="_blank" rel="noopener">반 옮기기 ↗</a></div>';
   }
   function botPick(v, btn){
     var p = v.split('|'), ask = Number(p[0]), uid = p[1];
