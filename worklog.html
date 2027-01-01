@@ -70,6 +70,21 @@
   .day{display:grid;grid-template-columns:110px 90px 150px 72px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #F0F3F1;font-size:13.5px;}
   .day:last-child{border-bottom:0;}
   .day .tag{font-size:12.5px;color:var(--swapInk);}
+  .day .dm{text-align:right;font-variant-numeric:tabular-nums;}
+  .day.dh{font-size:12px;color:var(--cap);padding:6px 0;}
+  .day{padding-left:8px;padding-right:8px;}
+  .day.need{background:#FBEEEB;border-radius:10px;}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;}
+  .chip{display:inline-block;background:var(--soft);color:var(--ink2);border-radius:8px;padding:2px 8px;font-size:12px;line-height:1.5;}
+  .chip.miss,.chip .tag.miss{background:var(--miss);color:var(--missInk);}
+  .chip b{font-weight:700;}
+  table.mt td.n,table.mt th.n{text-align:right;font-variant-numeric:tabular-nums;}
+  tr.formula td{border-top:0;padding-top:0;font-size:12.5px;color:var(--ink2);}
+  tr.formula.open td{background:#FAF7FC;}
+  .fx{color:var(--cap);font-size:12px;}
+  details.how{margin-top:10px;font-size:13px;color:var(--ink2);}
+  details.how summary{cursor:pointer;color:var(--lavInk);}
+  details.how ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;}
   .day .tag.miss{color:var(--missInk);}
   .day .acts{display:flex;gap:6px;justify-content:flex-end;}
   /* 주간 근무표 */
@@ -137,7 +152,16 @@
   @media (max-width:760px){
     .tiles{grid-template-columns:repeat(2,minmax(0,1fr));}
     .day{grid-template-columns:1fr auto;}
-    .day > span:nth-child(n+2):not(.acts){grid-column:1;}
+    .day.dh{display:none;}
+    .day{gap:4px 10px;}
+    .day > span:nth-child(1){grid-column:1;font-weight:700;} .day > span:nth-child(2){grid-column:2;text-align:right;color:var(--ink2);}
+    .day > span:nth-child(3){grid-column:1;} .day > span:nth-child(4){grid-column:2;}
+    .day > .chips,.day > .acts{grid-column:1 / -1;} .day > .acts{justify-content:flex-start;}
+    table.mt th,table.mt td{padding-left:6px;padding-right:6px;font-size:13.5px;}
+    table.mt{width:100%;} table.mt tr.person > td:nth-child(2),table.mt thead th:nth-child(2),table.mt tr.sum > td:nth-child(2){display:none;}
+    .chips{min-width:0;} .chip{white-space:normal;}
+    table.mt tr.person td:first-child{white-space:nowrap;} table.mt tr.person .note{display:none;}
+    tr.detail td{padding-left:0;padding-right:0;}
     .wrap{padding-top:58px;}
     .log{grid-template-columns:1fr;gap:2px;}
   }
@@ -178,7 +202,13 @@
     <div class="card" style="margin-top:16px;">
       <div class="row sp" style="padding-bottom:6px;"><h2 id="mTitle">조교별 근무 · 급여</h2><span class="note" id="mWho"></span></div>
       <div class="scroll" id="mBody"></div>
-      <p class="note" style="margin-top:10px;">근무시간은 슈톡 [출근]부터 [퇴근]까지이고, 근무표보다 이른 출근·늦은 퇴근은 근무표 시각까지만 셉니다. 30분 넘게 차이 나면 슈톡이 '초과근무인가요?'를 묻고, 초과근무는 박언호 대표님이 승인하면 누른 시각 그대로 셉니다(같은 시급). 총 급여 = (근무시간 + 수요일 가산) × 시급 — 수요일에 근무한 날마다 30분어치를 더합니다(2027년 2월까지). 실수령 = 총 급여 × 0.967(시트와 같은 계산).</p>
+      <details class="how"><summary>급여 계산 방법</summary><ul>
+        <li>근무시간은 근무표대로 셉니다. 근무표보다 일찍 출근하거나 늦게 퇴근해도 근무표 시각까지만 들어갑니다. 그 날 근무표 칸이 없으면 기본 근무표 시각을 씁니다.</li>
+        <li>초과근무는 박언호 대표님이 승인한 것만 누른 시각 그대로 셉니다(같은 시급). 30분 넘게 차이 나면 슈톡이 '초과근무인가요?'를 물어요.</li>
+        <li>조기퇴근은 실제 퇴근까지 셉니다. 확인은 슈톡 업무 카드나 이 화면의 [조기퇴근 확인]에서 합니다.</li>
+        <li>총 급여 = (근무시간 + 수요일 가산) × 시급. 수요일에 근무한 날마다 30분어치를 더합니다(2027년 2월까지).</li>
+        <li>실수령 = 총 급여 × 0.967 (3.3% 공제, 시트와 같은 계산).</li>
+      </ul></details>
     </div>
   </section>
 
@@ -462,28 +492,34 @@
     tiles.push(['확인이 필요한 기록', iss + '<small>건</small>', iss ? 'miss' : '']);
     $('mTiles').innerHTML = tiles.map(function(t){ return '<div class="tile ' + (t[2] || '') + '"><span class="k">' + t[0] + '</span><span class="v">' + t[1] + '</span></div>'; }).join('');
     if (!ps.length){ $('mBody').innerHTML = '<p class="empty">이 달 근무 기록이 없습니다.</p>'; return; }
-    var h = '<table><thead><tr><th>이름</th><th class="n">근무일</th><th class="n">총 근무시간</th><th class="n">그중 초과근무(승인)</th><th class="n">수요일 가산</th><th class="n">시급</th><th class="n">총 급여</th><th class="n">실수령 (3.3% 공제)</th><th class="n">기록</th></tr></thead><tbody>';
+    var h = '<table class="mt"><thead><tr><th>이름</th><th class="n">근무일</th><th class="n">근무시간</th><th class="n">총 급여</th><th class="n">실수령</th><th class="n">확인</th></tr></thead><tbody>';
     ps.forEach(function(p){
-      var w = WAGE[p.id], open = !!M.open[p.id] || !ROLE.viewer;
+      var w = WAGE[p.id], open = !!M.open[p.id] || !ROLE.viewer, nd1 = Object.keys(p.days).length;
       h += '<tr class="person' + (open ? ' open' : '') + '" data-p="' + p.id + '"><td><b>' + esc(p.name) + '</b> <span class="note">' + (open ? '접기 ▴' : '펼치기 ▾') + '</span></td>' +
-        '<td class="n">' + Object.keys(p.days).length + '일</td><td class="n">' + dur(p.mins) + '</td><td class="n">' + (p.ot ? dur(p.ot) : '—') + '</td><td class="n">' + (p.wed ? '+' + dur(p.bonus) + ' <span class="note">(' + p.wed + '회)</span>' : '—') + '</td>' +
-        '<td class="n">' + (w != null ? won(w) : '—') + '</td><td class="n">' + (w != null ? won(p.pay) : '—') + '</td><td class="n"><b>' + (w != null ? won(p.net) : '—') + '</b></td>' +
+        '<td class="n">' + nd1 + '일</td><td class="n">' + dur(p.mins) + '</td>' +
+        '<td class="n">' + (w != null ? won(p.pay) : '—') + '</td><td class="n"><b>' + (w != null ? won(p.net) : '—') + '</b></td>' +
         '<td class="n">' + (p.wait ? '<span class="pill lav">승인 대기 ' + p.wait + '</span> ' : '') + (p.issues.length ? '<span class="pill miss">확인 ' + p.issues.length + '건</span>' : '<span class="pill ok">확인됨</span>') + '</td></tr>';
-      if (open) h += '<tr class="detail"><td colspan="9">' + daysHtml(p) + '</td></tr>';
+      // 급여 계산 한 줄: (근무시간 + 수요일 가산) × 시급 = 총 급여 → 3.3% 공제 = 실수령
+      var f = '근무 ' + dur(p.mins) + (p.ot ? ' <span class="fx">(초과근무 ' + dur(p.ot) + ' 포함)</span>' : '') + (p.wed ? ' + 수요일 가산 ' + dur(p.bonus) + ' <span class="fx">(' + p.wed + '회)</span>' : '');
+      if (w != null) f += ' × 시급 ' + won(w) + '원 = <b>' + won(p.pay) + '원</b> → 3.3% 공제 <b>' + won(p.net) + '원</b>';
+      h += '<tr class="formula' + (open ? ' open' : '') + '"><td colspan="6">' + f + '</td></tr>';
+      if (open) h += '<tr class="detail"><td colspan="6">' + daysHtml(p) + '</td></tr>';
     });
     var totOt = ps.reduce(function(a, p){ return a + (p.ot || 0); }, 0);
     var totB = ps.reduce(function(a, p){ return a + (p.bonus || 0); }, 0);
-    if (ROLE.viewer) h += '<tr class="sum"><td>합계</td><td class="n">' + nd + '일</td><td class="n">' + dur(totM) + '</td><td class="n">' + (totOt ? dur(totOt) : '—') + '</td><td class="n">' + (totB ? '+' + dur(totB) : '—') + '</td><td></td><td class="n">' + won(totP) + '</td><td class="n">' + won(totN) + '</td><td></td></tr>';
+    if (ROLE.viewer) h += '<tr class="sum"><td>합계 <span class="fx">' + (totOt ? '초과근무 ' + dur(totOt) + ' 포함' : '') + (totOt && totB ? ' · ' : '') + (totB ? '수요일 가산 +' + dur(totB) : '') + '</span></td><td class="n">' + nd + '일</td><td class="n">' + dur(totM) + '</td><td class="n">' + won(totP) + '</td><td class="n">' + won(totN) + '</td><td></td></tr>';
     $('mBody').innerHTML = h + '</tbody></table>';
   }
   function daysHtml(p){
     var rows = p.recs.map(function(r){ return { y: r.ymd, r: r }; });
     p.issues.forEach(function(i){ if (i.kind === 'none') rows.push({ y: i.shift.ymd, s: i.shift }); });
-    rows.sort(function(a, b){ return a.y < b.y ? -1 : a.y > b.y ? 1 : 0; });
+    var t0 = todayYmd();
+    function needOf(x){ return x.s || (!x.r.out_at && x.r.ymd < t0) || x.r.ot_status === '대기' || x.r.early_status === '대기' ? 0 : 1; }
+    rows.sort(function(a, b){ return needOf(a) - needOf(b) || (a.y < b.y ? -1 : a.y > b.y ? 1 : 0); });
     if (!rows.length) return '<div class="days"><p class="empty">이 달 근무 기록이 없습니다.</p></div>';
-    return '<div class="days">' + rows.map(function(x){
+    return '<div class="days"><div class="day dh"><span>날짜</span><span>센터</span><span>출근 → 퇴근</span><span class="dm">근무</span><span>메모</span><span></span></div>' + rows.map(function(x){
       if (x.s){
-        return '<div class="day"><span>' + dLabel(x.y) + '</span><span>' + esc(x.s.loc) + '</span><span>' + x.s.start_hm + ' ~ ' + x.s.end_hm + ' 근무표</span><span></span><span class="tag miss">출근 기록 없음</span>' +
+        return '<div class="day need"><span>' + dLabel(x.y) + '</span><span>' + esc(x.s.loc) + '</span><span>' + x.s.start_hm + ' → ' + x.s.end_hm + ' 근무표</span><span class="dm"></span><span class="chips"><span class="chip miss">출근 기록 없음</span></span>' +
           '<span class="acts">' + (canEdit(p.id) ? '<button class="btn sm" type="button" data-add="' + p.id + '|' + x.y + '|' + esc(x.s.loc) + '|' + x.s.start_hm + '|' + x.s.end_hm + '">기록 넣기</button>' : '') + '</span></div>';
       }
       var r = x.r, sh = shiftOf(r.user_id, r.ymd), tags = [];
@@ -505,8 +541,9 @@
       else if (canEdit(r.user_id) && !r.ot_start && !r.ot_end && (cutIn || (cutOut && r.out_at))) btn += '<button class="btn sm lav" type="button" data-ot="' + r.id + '|1">' + (ROLE.viewer ? '초과근무로 인정' : '초과근무 신청') + '</button>';
       else if (canEdit(r.user_id) && (r.ot_start || r.ot_end)) btn += '<button class="btn sm" type="button" data-ot="' + r.id + '|0">' + (r.ot_status === '대기' ? '신청 취소' : '근무표 시각으로') + '</button>';
       var outTxt = r.out_at ? hm(endOf(r)) : (r.ymd < todayYmd() ? '<span class="tag miss">퇴근 기록 없음</span>' : '근무 중');
-      return '<div class="day"><span>' + dLabel(r.ymd) + '</span><span>' + esc(r.loc) + '</span><span>' + hm(r.start_at) + ' ~ ' + outTxt + '</span><span>' + (r.out_at ? durShort(mins(r)) : '') + '</span>' +
-        '<span class="tag">' + tags.join(' · ') + '</span><span class="acts">' + btn + (canEdit(r.user_id) ? '<button class="btn sm" type="button" data-fix="' + r.id + '">시각 고치기</button>' : '') + '</span></div>';
+      var need = !r.out_at && r.ymd < todayYmd() || r.ot_status === '대기' || r.early_status === '대기';
+      return '<div class="day' + (need ? ' need' : '') + '"><span>' + dLabel(r.ymd) + '</span><span>' + esc(r.loc) + '</span><span>' + hm(r.start_at) + ' → ' + outTxt + '</span><span class="dm">' + (r.out_at ? durShort(mins(r)) : '') + '</span>' +
+        '<span class="chips">' + tags.map(function(t){ return '<span class="chip">' + t + '</span>'; }).join('') + '</span><span class="acts">' + btn + (canEdit(r.user_id) ? '<button class="btn sm" type="button" data-fix="' + r.id + '">시각 고치기</button>' : '') + '</span></div>';
     }).join('') + '</div>';
   }
   $('mWait').addEventListener('click', function(e){

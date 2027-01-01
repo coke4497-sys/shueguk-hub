@@ -531,6 +531,7 @@
   .links{display:flex;flex-wrap:wrap;gap:6px;}
   .lk{font-size:13px;background:var(--lav);color:var(--lavInk);border-radius:999px;padding:4px 11px;text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   /* H WORK 학생 질문 할 일 — 그 학생 제출(채점 결과 화면)로 바로 (2026-11-17 원장님) */
+  .ewk{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;} .ewk .ack{margin:0;}
   .hwgo{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:13px;background:var(--lav);color:var(--lavInk);border-radius:999px;padding:6px 13px;text-decoration:none;font-weight:700;}
   .hwgo:hover{filter:brightness(.97);}
   .gomsg{align-self:flex-start;border:0;background:transparent;padding:0;font-size:12.5px;color:var(--sageInk);text-decoration:underline;text-underline-offset:3px;}
@@ -1396,7 +1397,7 @@
 
   // ── 시작 ─────────────────────────────────────────
   TeacherAuth.ready.then(function(ctx){
-    ME = { id: ctx.profile.user_id, name: ctx.profile.display_name || ctx.profile.login_id, role: ctx.profile.role };
+    ME = { id: ctx.profile.user_id, name: ctx.profile.display_name || ctx.profile.login_id, role: ctx.profile.role, login: ctx.profile.login_id };
     $('me').innerHTML = '<span class="mav">' + roleGlyph(ME.role, ME.name) + '</span><span class="mtx">' + esc(ME.name + ' · ' + roleLabel(ME.role)) + '</span>';
     readMark = Number(localStorage.getItem('msg_read_' + ME.id) || 0);
     boot();
@@ -1511,7 +1512,7 @@
       if (mc || tc || deleted.length || qch){ renderMsgs(lastMsgId() > lastBefore ? 'new' : 'keep'); renderBoard(); }
       notifyNew(newMsgs.filter(function(m){ return m.id > lastBefore && m.author !== ME.id && !m.deleted_at; }));
     }).catch(function(){ setLive(false); }).then(function(){ polling = false; schedule(); });
-    loadPres(); loadLessons(); loadShifts(); botTick(); loadReads(); leaveLoad(); wsLoad();
+    loadPres(); loadLessons(); loadShifts(); botTick(); loadReads(); leaveLoad(); wsLoad(); earlyLoad();
   }
   document.addEventListener('visibilitychange', function(){ if (document.hidden) tellReading(false); if (!document.hidden){ lastAct = Date.now(); unseen = 0; document.title = '슈톡 · Shuetalk'; markRead(); poll(); leaveLoad(true); wsLoad(true); } });
 
@@ -2902,6 +2903,22 @@
   function goAttr(t){ return t.message_id ? ' data-go="' + t.message_id + '" title="누르면 대화에서 이 메시지로"' : t.note ? ' title="DM"' : ' title="내가 직접 추가한 업무"'; }
   // 쪽지(202610290003)는 '쪽지 · 보낸 사람'으로 — 카드·기록 창 공용
   function byHtml(t){ return t.self_added ? '<span class="selfm">직접 추가</span>' : (t.note ? '<span class="notem">DM</span> ' : '') + esc(t.requester_name); }
+  // 조기퇴근 확인 요청(근무 일지 202610200004) — 그 할 일 카드에서 바로 [확인]/[반려] (2027-01-01 원장님 "조기 퇴근 요청은 슈톡에서 처리")
+  // 대표님·원장님(근무 일지 viewer)만, 대기 중인 요청만. 근무 시간은 언제나 실제 퇴근까지라 확인은 기록용.
+  var EARLY = { map: {}, at: 0, busy: false };
+  function earlyViewer(){ return ME && (ME.role === 'admin' || ME.login === 'parkeh'); }
+  function earlyLoad(force){
+    if (!earlyViewer() || EARLY.busy || (!force && Date.now() - EARLY.at < 60000)) return;
+    EARLY.busy = true; EARLY.at = Date.now();
+    api('/work_records?select=id,early_task_id,early_status&early_status=eq.' + encodeURIComponent('대기') + '&early_task_id=not.is.null&limit=200').then(function(rows){
+      var m = {}; (rows || []).forEach(function(r){ m[r.early_task_id] = r.id; });
+      var ch = JSON.stringify(m) !== JSON.stringify(EARLY.map); EARLY.map = m; if (ch) renderBoard();
+    }).catch(function(){}).then(function(){ EARLY.busy = false; });
+  }
+  function earlyBtns(t){
+    var rid = earlyViewer() && t.status === '대기' ? EARLY.map[t.id] : 0; if (!rid) return '';
+    return '<div class="ewk"><button class="ack sm" type="button" data-eok="' + rid + '|1">조기퇴근 확인</button><button class="cxb txt" type="button" data-eok="' + rid + '|0">반려</button></div>';
+  }
   function taskHtml(t, p){
     var sp = splitTask(tagSplit(t.text).rest), has = sp.steps.length || sp.urls.length, open = has && openTask[t.id];
     var tag = tagPill(tagSplit(t.text).tag), seen = !!t.seen_at;
@@ -2911,7 +2928,7 @@
       : '<button class="ctx" type="button"' + goAttr(t) + '>' + tag + esc(sp.title || '메시지 확인') + '</button>';
     var ack = t.assignee === ME.id && !seen && 'seen_at' in t ? '<button class="ack sm" type="button" data-ack="' + t.id + '">확인</button>' : '';
     return '<div class="ci' + (open ? ' open' : '') + '"><button class="bx" type="button" data-tk="' + t.id + '" aria-label="완료로 표시"' + (canCheck(t) ? '' : ' disabled title="맡은 사람·맡긴 사람만 체크할 수 있어요"') + '></button>'
-      + '<div class="cbody"><div class="ttl">' + title + '</div>' + hwGo(t) + (open ? detailHtml(sp, t) : '') + filesHtml(t.files)
+      + '<div class="cbody"><div class="ttl">' + title + '</div>' + hwGo(t) + earlyBtns(t) + (open ? detailHtml(sp, t) : '') + filesHtml(t.files)
       + '<div class="meta">' + byHtml(t) + ' · ' + hm(t.created_at) + ageHtml(t) + (seen ? '<span class="seen">✓ 확인함</span>' : '') + (isProg(t) ? '<span class="pg">진행 중</span>' : '') + dueHtml + histHtml(t) + '</div></div>'
       + '<div class="cact">' + ack + (canManage(t) ? '<button class="cxb" type="button" data-cx="' + t.id + '" aria-label="관리" title="완료 · 진행 중 · 미루기 · 넘기기 · 취소">' + DOTS + '</button>' : '') + '</div></div>';
   }
@@ -3295,6 +3312,15 @@
       return;
     }
     if (b.dataset.ack){ ackTask(Number(b.dataset.ack), b); return; }
+    if (b.dataset.eok){
+      var ek = b.dataset.eok.split('|'), eok = ek[1] === '1', enote = '';
+      if (!eok){ enote = prompt('반려 이유를 적어 주세요(조교에게 보입니다).', ''); if (enote === null) return; enote = enote.trim(); }
+      b.disabled = true;
+      rpc('work_early_decide', { p_id: Number(ek[0]), p_ok: eok, p_note: enote }).then(function(){
+        status(eok ? '조기퇴근을 확인했습니다.' : '조기퇴근을 반려했습니다.'); earlyLoad(true); poll();
+      }).catch(function(err){ status(/not_waiting/.test(String(err.message)) ? '이미 처리된 요청입니다.' : errText(err)); earlyLoad(true); b.disabled = false; });
+      return;
+    }
     if (b.dataset.open){ var oid = Number(b.dataset.open); openTask[oid] = !openTask[oid]; renderBoard(); return; }
     if (b.dataset.cx){ cxOpen(Number(b.dataset.cx)); return; }
     if (b.dataset.uncx){ cxUndo(Number(b.dataset.uncx), b); return; }
