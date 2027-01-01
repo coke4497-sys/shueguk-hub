@@ -192,7 +192,8 @@ async function showTask(pg, sel){
       if (/\/rpc\/msg_bot_/.test(p)) calls.push(['botrpc', p]);
       if (!/Bearer tok/.test(auth)) return json({ message: 'no auth' }, 401);
       if (p === '/rest/v1/teacher_accounts') return json([{ user_id: ME, login_id: asRole ? 'leesk' : 'heeju', display_name: '고희주', active: true, role: asRole || 'assistant' }]);
-      if (p === '/rest/v1/work_records'){ calls.push(['earlyq', u.search]); return json(EARLYREC.filter(r => r.early_status === '대기')); }
+      if (p === '/rest/v1/work_records'){ calls.push(['earlyq', u.search]); return /ot_status/.test(u.search) ? json(EARLYREC.filter(r => r.ot_status === '대기')) : json(EARLYREC.filter(r => r.early_status === '대기')); }
+      if (p === '/rest/v1/rpc/work_ot_decide'){ const b = JSON.parse(req.postData()); calls.push(['odec', b]); const r = EARLYREC.find(x => x.id === b.p_id); if (!r || r.ot_status !== '대기') return json({ message: 'not_waiting' }, 400); r.ot_status = b.p_ok ? '승인' : '반려'; const t = TASKS.find(x => x.id === r.ot_task_id); if (t){ t.status = '완료'; t.done_at = ts(); t.updated_at = ts(); } return json({ id: r.id, ot_status: r.ot_status }); }
       if (p === '/rest/v1/rpc/work_early_decide'){ const b = JSON.parse(req.postData()); calls.push(['edec', b]); const r = EARLYREC.find(x => x.id === b.p_id); if (!r || r.early_status !== '대기') return json({ message: 'not_waiting' }, 400); r.early_status = b.p_ok ? '확인' : '반려'; const t = TASKS.find(x => x.id === r.early_task_id); if (t){ t.status = '완료'; t.done_at = ts(); t.updated_at = ts(); } return json({ id: r.id, early_status: r.early_status }); }
       if (missing && p.startsWith('/rest/v1/rpc/msg')) return json({ code: 'PGRST202', message: 'Could not find the function' }, 404);
       if (p === '/rest/v1/rpc/msg_members') return json(MEMBERS);
@@ -2034,11 +2035,13 @@ async function showTask(pg, sel){
   }
 
 
-  console.log('㉞ 조기퇴근 확인 — 슈톡 업무 카드에서 바로 (2027-01-01 원장님)');
+  console.log('㉞ 조기퇴근 확인·초과근무 승인 — 슈톡 업무 카드에서 바로 (2027-01-01 원장님)');
   {
     const mE = addMsg(BOSS, '[기타요청] @고희주 조기퇴근 확인 요청 — 고희주 1/1 본원 · 퇴근 21:00', [], ts());
     const tE = addTask(mE, ME, '조기퇴근 확인 요청 — 고희주 1/1 본원');
-    EARLYREC = [{ id: 77, early_task_id: tE.id, early_status: '대기' }];
+    const mO = addMsg(BOSS, '[기타요청] @고희주 초과근무 승인 요청 — 고희주 1/1 본원', [], ts());
+    const tO = addTask(mO, ME, '초과근무 승인 요청 — 고희주 1/1 본원');
+    EARLYREC = [{ id: 77, early_task_id: tE.id, early_status: '대기' }, { id: 78, ot_task_id: tO.id, ot_status: '대기' }];
     ({ ctx, page } = await open());
     await page.waitForSelector('#msgs .m');
     await page.evaluate(() => document.getElementById('tabBoard') && document.getElementById('tabBoard').click());
@@ -2052,6 +2055,12 @@ async function showTask(pg, sel){
     await page.waitForSelector('[data-eok="77|1"]', { state: 'attached' });
     ok(calls.some(c => c[0] === 'earlyq' && /early_status=eq/.test(c[1])), '원장님 화면은 대기 중인 조기퇴근 기록을 읽는다');
     ok(await page.locator('[data-eok="77|0"]').count() === 1, '[반려] 버튼도 있다');
+    await page.waitForSelector('[data-ook="78|1"]', { state: 'attached' });
+    ok(await page.locator('[data-ook="78|0"]').count() === 1, '초과근무 승인 요청에는 [초과근무 승인]/[반려]');
+    await page.locator('[data-ook="78|1"]').first().click({ force: true });
+    await page.waitForTimeout(800);
+    const od = calls.filter(c => c[0] === 'odec').pop();
+    ok(od && od[1].p_id === 78 && od[1].p_ok === true, '[초과근무 승인] = work_ot_decide(78, 승인)');
     await page.locator('[data-eok="77|1"]').first().click({ force: true });
     await page.waitForTimeout(800);
     const d = calls.filter(c => c[0] === 'edec').pop();

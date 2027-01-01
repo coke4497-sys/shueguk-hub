@@ -2904,19 +2904,26 @@
   // 쪽지(202610290003)는 '쪽지 · 보낸 사람'으로 — 카드·기록 창 공용
   function byHtml(t){ return t.self_added ? '<span class="selfm">직접 추가</span>' : (t.note ? '<span class="notem">DM</span> ' : '') + esc(t.requester_name); }
   // 조기퇴근 확인 요청(근무 일지 202610200004) — 그 할 일 카드에서 바로 [확인]/[반려] (2027-01-01 원장님 "조기 퇴근 요청은 슈톡에서 처리")
+  // 초과근무 승인 요청도 같은 방식(같은 날 원장님 "초과근무 승인도 슈톡에서") — [초과근무 승인]/[반려] → work_ot_decide.
   // 대표님·원장님(근무 일지 viewer)만, 대기 중인 요청만. 근무 시간은 언제나 실제 퇴근까지라 확인은 기록용.
   var EARLY = { map: {}, at: 0, busy: false };
   function earlyViewer(){ return ME && (ME.role === 'admin' || ME.login === 'parkeh'); }
   function earlyLoad(force){
     if (!earlyViewer() || EARLY.busy || (!force && Date.now() - EARLY.at < 60000)) return;
     EARLY.busy = true; EARLY.at = Date.now();
-    api('/work_records?select=id,early_task_id,early_status&early_status=eq.' + encodeURIComponent('대기') + '&early_task_id=not.is.null&limit=200').then(function(rows){
-      var m = {}; (rows || []).forEach(function(r){ m[r.early_task_id] = r.id; });
+    var W = encodeURIComponent('대기');
+    Promise.all([
+      api('/work_records?select=id,early_task_id&early_status=eq.' + W + '&early_task_id=not.is.null&limit=200').catch(function(){ return []; }),
+      api('/work_records?select=id,ot_task_id&ot_status=eq.' + W + '&ot_task_id=not.is.null&limit=200').catch(function(){ return []; })   // 초과근무 승인 요청(202610200002)도 같은 자리에
+    ]).then(function(rr){
+      var m = {}; (rr[0] || []).forEach(function(r){ m[r.early_task_id] = 'e' + r.id; }); (rr[1] || []).forEach(function(r){ m[r.ot_task_id] = 'o' + r.id; });
       var ch = JSON.stringify(m) !== JSON.stringify(EARLY.map); EARLY.map = m; if (ch) renderBoard();
     }).catch(function(){}).then(function(){ EARLY.busy = false; });
   }
   function earlyBtns(t){
-    var rid = earlyViewer() && t.status === '대기' ? EARLY.map[t.id] : 0; if (!rid) return '';
+    var v = earlyViewer() && t.status === '대기' ? EARLY.map[t.id] : ''; if (!v) return '';
+    var rid = v.slice(1);
+    if (v[0] === 'o') return '<div class="ewk"><button class="ack sm" type="button" data-ook="' + rid + '|1">초과근무 승인</button><button class="cxb txt" type="button" data-ook="' + rid + '|0">반려</button></div>';
     return '<div class="ewk"><button class="ack sm" type="button" data-eok="' + rid + '|1">조기퇴근 확인</button><button class="cxb txt" type="button" data-eok="' + rid + '|0">반려</button></div>';
   }
   function taskHtml(t, p){
@@ -3312,6 +3319,15 @@
       return;
     }
     if (b.dataset.ack){ ackTask(Number(b.dataset.ack), b); return; }
+    if (b.dataset.ook){
+      var ok2 = b.dataset.ook.split('|'), ook = ok2[1] === '1', onote = '';
+      if (!ook){ onote = prompt('반려 이유를 적어 주세요(조교에게 보입니다).', ''); if (onote === null) return; onote = onote.trim(); }
+      b.disabled = true;
+      rpc('work_ot_decide', { p_id: Number(ok2[0]), p_ok: ook, p_note: onote }).then(function(){
+        status(ook ? '초과근무를 승인했습니다. 근무 시간·급여에 들어갑니다.' : '초과근무를 반려했습니다.'); earlyLoad(true); poll();
+      }).catch(function(err){ status(/not_waiting/.test(String(err.message)) ? '이미 처리된 요청입니다.' : errText(err)); earlyLoad(true); b.disabled = false; });
+      return;
+    }
     if (b.dataset.eok){
       var ek = b.dataset.eok.split('|'), eok = ek[1] === '1', enote = '';
       if (!eok){ enote = prompt('반려 이유를 적어 주세요(조교에게 보입니다).', ''); if (enote === null) return; enote = enote.trim(); }
