@@ -326,8 +326,9 @@
   function pay(m, wage){ return Math.floor(m * wage / 60); }
   // 수요일 근무 가산 (2026-10-20 원장님 "수요일 출근 조교는 시급에 +30분 반영. 2027년 2월까지" → "근무 시간 그대로, 시급만 올림"):
   // 수요일에 근무한 날마다 급여만 30분어치 더한다(근무시간·초과근무 판단은 그대로). 기간이 바뀌면 이 두 값만.
-  var WED_BONUS = { min: 30, until: '2027-02-28' };
-  function wedBonusDay(y, m){ return isoDow(y) === 3 && y <= WED_BONUS.until && m > 0; }
+  // 2027-01-01 원장님: 노준렬·신상엽 조교는 수요일 가산을 주지 않는다
+  var WED_BONUS = { min: 30, until: '2027-02-28', except: ['b4054503-ddad-412d-afd2-5c86c852cb0a', '4f6ecacd-43d7-431a-ac75-74a33761d7a4'] };
+  function wedBonusDay(y, m, uid){ return isoDow(y) === 3 && y <= WED_BONUS.until && m > 0 && WED_BONUS.except.indexOf(uid) < 0; }
   function net(p){ return Math.floor(p * 0.967); }
   function monthEnd(mo){ var d = new Date(mo + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); return d.toISOString().slice(0, 10); }
   function nameOf(id){ return id ? (SBY[id] ? SBY[id].name : (MEMBERS.filter(function(m){ return m.id === id; })[0] || {}).name || '(이름 없음)') : ''; }
@@ -420,7 +421,7 @@
     function P(id){ return by[id] || (by[id] = { id: id, name: nameOf(id), recs: [], mins: 0, days: {}, issues: [] }); }
     M.recs.forEach(function(r){
       var p = P(r.user_id); if (!SBY[r.user_id] && r.name) p.name = r.name;
-      p.recs.push(r); p.mins += mins(r); p.wedDay = p.wedDay || {}; if (wedBonusDay(r.ymd, mins(r))) p.wedDay[r.ymd] = 1; p.ot = (p.ot || 0) + otMin(r); if (r.ot_status === '대기') p.wait = (p.wait || 0) + 1; if (r.early_status === '대기') p.wait = (p.wait || 0) + 1; p.days[r.ymd] = 1;
+      p.recs.push(r); p.mins += mins(r); p.wedDay = p.wedDay || {}; if (wedBonusDay(r.ymd, mins(r), r.user_id)) p.wedDay[r.ymd] = 1; p.ot = (p.ot || 0) + otMin(r); if (r.ot_status === '대기') p.wait = (p.wait || 0) + 1; if (r.early_status === '대기') p.wait = (p.wait || 0) + 1; p.days[r.ymd] = 1;
       if (!r.out_at && r.ymd < t) p.issues.push({ kind: 'out', rec: r });
     });
     M.shifts.forEach(function(s){
@@ -498,7 +499,7 @@
       if (ot) tags.push('<b>초과근무 ' + dur(ot) + '</b>' + when + ' · 승인 ' + esc(r.ot_by_name));
       if (r.ot_status === '대기') tags.push('<b>초과근무 승인 대기 ' + dur(reqMin(r)) + '</b>' + when);
       if (r.ot_status === '반려') tags.push('초과근무 반려' + (r.ot_note ? ' · ' + esc(r.ot_note) : '') + ' · ' + esc(r.ot_by_name));
-      if (wedBonusDay(r.ymd, mins(r))) tags.push('수요일 가산 +30분(급여)');
+      if (wedBonusDay(r.ymd, mins(r), r.user_id)) tags.push('수요일 가산 +30분(급여)');
       if (r.fixed) tags.push('고친 기록 · ' + esc(r.fix_reason));
       if (ROLE.viewer && r.ot_status === '대기') btn += '<button class="btn sm lav" type="button" data-ok="' + r.id + '|1">승인</button><button class="btn sm" type="button" data-ok="' + r.id + '|0">반려</button>';
       else if (canEdit(r.user_id) && !r.ot_start && !r.ot_end && (cutIn || (cutOut && r.out_at))) btn += '<button class="btn sm lav" type="button" data-ot="' + r.id + '|1">' + (ROLE.viewer ? '초과근무로 인정' : '초과근무 신청') + '</button>';
