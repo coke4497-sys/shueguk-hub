@@ -32,6 +32,11 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:'Gowun Dodum'
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:0;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;background:var(--s1);color:#4F5C56;cursor:pointer}
 .chip.on{background:#4a3f63;color:#fff}
+.cats{display:grid;gap:8px;margin-top:10px;background:#F1F4F1;border-radius:14px;padding:12px 14px}
+.cats[hidden]{display:none}
+.cats .cr{display:flex;gap:8px;align-items:flex-start}.cats .cr>span{flex:0 0 46px;font-size:12px;color:#5C6A64;padding-top:8px}
+.cats .cr>div{display:flex;gap:6px;flex-wrap:wrap}.cats .chip{background:#fff;text-align:left}.cats .chip.on{background:#4a3f63}
+.rc .cl,.ptop .cl{display:block;font-size:12px;color:#5C6A64;line-height:1.5}.ptop .cur .cl{flex-basis:100%}
 .chip small{opacity:.7;margin-left:4px}
 .pmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink2)}
 .tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;background:var(--mint-bg);color:var(--mint-d)}
@@ -317,6 +322,7 @@ body.printing .toast{display:none}
 .pr .q .stem .sx{flex:1;min-width:0}
 .pr .q .stem .no{flex:none;min-width:7.2mm;height:5.4mm;border-radius:1.2mm;background:#8db8ad;color:#fff;font-family:'Gowun Dodum';font-weight:400;font-size:8.6pt;text-align:center;line-height:5.4mm;margin-top:.2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 /* 지문은 늘 새 쪽 왼쪽 위(2026-11-25 원장님) — A4 학습지는 쪽 나눔, 책자는 bookletRun 이 새 쪽 */
+.pr .pend{border-bottom:.5mm solid #8db8ad;padding-bottom:3mm;margin-bottom:5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pr .pstart{break-before:page}
 .pr .bksec + .pstart,.pr .ph + .pstart,.bk .pstart,.pr.exam .pstart{break-before:auto}
 /* 문학 지문 B안 — 작품 머리줄·행 번호·넘어간 줄 들여쓰기 */
@@ -572,6 +578,7 @@ body.printing .toast{display:none}
 .cv-unit .cv-list{grid-template-columns:1fr 1fr 1fr;gap:2mm}
 .cv-unit .cv-u{padding:1.4mm 2.4mm;font-size:8.5pt;gap:2mm}
 .cv-unit .cv-u i{height:5.5mm;font-size:7.5pt}
+.cv-unit .cv-list.many{grid-template-columns:repeat(4,1fr);gap:1.6mm}.cv-unit .many .cv-u{padding:1.2mm 1.6mm;font-size:8pt;gap:1.4mm}.cv-unit .many .cv-u i{height:5mm;font-size:7pt;padding:0 1mm}
 .bk .bpage.bkback{background:#e3efeb;display:flex;align-items:center;justify-content:center;text-align:center}
 .bk-in img{width:46mm;height:46mm;display:block;margin:0 auto 4mm}
 .bk-in b{display:block;font-family:'Sacramento',cursive;font-weight:400;font-size:44pt;color:#5f9488;line-height:1.4}
@@ -705,6 +712,7 @@ body.printing .toast{display:none}
     <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
       <input id="q" placeholder="낱말로 찾기 — 예) 진화, 독점, 해밀턴" autocomplete="off"><button class="x" id="qx" type="button" hidden>지우기</button></label>
     <div class="chips" id="areas"></div>
+    <div class="cats" id="cats" hidden></div>
     <div class="pcnt" id="pcnt"></div>
     <div class="pgrid" id="res"></div>
     <div class="rnone" id="rnone" hidden></div>
@@ -1061,12 +1069,12 @@ function blanksHtml(B, teacher){
 
 /* ---------- 화면 ---------- */
 function drawP(){
-  var g=CUR;
-  $('#pmeta').innerHTML='<b>'+esc(g.title)+'</b><span class="tag">'+esc(g.srcname)+(g.kind?' '+g.kind:'')+'</span>'+(g.area?'<span class="tag">'+esc(g.area)+'</span>':'<span class="tag lav">'+(LIT?SC.area:'영역')+' 미정</span>')+(g.works||[]).map(function(w){ return '<span class="tag lav">'+esc(w.title)+(w.author?' · '+esc(w.author):'')+'</span>'; }).join('')+
+  var g=CUR, cl=g.cat?'<span class="cl">'+esc(catLine(g))+'</span>':'';
+  $('#pmeta').innerHTML=cl+'<b>'+esc(g.title)+'</b>'+(g.cat?'<span class="tag lav">교과서</span>':'<span class="tag">'+esc(g.srcname)+(g.kind?' '+g.kind:'')+'</span>')+(g.area?'<span class="tag">'+esc(g.area)+'</span>':'<span class="tag lav">'+(LIT?SC.area:'영역')+' 미정</span>')+(g.works||[]).map(function(w){ return '<span class="tag lav">'+esc(w.title)+(w.author?' · '+esc(w.author):'')+'</span>'; }).join('')+
 ''; 
   var n=0; types().forEach(function(t){ if(t[0]!=='orig'&&NONQ.indexOf(t[0])<0) n+=itemsOf(t[0]).length; });
   if(isTB()){
-    $('#pmeta').innerHTML='<b>'+esc(g.title)+'</b><span class="tag">'+esc(g.srcname)+'</span>'+(g.author?'<span class="tag">'+esc(g.author)+'</span>':'')+'<span class="tag lav">교과서</span>';
+    $('#pmeta').innerHTML=cl+'<b>'+esc(g.title)+'</b>'+(g.cat?'':'<span class="tag">'+esc(g.srcname)+'</span>')+(g.author?'<span class="tag">'+esc(g.author)+'</span>':'')+'<span class="tag lav">교과서</span>';
     $('#tot').innerHTML='교과서 지문 문항 <b>'+n+'</b>';
   } else if(LIT) $('#tot').innerHTML='문항 <b>'+n+'</b>'+(itemsOf('30').length?' · 내신 기출 '+itemsOf('30').length:'');
   else $('#tot').innerHTML='원 기출 <b>'+g.orig.length+'</b> · 변형 문항 <b>'+n+'</b>';
@@ -1170,7 +1178,7 @@ window.addEventListener('afterprint',function(){document.body.classList.remove('
 function headHtml(kind, teacher){
   var g=CUR;
   if(kind==='exam') return '<div class="exh"><div class="t1">'+g.srcname+(isTB()?' 「'+g.title+'」<br>'+SFN+' · 교과서 지문':' 기출 변형<br>'+SFN+'')+'</div><div class="t2">국어 영역</div><div class="t3">학교 <span></span><br>이름 <span></span></div></div>';
-  return '<div class="ph span"><div><div class="lg">Shueguk</div></div><div class="tt">'+SFN+' · '+g.srcname+(teacher?' · 교사용':'')+'<b>'+g.title+'</b></div><div class="nm">날짜<span></span><br>이름<span></span></div></div>';
+  return '<div class="ph span"><div><div class="lg">Shueguk</div></div><div class="tt">'+SFN+' · '+esc(srcLine(g))+(teacher?' · 교사용':'')+'<b>'+g.title+'</b></div><div class="nm">날짜<span></span><br>이름<span></span></div></div>';
 }
 /* 지름길 인쇄는 '이 단원 모두 인쇄'만 남았다(2026-11-19 3단계 — 나머지 인쇄는 모두 문제지 → 내 문제지함) */
 function printDoc(kind, teacher){ return printPick(teacher, true); }
@@ -1217,10 +1225,12 @@ function joinNotes(B, at, name, notes){
   return ok?' join':'';
 }
 /* 고른 묶음을 블록 목록으로 — split 이면 책자용(문단·줄 단위로 나눠 흘려 넣기) */
+/* 지문 끝과 첫 문항 사이 민트 선(2027-01-02 원장님) — 따로 둔 줄이면 다음 단으로 혼자 넘어갈 수 있어 지문 마지막 블록에 붙인다 */
+function endLine(lb){ var k=lb.length-1; if(k<0) return lb; lb=lb.slice(); lb[k]='<div class="pend">'+lb[k]+'</div>'; return lb; }
 function pickBlocks(on, teacher, split){
   var g=CUR, o={print:1, teacher:teacher}, B=[], ex=[];
   var lines=function(arr){ if(!split){ B.push(notesHtml(arr)); return; } arr.forEach(function(b){ B.push(notesHtml([b])); }); };
-  var pas=function(P, main){ var lb=(LIT&&SK==='lit')?litPasBlocks(P, main?g.works:P.works, main?g.area:''):dokPasBlocks(P, main?g:null);
+  var pas=function(P, main){ var lb=(LIT&&SK==='lit')?litPasBlocks(P, main?g.works:P.works, main?g.area:''):dokPasBlocks(P, main?g:null); if(!main) lb=endLine(lb);
     if(split) B.push.apply(B, lb); else B.push('<div class="litp">'+lb.join('')+'</div>'); };
   on.forEach(function(c,oi){
     var name=pickName(c);
@@ -1259,14 +1269,14 @@ function unitBooklet(teacher){
   var g=CUR, on=pickEvery(); if(!g||!on.length) return;
   var d=pickBlocks(on, teacher, true), nq=unitEntries().length;
   var title=''+SFN+': '+g.title;
-  var head='<div class="ph"><div><div class="lg">Shueguk</div></div><div class="tt">'+SFN+' · '+esc(g.srcname)+(teacher?' · 교사용':'')+'<b>'+esc(g.title)+'</b></div><div class="nm">날짜<span></span><br>학교<span></span><br>이름<span></span></div></div>';
+  var head='<div class="ph"><div><div class="lg">Shueguk</div></div><div class="tt">'+SFN+' · '+esc(srcLine(g))+(teacher?' · 교사용':'')+'<b>'+esc(g.title)+'</b></div><div class="nm">날짜<span></span><br>학교<span></span><br>이름<span></span></div></div>';
   var cover=function(){
     var p=document.createElement('div'); p.className='bpage cover';
     p.innerHTML='<div class="cv-top"><div class="cv-brand"><span>이수경국어 · '+SFN+'</span><div class="cv-logo"><b>Shueguk</b><span>'+(teacher?'교사용':'학생용')+'</span></div></div>'
-      +'<div class="cv-tag">'+SUBJ+' · '+esc(isTB()?'교과서':(g.area||'단원'))+'</div><div class="cv-series">'+SFN+' 시리즈 · 너에게 꼭 맞춘 '+SUBJ+' 학습</div>'
-      +'<div class="cv-title">'+SFN+'<br>'+esc(g.title)+'</div><div class="cv-sub">'+esc(g.srcname)+(g.author?' · '+esc(g.author):'')+' · 단원 전체 · '+nq+'문항'+(teacher?' · 정답과 해설':'')+'</div>'
+      +'<div class="cv-tag">'+(g.cat?esc(catLine(g,0,2)):SUBJ+' · '+esc(isTB()?'교과서':(g.area||'단원')))+'</div><div class="cv-series">'+(g.cat?esc(catLine(g,2)):SFN+' 시리즈 · 너에게 꼭 맞춘 '+SUBJ+' 학습')+'</div>'
+      +'<div class="cv-title">'+(g.cat?'':SFN+'<br>')+esc(g.title)+'</div><div class="cv-sub">'+(g.cat?'':esc(g.srcname)+' · ')+(g.author?esc(g.author)+' · ':'')+'단원 전체 · '+nq+'문항'+(teacher?' · 정답과 해설':'')+'</div>'
       +'<img class="cv-sk" src="assets/sk-study.png" alt=""></div>'
-      +'<div class="cv-bot cv-unit"><h4>이 책에 담긴 것</h4><div class="cv-list">'+on.map(function(c){return '<div class="cv-u"><i>'+esc(pickName(c))+'</i>'+(NONQ.indexOf(c)<0&&c!=='pas'?cnt(c)+'문항':'')+'</div>'}).join('')+'</div></div>'
+      +'<div class="cv-bot cv-unit"><h4>이 책에 담긴 것</h4><div class="cv-list'+(on.length>21?' many':'')+'">'+on.map(function(c){return '<div class="cv-u"><i>'+esc(pickName(c))+'</i>'+(NONQ.indexOf(c)<0&&c!=='pas'?cnt(c)+'문항':'')+'</div>'}).join('')+'</div></div>'
       +'<div class="cv-name"><div>학교</div><div>이름</div></div>';
     return p;
   };
@@ -1277,12 +1287,28 @@ function unitBooklet(teacher){
 /* ---------- 수파베이스 (079 reading_passages · reading_items, 교사 신분) ---------- */
 var SB='https://bangdbhqpphqqdwcledg.supabase.co', SB_KEY='sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT';
 function sb(path){ return fetch(SB+'/rest/v1'+path,{headers:{apikey:SB_KEY}}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }); }
-var ALLLIST=[], LIST=[], CUR=null, CACHE={}, Q={q:'',area:'',hits:null}, SEQ=0;
+var ALLLIST=[], LIST=[], CUR=null, CACHE={}, Q={q:'',area:'',cat:[],hits:null}, SEQ=0;
 var PAGE_TITLE=document.title;
 function safeQ(q){ return q.replace(/[,()*%\\:."']/g,' ').trim(); }
+/* 교과서 단원 분류 — 지문 data.cat {subj 과목, pub 출판사(저자), big '1. 대단원', small '(1) 소단원'}. 작품 제목이 늘 메인 제목이고 분류는 그 위 작은 줄 */
+var CATK=[['subj','과목'],['pub','출판사'],['big','대단원'],['small','소단원']];
+function catLine(g, from, to){ var c=g&&g.cat; return c?CATK.slice(from||0,to||4).map(function(k){return c[k[0]]}).filter(Boolean).join(' · '):''; }
+function srcLine(g){ return catLine(g)||g.srcname; }
+function catOk(g, n){ var c=g.cat||{}; for(var i=0;i<(n==null?4:n);i++) if(Q.cat[i] && c[CATK[i][0]]!==Q.cat[i]) return false; return true; }
+function drawCats(){
+  var box=$('#cats'), base=LIST.filter(function(g){return g.kind==='교과서'&&g.cat}), h='';
+  box.hidden=Q.area!=='교과서'||!base.length; if(box.hidden){ box.innerHTML=''; return; }
+  for(var i=0;i<4;i++){
+    if(i&&!Q.cat[i-1]) break;
+    var m={}; base.forEach(function(g){ if(!catOk(g,i)) return; var v=g.cat[CATK[i][0]]; if(v) m[v]=(m[v]||0)+1; });
+    var ks=Object.keys(m).sort(function(a,b){return a.localeCompare(b,'ko',{numeric:true})}); if(!ks.length) break;
+    h+='<div class="cr"><span>'+CATK[i][1]+'</span><div>'+ks.map(function(v){return '<button class="chip'+(Q.cat[i]===v?' on':'')+'" data-cat="'+i+'" data-cv="'+esc(v)+'">'+esc(v)+'<small>'+m[v]+'</small></button>'}).join('')+'</div></div>';
+  }
+  box.innerHTML=h;
+}
 function loadList(){
   $('#pcnt').innerHTML='<span class="load">지문 목록을 불러오는 중…</span>';
-  sb('/reading_passages?select=id,title,src,srcname,kind,area,grade,ord,review,uploaded_by&active=is.true&subject=eq.'+encodeURIComponent(SUBJ)+'&order=src.desc,ord,id').then(function(rows){
+  sb('/reading_passages?select=id,title,src,srcname,kind,area,grade,ord,review,uploaded_by,cat:data->cat&active=is.true&subject=eq.'+encodeURIComponent(SUBJ)+'&order=src.desc,ord,id').then(function(rows){
     ALLLIST=rows; LIST=rows.filter(reviewOk); drawAreas(); drawRes();
   }).catch(function(e){ $('#pcnt').innerHTML='<div class="err">지문 목록을 불러오지 못했습니다('+esc(e.message)+'). 새로고침해 주세요.</div>'; });
 }
@@ -1293,6 +1319,7 @@ function drawAreas(){
   if(LIST.some(function(g){return g.kind==='교과서'})) as.push('교과서');
   $('#areas').innerHTML=[LIT?'전체 '+SC.area:'전체 영역'].concat(as).map(function(a,i){var v=i?a:'';var n=LIST.filter(function(g){return areaOk(g,v)}).length;
     return '<button class="chip'+(Q.area===v?' on':'')+'" data-area="'+esc(v)+'">'+esc(a)+'<small>'+n+'</small></button>'}).join('');
+  drawCats();
 }
 function areaOk(g,v){ return !v || (v==='교과서'?g.kind==='교과서':g.area===v); }
 function search(){
@@ -1316,19 +1343,20 @@ function drawRes(){
   var q=safeQ(Q.q), cards=[];
   LIST.forEach(function(g){
     if(!areaOk(g,Q.area)) return;
+    if(Q.area==='교과서' && !catOk(g)) return;
     var h=Q.hits&&Q.hits[g.id], tn=q?countIn(g.title,q):0;
     if(q && Q.hits && !h && !tn) return;
     var rn=q&&Q.hits?((tn?'제목 · ':'')+'지문 <em>'+(h?h.p:0)+'</em>곳 · 문항 <em>'+(h?h.i:0)+'</em>개'+(g.kind==='교과서'||LIT?'':' <span style="font-size:11px">(기본·실력 합)</span>')):esc(g.grade||'');
-    cards.push('<button class="rc'+(CUR&&CUR.id===g.id?' on':'')+'" data-go="'+esc(g.id)+'">'+(g.review==='검수 중'?'<span class="tag rv">검수 중</span> ':'')+'<span class="tag">'+esc(g.srcname)+(g.kind&&g.kind!=='교과서'?' '+esc(g.kind):'')+'</span> '+(g.kind==='교과서'?'<span class="tag lav">교과서</span>'+(g.area?' <span class="tag">'+esc(g.area)+'</span>':''):'<span class="tag">'+esc(g.area||'영역 미정')+'</span>')+'<b>'+(q?(snippet(g.title,q)||esc(g.title)):esc(g.title))+'</b><div class="rn">'+rn+'</div>'+(h&&h.sn?'<div class="sn">'+h.sn+'</div>':'')+'</button>');
+    cards.push('<button class="rc'+(CUR&&CUR.id===g.id?' on':'')+'" data-go="'+esc(g.id)+'">'+(g.review==='검수 중'?'<span class="tag rv">검수 중</span> ':'')+(g.cat?'':'<span class="tag">'+esc(g.srcname)+(g.kind&&g.kind!=='교과서'?' '+esc(g.kind):'')+'</span> ')+(g.kind==='교과서'?'<span class="tag lav">교과서</span>'+(g.area?' <span class="tag">'+esc(g.area)+'</span>':''):'<span class="tag">'+esc(g.area||'영역 미정')+'</span>')+(g.cat?'<span class="cl">'+esc(catLine(g))+'</span>':'')+'<b>'+(q?(snippet(g.title,q)||esc(g.title)):esc(g.title))+'</b><div class="rn">'+rn+'</div>'+(h&&h.sn?'<div class="sn">'+h.sn+'</div>':'')+'</button>');
   });
   $('#res').innerHTML=cards.join('');
-  $('#pcnt').textContent=q?('‘'+Q.q.trim()+'’ — 지문 '+cards.length+'개'):('지문 '+cards.length+'개'+(Q.area?' · '+Q.area:''));
+  $('#pcnt').textContent=q?('‘'+Q.q.trim()+'’ — 지문 '+cards.length+'개'):('지문 '+cards.length+'개'+(Q.area?' · '+Q.area:'')+(Q.area==='교과서'&&Q.cat[0]?' · '+Q.cat.join(' · '):''));
   if(!LIST.length && LIT) $('#pcnt').textContent=SC.none;
   var wait=ALLLIST.length-LIST.length; if(wait>0 && !q) $('#pcnt').textContent=(LIST.length?$('#pcnt').textContent+' · ':'')+'원장님 검수를 기다리는 '+(SK==='lit'?'작품':'지문')+' '+wait+'개가 있어요';
   $('#rnone').hidden=!!cards.length||!LIST.length; $('#rnone').textContent=q?('‘'+Q.q.trim()+'’이(가) 들어간 지문이 없습니다.'):'이 영역에는 지문이 없습니다.';
 }
 function shape(p, rows){
-  var g={id:p.id,title:p.title,srcname:p.srcname,kind:p.kind,area:p.area,review:p.review||'완료',uploaded_by:p.uploaded_by||'',imgs:p.imgs||{},passage:p.data.passage,notes:p.data.notes||[],analysis:p.data.analysis||[],keys:p.data.keys||[],author:p.data.author||'',works:p.data.works||[],blanks:p.data.blanks||{lines:[],answers:{}},orig:[],levels:{}};
+  var g={id:p.id,title:p.title,srcname:p.srcname,kind:p.kind,area:p.area,review:p.review||'완료',uploaded_by:p.uploaded_by||'',imgs:p.imgs||{},passage:p.data.passage,notes:p.data.notes||[],analysis:p.data.analysis||[],keys:p.data.keys||[],author:p.data.author||'',cat:p.data.cat||null,works:p.data.works||[],blanks:p.data.blanks||{lines:[],answers:{}},orig:[],levels:{}};
   rows.forEach(function(r){
     var it=r.data; it.kind=r.kind; it.id=r.id; it.code=r.code; it.lv=r.level; it.v=r.v; it.gid=p.id;
     if(r.level==='공통'){ g.orig.push(it); return; }
@@ -1381,7 +1409,8 @@ var qT=null;
 $('#q').addEventListener('input',function(){ clearTimeout(qT); qT=setTimeout(function(){ Q.q=$('#q').value; search(); },300); });
 $('#qx').addEventListener('click',function(){ $('#q').value=''; Q.q=''; search(); $('#q').focus(); });
 document.addEventListener('click',function(e){
-  var a=e.target.closest('[data-area]'); if(a){ Q.area=a.dataset.area; drawAreas(); drawRes(); return; }
+  var ct=e.target.closest('[data-cat]'); if(ct){ var ci=+ct.dataset.cat, cv=ct.dataset.cv, same=Q.cat[ci]===cv; Q.cat=Q.cat.slice(0,ci); if(!same) Q.cat.push(cv); drawCats(); drawRes(); return; }
+  var a=e.target.closest('[data-area]'); if(a){ Q.area=a.dataset.area; Q.cat=[]; drawAreas(); drawRes(); return; }
   var r=e.target.closest('[data-go]'); if(r){ if(safeQ(Q.q)) S.t='hits'; openP(r.dataset.go); setTimeout(function(){ var w=$('#work'); if(w.scrollIntoView) w.scrollIntoView({behavior:'smooth'}); },60); }
 });
 
@@ -1995,7 +2024,7 @@ function selSecParts(teacher, split, list){
   var o={print:1, teacher:teacher}, B=[], ex=[], secs=[], gids=[];
   list=list||SEL;
   list.forEach(function(x){ if(gids.indexOf(x.gid)<0) gids.push(x.gid); });
-  var pasB=function(P, g0){ var lb=(LIT&&SK==='lit')?litPasBlocks(P, g0?g0.works:P.works, g0?g0.area:''):dokPasBlocks(P, g0||null);
+  var pasB=function(P, g0){ var lb=(LIT&&SK==='lit')?litPasBlocks(P, g0?g0.works:P.works, g0?g0.area:''):dokPasBlocks(P, g0||null); if(!g0) lb=endLine(lb);
     if(split) B.push.apply(B, lb); else B.push('<div class="litp">'+lb.join('')+'</div>'); };
   gids.forEach(function(gid){
     var es=list.filter(function(x){return x.gid===gid}), x0=es[0], many=gids.length>1;
@@ -2033,13 +2062,13 @@ function coverPage(d, teacher){
   var ts=selGroups().map(function(g){return g.x}), uniq=[], areas=[];
   ts.forEach(function(x){ if(!uniq.some(function(u){return u.gid===x.gid})) uniq.push(x); });
   uniq.forEach(function(x){ var g=CACHE[x.gid]; if(g&&g.area&&areas.indexOf(g.area)<0) areas.push(g.area); });
-  var mm=d.title.match(/^(.*?):\s*(.+)$/), t1=mm?mm[1]:''+SFN+'', t2=mm?mm[2]:d.title, m=pmVal();
+  var mm=d.title.match(/^(.*?):\s*(.+)$/), t1=mm?mm[1]:''+SFN+'', t2=mm?mm[2]:d.title, m=pmVal(), cg=uniq.length===1&&CACHE[uniq[0].gid]&&CACHE[uniq[0].gid].cat?CACHE[uniq[0].gid]:null;   // 교과서 단원 하나면 분류는 작은 줄, 제목이 메인
   var p=document.createElement('div'); p.className='bpage cover';
   p.innerHTML='<div class="cv-top"><div class="cv-brand"><span>이수경국어 · '+SFN+'</span><div class="cv-logo"><b>Shueguk</b><span>'+(teacher?'교사용':'학생용')+'</span></div></div>'
-    +'<div class="cv-tag">'+SUBJ+(areas.length?' · '+esc(areas.join(' · ')):'')+'</div><div class="cv-series">'+SFN+' 시리즈 · 너에게 꼭 맞춘 '+SUBJ+' 학습</div>'
-    +'<div class="cv-title">'+esc(t1)+'<br>'+esc(t2)+'</div><div class="cv-sub">지문 '+uniq.length+'개 · '+selCount()+(teacher?' · 정답과 해설':'')+'</div>'
+    +'<div class="cv-tag">'+(cg?esc(catLine(cg,0,2)):SUBJ+(areas.length?' · '+esc(areas.join(' · ')):''))+'</div><div class="cv-series">'+(cg?esc(catLine(cg,2)):SFN+' 시리즈 · 너에게 꼭 맞춘 '+SUBJ+' 학습')+'</div>'
+    +'<div class="cv-title">'+(cg&&t1===SFN?'':esc(t1)+'<br>')+esc(t2)+'</div><div class="cv-sub">지문 '+uniq.length+'개 · '+selCount()+(teacher?' · 정답과 해설':'')+'</div>'
     +'<img class="cv-sk" src="assets/sk-study.png" alt=""></div>'
-    +(uniq.length===1&&d.secs&&d.secs.length?'<div class="cv-bot cv-unit"><h4>이 책에 담긴 것</h4><div class="cv-list">'+d.secs.map(function(c){return '<div class="cv-u"><i>'+esc(c.name)+'</i>'+(c.n?c.n+'문항':'')+'</div>'}).join('')+'</div></div>'
+    +(uniq.length===1&&d.secs&&d.secs.length?'<div class="cv-bot cv-unit"><h4>이 책에 담긴 것</h4><div class="cv-list'+(d.secs.length>21?' many':'')+'">'+d.secs.map(function(c){return '<div class="cv-u"><i>'+esc(c.name)+'</i>'+(c.n?c.n+'문항':'')+'</div>'}).join('')+'</div></div>'
       :'<div class="cv-bot"><h4>이 책의 지문</h4><div class="cv-list">'+uniq.slice(0,12).map(function(x){return '<div class="cv-u"><i>'+esc(x.srcname.replace(/학년도\s*/,' ').replace(/\s+/g,' '))+'</i>'+esc(x.title)+'</div>'}).join('')+'</div></div>')
     +'<div class="cv-name">'+(m.dot?'<div>날짜 '+esc(m.dot)+'</div>':'')+'<div>학교 '+esc(m.school)+'</div><div>이름</div></div>';
   return p;

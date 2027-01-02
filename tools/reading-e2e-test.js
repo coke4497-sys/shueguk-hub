@@ -68,6 +68,9 @@ const GP2 = { blocks: [{ p: '별을 노래하는<br>마음으로' }], works: [{ 
  { level: '교과서', code: '17', sec_name: '주관식', kind: 'essay', data: { stem: '시어의 뜻을 쓰시오.', ans: '별', expl: '' } }]
   .forEach((x, i) => I.push(Object.assign({ passage_id: '2409고3-가상문학', v: 1, ord: 1, plain: '', id: 2000 + i }, x)));
 // 검수 중인 작품(086) — 원장님(admin)에게만 보인다
+const CAT = { subj: '공통국어1', pub: '가상(김저자)', big: '1. 가상 대단원', small: '(1) 가상 소단원' };
+const CATP = { id: '내신-가상1', subject: '문학', title: '분류 있는 시', src: '가상', srcname: '가상 공통국어1 1-1', kind: '교과서', area: '현대시', grade: '고1', ord: 0, plain: '', cat: CAT,
+  data: { passage: { blocks: [{ p: '분류 시 한 행', poem: 1 }] }, notes: [{ p: '1. 정리' }], blanks: { lines: [], answers: {} }, author: '김시인', cat: CAT, levels: ['교과서'] }, imgs: {} };
 P.push({ id: '문학-검수중', subject: '문학', review: '검수 중', uploaded_by: '김선생', title: '검수 중 시', src: '26EBS', srcname: '2026 수능특강 문학 1', kind: 'EBS', area: '현대시', grade: '', ord: 0, plain: '',
   data: { passage: { blocks: [{ p: '검수 중 시 한 행' }] }, notes: [], blanks: null, levels: ['교과서'] }, imgs: {} });
 I.push({ passage_id: '문학-검수중', level: '교과서', code: '11', sec_name: 'OX 쉬움', v: 1, ord: 1, kind: 'ox', data: { stem: '검수 OX', ans: 'X', expl: '' }, plain: '', id: 2100 });
@@ -535,6 +538,17 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   });
   await lp.goto(PAGE + '?s=lit'); await lp.waitForSelector('#res .rc');
   t('문학 — 이름·작은 제목·창 제목', (await lp.textContent('h1')) === 'Shuefit 문학' && /문학 학습/.test(await lp.textContent('.subt')) && (await lp.title()) === 'Shuefit 문학');
+  t('교과서 분류 — 분류 있는 지문이 없으면 칸 숨김', await lp.isHidden('#cats'));
+  P.push(CATP); await lp.reload(); await lp.waitForSelector('#areas [data-area="교과서"]');
+  await lp.click('#areas [data-area="교과서"]');
+  for (const v of Object.values(CAT)) await lp.click('#cats [data-cv="' + v + '"]');
+  t('교과서 분류 — 과목·출판사·대단원·소단원 차례로 열림', (await lp.$$eval('#cats .cr > span', a => a.map(x => x.textContent))).join() === '과목,출판사,대단원,소단원' && (await lp.$$('#res .rc')).length === 1);
+  t('교과서 분류 — 카드의 메인 제목은 작품, 분류는 작은 줄', (await lp.textContent('#res .rc b')) === '분류 있는 시' && (await lp.textContent('#res .rc .cl')) === Object.values(CAT).join(' · '));
+  await lp.click('#res .rc'); await lp.waitForSelector('#pmeta .cl');
+  t('교과서 분류 — 지문 머리도 같은 모양', (await lp.textContent('#pmeta b')) === '분류 있는 시' && (await lp.textContent('#pmeta .cl')) === Object.values(CAT).join(' · '));
+  await lp.click('#cats [data-cat="0"]');
+  t('교과서 분류 — 다시 누르면 풀림', (await lp.$$('#cats .cr')).length === 1);
+  P.pop(); await lp.reload(); await lp.waitForSelector('#res .rc');
   t('문학 — 문학 작품만·갈래 알약', (await lp.$$('#res .rc')).length === 1 && /전체 갈래/.test(await lp.textContent('#areas')) && /현대시/.test(await lp.textContent('#areas')));
   t('문학 — 검수 중 작품은 선생님 화면에 없음 · 안내', (await lp.$$('#res .rc')).length === 1 && /검수를 기다리는 작품 1개/.test(await lp.textContent('#pcnt')), await lp.textContent('#pcnt'));
   await lp.click('#res .rc'); await lp.waitForSelector('#list .notes');
