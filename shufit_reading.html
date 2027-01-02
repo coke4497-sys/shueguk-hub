@@ -58,10 +58,12 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:'Gowun Dodum'
 .pas .bwrap .bm{position:absolute;left:-34px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700}
 .pas .voc{font-size:12.5px;color:var(--ink2);border-top:1px dashed #ccd6d0;margin-top:8px;padding-top:6px}
 .pas u{text-underline-offset:3px}
-.pas p.poem{text-indent:0;text-align:left;line-height:1.95}
+.pas p.poem{text-indent:0;text-align:left;line-height:1.95;margin-bottom:16px}
+.pas .jo{margin-top:-16px}.exd .pas .jo{margin-top:0}   /* 앞 블록과 같은 연 */
 .pas p.sub{text-indent:0;font-weight:700;text-align:center;margin:12px 0 4px}
 .pas p.src{text-indent:0;text-align:right;font-size:12.5px;color:var(--ink2)}
 .pas p.cap{text-indent:0;text-align:center;font-size:12px;color:var(--ink2);margin:-2px 0 8px}
+.pas p.note{text-indent:0;font-size:12.5px;line-height:1.6;color:var(--ink2);margin:0 0 2px}
 .pas .gridt{width:auto;margin:6px auto 2px}
 .exset{display:none;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}
 .exset.on{display:inline-flex}
@@ -91,9 +93,14 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:'Gowun Dodum'
 .opts{list-style:none;margin:6px 0 0;padding:0}
 .opts li{display:flex;gap:6px;margin:2px 0;word-break:keep-all}
 .opts li .n{flex:none;width:18px}
+.opts.numo{display:flex;gap:22px}   /* 밑줄이 〈보기〉 글 속 ①~⑤ 인 문항 — 번호만 */
+.gridt td.lt{text-align:left}.gridt td,.gridt th{word-break:keep-all}
+.box p.src{text-align:right}.box p.sub{text-align:center}
 .opts li.ok .n{color:#fff;background:var(--mint-d);border-radius:50%;height:18px;text-align:center;line-height:18px;font-size:12px;margin-top:3px}
 .gridt{border-collapse:collapse;margin:6px 0;font-size:13.5px;width:100%}
 .gridt td,.gridt th{border:1px solid #777;padding:3px 8px;text-align:center}
+.gridt.ft{table-layout:fixed}.gridt.ft td{word-break:keep-all}.gridt td.mt{height:34px}.pr .gridt td.mt{height:12mm}
+.pr .aline{margin:1.6mm 0 1mm;padding:0 0 1mm;border-bottom:.3mm solid #999;font-family:'Gowun Dodum';font-size:8pt;color:#777;min-height:5mm}
 .ox{display:flex;gap:8px;margin-top:6px}
 .ox span{border-radius:10px;background:#fff;border:1px solid var(--line);padding:2px 14px;font-family:'Do Hyeon'}
 .model{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13.5px}
@@ -321,6 +328,15 @@ body.printing .toast{display:none}
 .pr .pas.lwh .au{font-size:8.2pt;color:#5f7a73}
 .pr .pas.ln{position:relative;margin:0;padding:0 6mm 0 1em;text-indent:-1em;font-family:'Gowun Batang';font-size:9.6pt;line-height:1.85;break-inside:avoid}
 .pr .pas.ln i{position:absolute;right:0;top:0;font-style:normal;font-family:'Gowun Dodum';font-size:7pt;color:#8db8ad;text-indent:0}
+/* [A] 묶음 시행 — 왼쪽 대괄호와 이름표 */
+.pr .pas.ln.brl,.pr .litp .pas.ln.brl{margin-left:8mm}
+.pr .pas.ln.brl:before{content:"";position:absolute;left:-2mm;top:0;bottom:0;width:1.2mm;border-left:.3mm solid #333}
+.pr .pas.ln.brl.b0:before{top:1mm;border-top:.3mm solid #333}
+.pr .pas.ln.brl.b9:before{bottom:1mm;border-bottom:.3mm solid #333}
+.pr .pas.ln .brm{position:absolute;left:-8mm;top:0;width:5.4mm;text-align:right;text-indent:0;font-style:normal;font-family:'Gowun Dodum';font-size:8pt}
+.pr .pas.ln .brm.mid{top:.5em;top:calc(.925em + .4mm)}
+.pr .pas.ln+.q,.pr .pas+.q{margin-top:3.4mm}
+.pr .pas p.note{font-size:8pt;line-height:1.5;color:#555}
 .pr .pas.lgap{height:2.4mm;margin:0}
 .pr .pas.llab{margin:2.4mm 0 .8mm;border:0;padding:0;font-family:'Gowun Batang';font-weight:700;font-size:9.6pt;color:#24443d;break-after:avoid}
 .pr .pas.lsrc{margin:1.6mm 0 3.4mm;border:0;padding:0;text-align:right;font-family:'Gowun Batang';font-weight:700;font-size:9.4pt;color:#5f9488;break-before:avoid}
@@ -353,7 +369,7 @@ body.printing .toast{display:none}
 .ansbox .qa div{border:.3mm solid #bbb;text-align:center;padding:1mm 0}
 .ansbox .ex1{font-size:8.6pt;line-height:1.55;margin-bottom:2.2mm;break-inside:avoid;column-count:1}
 /* 정답과 해설 — 구간마다 빠른 정답 + 문항 번호 상자(2027-01-02 원장님 "빠른 정답이 필요 · 문항마다 구분되는 모서리 둥근 네모 박스") */
-.pr .ex1{font-size:8.6pt;line-height:1.55;margin-bottom:3.4mm;break-inside:avoid}
+.pr .ex1{font-size:8.6pt;line-height:1.55;margin-bottom:3.4mm;break-inside:avoid;white-space:pre-line}
 .pr .ex1 .kl{display:flex;align-items:flex-start;gap:2mm;margin-bottom:.6mm}
 .pr .ex1 .kl b{flex:1;min-width:0;padding-top:.15mm}
 .pr .kn{flex:none;box-sizing:border-box;min-width:6.4mm;text-align:center;font-family:'Gowun Dodum';font-weight:400;font-size:8.4pt;line-height:4.6mm;color:#fff;background:#8db8ad;border-radius:1.3mm;padding:0 1.1mm}
@@ -880,8 +896,9 @@ var WR_TYPES = [
 var ADM_TYPES = [['orig','입학 문항']];
 function subTypes(){ return ADM?ADM_TYPES:(SK==='speech'?SP_TYPES:(SK==='writing'?WR_TYPES:LIT_TYPES)); }
 var NONQ = ['notes','analysis','keys','10'];
-/* 문항마다 제 지문을 가진 유형 — 독서 99(독립 밑줄)·문학 30(내신 기출 묶음) */
-function IND(c){ return c==='99'||/^30/.test(c); }
+/* 문항마다 제 지문을 가진 유형 — 독서 99(독립 밑줄)·문학 30(내신 기출 묶음)·41_1~44_4(교과서 내신 문항 — 2027-01-02, 원본마다 ㉠·[A] 표시가 달라 묶음마다 제 지문) */
+function GP(c){ return /^30/.test(c)||/^4[1-5]_\d/.test(c); }
+function IND(c){ return c==='99'||GP(c); }
 /* 내신 기출 2세트(2026-11-25 원장님 "내신기출을 2세트로 나누어 주세요") — 데이터는 code 30 하나 그대로,
  * 화면에서 지문 묶음이 끊기지 않는 자리 가운데에서 둘로 나눠 '내신 기출 1'(30a)·'내신 기출 2'(30b) 탭으로 보인다 */
 function n30Split(){
@@ -904,6 +921,7 @@ function litTypes(){
   if(CUR) Object.keys(CUR.levels).forEach(function(l){ CUR.levels[l].forEach(function(sx){ if(sx.name) nm[sx.code]=sx.name; if(!have[sx.code]){ have[sx.code]=1; t.push([sx.code, sx.name||sx.code]); } }); });
   if(LIT) t=t.map(function(x){ return /^\d+$/.test(x[0])&&nm[x[0]]&&x[0]!=='30' ? [x[0], nm[x[0]]] : x; });
   if(CUR && n30Split()[1].length){ var i30=t.findIndex(function(x){return x[0]==='30'}); if(i30>=0) t.splice(i30,1,['30a','내신 기출 1'],['30b','내신 기출 2']); }
+  if(t.some(function(x){return /^4[1-5]_/.test(x[0])})) t=t.filter(function(x){ return NONQ.indexOf(x[0])>=0?matHas(CUR,x[0]):have[x[0]]!==1||itemsOf(x[0]).length; });   /* 교과서 내신 문항 단원 — 비어 있는 유형은 빼고 보인다 */
   return t;
 }
 function plain(h){ return String(h||'').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/&#x27;/g,"'").replace(/&quot;/g,'"'); }
@@ -930,10 +948,10 @@ function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;
 function imgW(b){ var w=+b.w; return w>0&&w<100?' style="display:block;width:'+w+'%;margin:0 auto"':''; }
 function blockHtml(b){
   if(b.img) return '<img src="'+img(b.img)+'" alt=""'+imgW(b)+'>';
-  if(b.tbl) return '<table class="gridt">'+b.tbl.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
+  if(b.tbl) return '<table class="gridt'+(b.tbl.some(function(r){return r.some(function(c){return !c})})?' ft':'')+'">'+b.tbl.map(function(r){return '<tr>'+r.map(function(c){return '<td'+(c?'':' class="mt"')+'>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
   if(b.label) return '<div class="lab">'+b.label+'</div>';
-  if(b.bracket) return '<div class="bwrap"><span class="brk"></span><span class="bm">'+(/^\[/.test(b.bracket)?b.bracket:'['+b.bracket+']')+'</span><p>'+b.p+'</p></div>';
-  return '<p'+(b.sub?' class="sub"':b.src?' class="src"':b.cap?' class="cap"':/<br>/.test(b.p)?' class="poem"':'')+'>'+b.p+'</p>';
+  if(b.bracket) return '<div class="bwrap'+(b.jo?' jo':'')+'"><span class="brk"></span><span class="bm">'+(/^\[/.test(b.bracket)?b.bracket:'['+b.bracket+']')+'</span><p'+(/<br>/.test(b.p)?' class="poem"':'')+'>'+b.p+'</p></div>';
+  return '<p'+(b.jo?' class="poem jo"':b.sub?' class="sub"':b.src?' class="src"':b.cap?' class="cap"':b.note?' class="note"':/<br>/.test(b.p)?' class="poem"':'')+'>'+b.p+'</p>';
 }
 /* 문학 인쇄 지문 = 행 번호 + 넘어간 줄 들여쓰기 + 작품마다 끝에 '작가, <제목>'(민트 굵게)(2026-11-25 원장님 지문 지침 —
  * '[시작~끝] 다음 글을 읽고 물음에 답하시오.' 굵게 → 민트 줄 → 지문 → '작가, <제목>'. 옛 B안 머리줄(갈래 알약·제목·작가)은 없앴다).
@@ -947,10 +965,11 @@ function litPasBlocks(P, works, genre){
   P.blocks.forEach(function(b){
     if(b.label){ tail(); n=0; first=true; if(useW) cur=works[wi++]; B.push('<div class="pas llab">'+esc(b.label)+'</div>'); return; }
     if(b.src && useW) return;
-    if(!b.src && b.p && /<br>/.test(b.p)){
-      if(!first) B.push('<div class="pas lgap"></div>');
+    if(!b.src && b.p && (/<br>/.test(b.p)||b.jo)){
+      if(!first && !b.jo) B.push('<div class="pas lgap"></div>');   /* jo = 앞 블록과 같은 연([A] 묶음만 나눈 것) */
       first=false;
-      b.p.split('<br>').forEach(function(l){ n++; B.push('<div class="pas ln"><span class="tx">'+l+'</span>'+(n%5===0?'<i>'+n+'</i>':'')+'</div>'); });
+      var ls=b.p.split('<br>'), bm=b.bracket?(/^\[/.test(b.bracket)?b.bracket:'['+b.bracket+']'):'';   /* [A] 묶음 시행 — 행마다 대괄호 선, 가운데 행에 이름 */
+      ls.forEach(function(l,k){ n++; B.push('<div class="pas ln'+(bm?' brl'+(k===0?' b0':'')+(k===ls.length-1?' b9':''):'')+'">'+(bm&&k===Math.floor((ls.length-1)/2)?'<em class="brm'+(ls.length%2?'':' mid')+'">'+bm+'</em>':'')+'<span class="tx">'+l+'</span>'+(n%5===0?'<i>'+n+'</i>':'')+'</div>'); });
       return;
     }
     first=false;
@@ -1001,15 +1020,16 @@ function itemHtml(it, no, opt){
   }
   if(it.grid){
     var tch=opt.teacher, A=ansSet(it);
-    h+='<table class="gridt"><tr><th></th>'+it.grid.head.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr>'+
-      it.grid.rows.map(function(r,i){ var ok=tch&&A.indexOf(CIRC[i])>=0; return '<tr'+(ok?' class="ok"':'')+'><td'+(ok?' class="okn"':'')+'>'+(ok?'❶❷❸❹❺'.charAt(i):CIRC[i])+'</td>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
+    h+='<table class="gridt">'+(it.grid.head.length?'<tr><th></th>'+it.grid.head.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr>':'')+
+      it.grid.rows.map(function(r,i){ var ok=tch&&A.indexOf(CIRC[i])>=0; return '<tr'+(ok?' class="ok"':'')+'><td'+(ok?' class="okn"':'')+'>'+(ok?'❶❷❸❹❺'.charAt(i):CIRC[i])+'</td>'+r.map(function(c){return '<td'+(c.length>18?' class="lt"':'')+'>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
   } else if(it.opts){
     var A2=ansSet(it);
-    h+='<ul class="opts">'+it.opts.map(function(o,i){return '<li'+(opt.teacher&&A2.indexOf(CIRC[i])>=0?' class="ok"':'')+'><span class="n">'+(opt.print&&opt.teacher&&A2.indexOf(CIRC[i])>=0?(i+1):CIRC[i])+'</span><span>'+o+'</span></li>'}).join('')+'</ul>';
+    h+='<ul class="opts'+(it.numonly?' numo':'')+'">'+it.opts.map(function(o,i){return '<li'+(opt.teacher&&A2.indexOf(CIRC[i])>=0?' class="ok"':'')+'><span class="n">'+(opt.print&&opt.teacher&&A2.indexOf(CIRC[i])>=0?(i+1):CIRC[i])+'</span><span>'+o+'</span></li>'}).join('')+'</ul>';
   }
   if(it.cond&&it.cond.length) h+='<div class="cond"><b class="cl">&lt;조건&gt;</b>'+it.cond.map(blockHtml).join('')+'</div>';
   if(it.model) h+='<div class="model">'+it.model.replace(/\(\s{3,}\)/g,'<span class="blank">&nbsp;</span>')+'</div>';
-  if(it.kind==='essay' && !opt.teacher && opt.print) h+='<div style="border:.3mm solid #999;height:26mm;margin-top:1.5mm"></div>';
+  if(it.line && !opt.teacher && opt.print) h+='<div class="aline">답</div>';   /* 물음에 빈칸이 없는 단답 — 답 쓰는 줄 */
+  if(it.kind==='essay' && !it.noarea && !opt.teacher && opt.print) h+='<div style="border:.3mm solid #999;height:26mm;margin-top:1.5mm"></div>';
   if(opt.teacher && opt.print && (it.kind==='blank'||it.kind==='essay'||it.kind==='ox')) h+='<div class="cond"><b class="cl">정답</b>'+esc(it.ans)+'</div>';
   if(!opt.print) h+='<details class="ex"><summary>정답·해설</summary><div class="exb"><b>정답 '+esc(it.ans)+'</b>\n'+esc(it.expl||'')+'</div></details>';
   return h+'</div>';
@@ -1112,10 +1132,11 @@ function drawList(){
     arr.forEach(function(x){ reg(x.it,name,IND(c)?(x.it.passage||x.pas):null); });
     var lastP='';
     h=arr.map(function(x,i){ var pre='';
-        if(/^30/.test(c) && x.it.passage){ var k=JSON.stringify(x.it.passage); if(k!==lastP){ lastP=k; var nn=1; for(var j=i+1;j<arr.length && JSON.stringify(arr[j].it.passage)===k;j++) nn++;
+        if(GP(c) && x.it.passage){ var k=JSON.stringify(x.it.passage); if(k!==lastP){ lastP=k; var nn=1; for(var j=i+1;j<arr.length && JSON.stringify(arr[j].it.passage)===k;j++) nn++;
           pre='<div class="gpas"><div class="gpas-h">['+(i+1)+(nn>1?'~'+(i+nn):'')+'] 다음 글을 읽고 물음에 답하시오.'+((x.it.passage.works||[]).length?' <span class="dim">'+x.it.passage.works.map(function(w){return esc(w.title)}).join(' · ')+'</span>':'')+'</div>'+passageHtml(x.it.passage)+'</div>'; } }
         return pre+itemHtml(x.it,i+1,{tag:name,v:(isTB()||LIT)?0:x.v}); }).join('')||'<div class="hint">'+(UNUSED?'이 유형에는 아직 안 낸 문항이 없습니다.':'이 유형에는 문항이 없습니다.')+'</div>';
     if(c==='99') h='<div class="hint">이 유형은 밑줄 위치가 다른 독립 지문을 씁니다. 왼쪽 지문이 바뀌어요.</div>'+h;
+    if(/^4[1-5]_/.test(c) && arr.some(function(x){return x.it.passage})) h='<div class="hint">묶음마다 ㉠·[A] 표시가 달라 지문을 따로 실었습니다. 문제지에 담으면 묶음마다 지문이 한 번씩 실려요.</div>'+h;
     if(/^30/.test(c)) h='<div class="hint">내신 기출은 묶음마다 지문이 따로예요(다른 작품이 함께 나옵니다). 문제지에 담으면 묶음마다 지문이 한 번씩 실려요.</div>'+h;
   }
   $('#pas').innerHTML=passageHtml(P);
@@ -1215,7 +1236,7 @@ function pickBlocks(on, teacher, split){
     var lastG='';
     var allOx=arr.every(function(x){return x.it.kind==='ox'});
     arr.forEach(function(x,i){
-      if(/^30/.test(c) && x.it.passage){ var gk=JSON.stringify(x.it.passage); if(gk!==lastG){ lastG=gk;
+      if(GP(c) && x.it.passage){ var gk=JSON.stringify(x.it.passage); if(gk!==lastG){ lastG=gk;
         var nn=1; while(i+nn<arr.length && arr[i+nn].it.passage && JSON.stringify(arr[i+nn].it.passage)===gk) nn++;   // 같은 지문 묶음 문항 수 → '[1~2]' (2026-11-25 원장님 — 모두 인쇄에 번호가 빠졌다)
         B.push('<div class="ins pstart">['+(i+1)+(nn>1?'~'+(i+nn):'')+'] 다음 글을 읽고 물음에 답하시오.</div>'); pas(x.it.passage); } }
       if(allOx) B.push('<div class="oxl"><span class="k">'+String(i+1).padStart(2,'0')+'</span><span>'+x.it.stem+'</span><span class="m">'+(teacher?'<b>'+esc(x.it.ans)+'</b>':'( O / X )')+'</span></div>');
@@ -2113,6 +2134,9 @@ function srcBlock(b, imgs){
   if(b.tbl) return '<table class="ot">'+b.tbl.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
   if(b.label) return '<b>'+b.label+'</b>';
   if(b.bracket) return '<b>'+b.bracket+'</b> '+b.p;
+  if(b.sub) return '<div style="text-align:center;font-weight:700;margin:8px 0 4px">'+b.p+'</div>';
+  if(b.src) return '<div style="text-align:right;font-size:.9em">'+b.p+'</div>';
+  if(b.note) return '<div style="font-size:.88em;color:#555">'+b.p+'</div>';
   return b.p;
 }
 function pasHas(P){ return !!(P && ((P.blocks&&P.blocks.length) || (P.vocab&&P.vocab.length))); }
@@ -2120,12 +2144,13 @@ function srcPassage(x){
   if(!pasHas(x.pas)) return '';
   var P=x.pas, out=P.blocks.map(function(b){ var t=srcBlock(b,x.imgs); return /^<(div|table)/.test(t)?t:'<div class="psg">'+t+'</div>'; }).join('');
   if(P.vocab) out+='<div class="voc"><b>어휘 풀이</b><br>'+P.vocab.join('<br>')+'</div>';
+  if(P.blocks.some(function(b){return b.sub||b.src})) return out;   /* 제목·작가가 지문 안에 있는 묶음 지문 */
   return out+'<div class="src">'+esc(x.srcname)+' · '+esc(x.title)+'</div>';
 }
 function srcItem(it, imgs){
   var stem=it.stem.replace(/\s*\(\s*O\s*\/\s*X\s*\)\s*$/,''), h='<div class="stem">'+stem+'</div>';
   if(it.box&&it.box.length) h+='<div class="bogi">'+(!(it.box[0]&&it.box[0].label)&&/보기/.test(plain(it.stem))?'<span class="bl">보 기</span>':'')+it.box.map(function(b){return '<div>'+srcBlock(b,imgs)+'</div>'}).join('')+'</div>';
-  if(it.grid) h+='<div class="chw"><table class="ot"><tr><td></td>'+it.grid.head.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr>'+it.grid.rows.map(function(r,i){return '<tr><td><span class="cn">'+CIRC[i]+'</span></td>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>';
+  if(it.grid) h+='<div class="chw"><table class="ot">'+(it.grid.head.length?'<tr><td></td>'+it.grid.head.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr>':'')+it.grid.rows.map(function(r,i){return '<tr><td><span class="cn">'+CIRC[i]+'</span></td>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>';
   else if(it.opts) h+='<div class="qb">'+it.opts.map(function(o,i){return '<div class="ch"><span class="cn">'+CIRC[i]+'</span> '+o+'</div>'}).join('')+'</div>';
   if(it.cond&&it.cond.length) h+='<div class="frame"><b>&lt;조건&gt;</b><br>'+it.cond.map(function(b){return srcBlock(b,imgs)}).join('<br>')+'</div>';
   if(it.model) h+='<div class="frame">'+it.model.replace(/\(\s{3,}\)/g,BLK)+'</div>';
@@ -2134,7 +2159,7 @@ function srcItem(it, imgs){
 function hwKind(it){
   if(it.kind==='choice'){ var a=ansSet(it).map(function(c){return CIRC.indexOf(c)+1}); return {item:{type:'choice5',ans:a.join(',')}, type:'5지', ans:it.ans, essay:''}; }
   if(it.kind==='ox') return {item:{type:'ox',ans:String(it.ans||'').trim().toUpperCase()}, type:'OX', ans:it.ans, essay:''};
-  if(it.kind==='blank') return {item:{type:'text',ans:it.ans}, type:'단답', ans:it.ans, essay:''};
+  if(it.kind==='blank' && !it.cmp) return {item:{type:'text',ans:it.ans}, type:'단답', ans:it.ans, essay:''};
   return {item:{type:'essay',ans:it.ans}, type:'서술', ans:it.kind==='multi'?it.ans:'', essay:it.ans};
 }
 function saveHw(opt){
