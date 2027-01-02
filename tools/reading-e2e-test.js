@@ -539,6 +539,7 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await lp.goto(PAGE + '?s=lit'); await lp.waitForSelector('#res .rc');
   t('문학 — 이름·작은 제목·창 제목', (await lp.textContent('h1')) === 'Shuefit 문학' && /문학 학습/.test(await lp.textContent('.subt')) && (await lp.title()) === 'Shuefit 문학');
   t('교과서 분류 — 분류 있는 지문이 없으면 칸 숨김', await lp.isHidden('#cats'));
+  I.push(...['41_1', '41_2', '45_1'].map((c, i) => ({ passage_id: CATP.id, level: '교과서', code: c, sec_name: '유형' + i, v: 1, ord: 1, kind: 'choice', data: ch('출처 문항?', '①'), plain: '' })));
   P.push(CATP); await lp.reload(); await lp.waitForSelector('#areas [data-area="교과서"]');
   await lp.click('#areas [data-area="교과서"]');
   for (const v of Object.values(CAT)) await lp.click('#cats [data-cv="' + v + '"]');
@@ -546,9 +547,14 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   t('교과서 분류 — 카드의 메인 제목은 작품, 분류는 작은 줄', (await lp.textContent('#res .rc b')) === '분류 있는 시' && (await lp.textContent('#res .rc .cl')) === Object.values(CAT).join(' · '));
   await lp.click('#res .rc'); await lp.waitForSelector('#pmeta .cl');
   t('교과서 분류 — 지문 머리도 같은 모양', (await lp.textContent('#pmeta b')) === '분류 있는 시' && (await lp.textContent('#pmeta .cl')) === Object.values(CAT).join(' · '));
+  t('출처별 묶음 — 학습 자료·자습서·내신 100 줄', (await lp.$$eval('#tchips .sl', a => a.map(x => x.textContent))).join() === '학습 자료,자습서2문항,내신 1001문항', (await lp.$$eval('#tchips .sl', a => a.map(x => x.textContent))).join());
+  await lp.click('#mchips [data-mg="41"]');
+  t('출처별 묶음 — 출처 이름을 누르면 그 출처가 모두 꺼짐', !(await lp.$('#mchips [data-mt="41_1"].on')) && !(await lp.$('#mchips [data-mt="41_2"].on')) && !!(await lp.$('#mchips [data-mt="45_1"].on')));
+  await lp.click('#mchips [data-mg="41"]');
+  t('출처별 묶음 — 다시 누르면 모두 켜짐', (await lp.$$('#mchips [data-mt^="41_"].on')).length === 2);
   await lp.click('#cats [data-cat="0"]');
   t('교과서 분류 — 다시 누르면 풀림', (await lp.$$('#cats .cr')).length === 1);
-  P.pop(); await lp.reload(); await lp.waitForSelector('#res .rc');
+  P.pop(); I.splice(-3); await lp.reload(); await lp.waitForSelector('#res .rc');
   t('문학 — 문학 작품만·갈래 알약', (await lp.$$('#res .rc')).length === 1 && /전체 갈래/.test(await lp.textContent('#areas')) && /현대시/.test(await lp.textContent('#areas')));
   t('문학 — 검수 중 작품은 선생님 화면에 없음 · 안내', (await lp.$$('#res .rc')).length === 1 && /검수를 기다리는 작품 1개/.test(await lp.textContent('#pcnt')), await lp.textContent('#pcnt'));
   await lp.click('#res .rc'); await lp.waitForSelector('#list .notes');
