@@ -564,6 +564,15 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   t('문학 — 내신 기출 문제지 = 묶음마다 지문 한 번', (await lp.textContent('#selN')) === '3문항' && (await lp.$$('#print .litp')).length === 2, [await lp.textContent('#selN'), (await lp.$$('#print .litp')).length]);
   { const up = await lp.evaluate(() => unitParts(selQ()).map(p => p.code + '|' + p.list.length));
     t('문학 — 내신 기출 H WORK 구간 = 내신 기출 1·2 하나씩(묶음마다 쪼개지 않음)', up.length === 2 && /내신 기출 1 \(2\)\|2$/.test(up[0]) && /내신 기출 2 \(1\)\|1$/.test(up[1]) && !up.some(c => / \d\d\|/.test(c)), up.join(' / ')); }
+  /* 교과서 내신 문항 41_1~44_4 (2027-01-02) — 묶음마다 제 지문 · [A] 대괄호 · 답 줄 · 예시 답 비교 */
+  { const nv = await lp.evaluate(() => {
+      const box = document.createElement('div');
+      box.innerHTML = litPasBlocks({ blocks: [{ bracket: 'A', p: '첫 행<br>둘째 행<br>셋째 행' }, { p: '- 시인 갑, 「가상 시」', src: 1 }] }, [{ title: "가상 시", author: "시인 갑" }], "현대시").join('');
+      const line = document.createElement('div'); line.innerHTML = itemHtml({ kind: 'blank', stem: '무엇인가?', ans: '별', line: 1 }, 1, { print: true });
+      return { ind: ['41_1', '44_4', '30a', '99'].every(IND) && !IND('11'), rows: box.querySelectorAll('.brl').length, ends: box.querySelectorAll('.b0').length + box.querySelectorAll('.b9').length, mark: box.querySelectorAll('.brm').length + (box.querySelector('.brm') || {}).textContent,
+        aline: line.querySelectorAll('.aline').length, cmp: hwKind({ kind: 'blank', ans: '별', cmp: 1, stem: '' }).type, plain: hwKind({ kind: 'blank', ans: '별', stem: '' }).type };
+    });
+    t('교과서 내신 문항 — 묶음 지문 · [A] 대괄호 행마다 · 답 줄 · 긴 단답은 예시 답 비교', nv.ind && nv.rows === 3 && nv.ends === 2 && nv.mark === '1[A]' && nv.aline === 1 && nv.plain === '단답' && nv.cmp !== '단답', nv); }
   t('문학 지문 B안 — 시는 행마다 · 5행마다 번호 없음(짧은 시) · 넘어간 줄 들여쓰기', (await lp.$$('#print .pas.ln')).length > 0 && (await lp.$eval('#print .pas.ln', e => getComputedStyle(e).textIndent)) !== '0px');
   await lp.evaluate(() => { document.body.classList.remove('printing'); SEL = []; selChanged(); });
   {
