@@ -246,7 +246,7 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await unprint(); await pg.click('#exDes [data-d="A"]');
   await unprint();
   await pg.evaluate(() => document.querySelector('[data-sp="study"][data-t="1"]').click());
-  t('학습지 교사용 — 정답과 해설', (await pg.textContent('#print .ansbox')).includes('1. 정답 ②'));
+  t('학습지 교사용 — 정답과 해설', (await pg.textContent('#print .ansbox')).replace(/\s+/g,' ').match(/1 ?정답 ②/) !== null && !!(await pg.$('#print .ansbox .qk')));
   await unprint();
   await pg.evaluate(() => document.querySelector('[data-bk][data-t="1"]').click());
   await pg.waitForFunction(() => document.querySelectorAll('#print .sheet').length > 0, null, { timeout: 8000 });
@@ -369,7 +369,7 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   await pg.waitForFunction(() => document.querySelectorAll('#print .sheet').length > 0, null, { timeout: 8000 });
   const usheets = (await pg.$$('#print .sheet')).length;
   t('단원 책자 — 표지·뒤표지·4의 배수', usheets % 4 === 0 && !!(await pg.$('#print .cover')) && !!(await pg.$('#print .bkback')) && /단원 전체/.test(await pg.textContent('#print .cover')), usheets);
-  t('단원 책자 — 구간마다 새 쪽 맨 위에서 시작', await pg.evaluate(() => [...document.querySelectorAll('#print .bksec:not(.first)')].every(e => e.parentElement.classList.contains('bbody') && e.parentElement.firstElementChild === e)));
+  t('단원 책자 — 구간마다 새 쪽 맨 위에서 시작', await pg.evaluate(() => [...document.querySelectorAll('#print .bksec:not(.first):not(.join)')].every(e => e.parentElement.classList.contains('bbody') && e.parentElement.firstElementChild === e)));
   t('단원 책자 — 구간 제목에 문항 수', /1등급 보기형\s*1문항/.test(await pg.evaluate(() => [...document.querySelectorAll('#print .bksec')].map(e => e.textContent).join('|'))));
   t('단원 책자 앞표지 — 담긴 것 목록이 학교·이름 칸을 덮지 않음', await pg.evaluate(() => { const c = document.querySelector('#print .cover'); return c.querySelector('.cv-list').getBoundingClientRect().bottom <= c.querySelector('.cv-name').getBoundingClientRect().top; }));
   t('단원 책자 — 모든 묶음·문항·정답과 해설', (await pg.$$eval('#print .bksec b', a => a.map(x => x.textContent))).join() === '지문,문단별 정리,지문 분석,OX 쉬움,OX 어려움,모의고사형,고난도 보기형,1등급 보기형,키워드 빈칸,문단 정리 빈칸,정오답 선지 근거'
@@ -542,6 +542,19 @@ const PAPERS = [{ id: 1, teacher: '이선생', title: '지난 문제지', ids: [
   const lchips = await lp.$$eval('#tchips .chip', a => a.map(x => x.textContent.replace(/\d+$/, '')));
   t('문학 — 유형 알약(작품 정리·참고자료 보기형·내신 기출, 자료의 새 유형도)', lchips.includes('작품 정리') && lchips.includes('참고자료 보기형') && !!(await lp.$('#tchips [data-t="30a"]')) && /내신 기출 2/.test(await lp.textContent('#tchips [data-t="30b"]')) && lchips.includes('시어 의미'), lchips.join());
   t('문학 — 묶음 안내(시험지 = 내신 기출)', /학습자료 작품 정리 · OX 쉬움 · 핵심 정리 빈칸/.test(await lp.textContent('#bdlInfo')) && /시험지 내신 기출 1 · 내신 기출 2 \(3문항\)/.test(await lp.textContent('#bdlInfo')), await lp.textContent('#bdlInfo'));
+  /* 정답과 해설 — 빠른 정답 · 번호 상자 · 짧은 지문 옆 작품 정리 (2027-01-02 원장님) */
+  const kv = await lp.evaluate(() => {
+    const d = pickBlocks(pickEvery(), true, true), box = document.createElement('div'); box.innerHTML = d.key.join('');
+    const qk = [...box.querySelectorAll('.qk')], ex = [...box.querySelectorAll('.ex1')];
+    const long = joinNotes(['<div class="bksec first"><b>지문</b></div>', '<p>' + '긴 글입니다. '.repeat(3000) + '</p>'], 0, '작품 정리', CUR.notes);
+    const s = pickBlocks(pickEvery(), false, true);
+    return { n: qk.length, cells: qk.reduce((a, q) => a + q.querySelectorAll('.qc').length, 0), first: d.key.findIndex(h => h.includes('class="ex1"')), items: unitEntries().length,
+      essay: qk.map(q => q.textContent).join('|'), kn: ex.every(e => /^\d\d$/.test((e.querySelector('.kl .kn') || {}).textContent || '')), ex: ex.length,
+      join: d.blocks.some(h => /bksec join/.test(h) && /작품 정리/.test(h)), long, stu: s.key.length };
+  });
+  t('정답과 해설 — 구간마다 빠른 정답이 먼저, 모든 문항', kv.n > 3 && kv.cells === kv.items && kv.first === kv.n && /주관식01서술/.test(kv.essay), kv);
+  t('정답과 해설 — 해설마다 번호 상자 · 학생용에는 없음', kv.ex > 0 && kv.kn && kv.stu === 0, kv);
+  t('짧은 지문 — 작품 정리를 같은 쪽에, 긴 지문은 새 쪽', kv.join && kv.long === '', kv);
   await lp.click('#tchips [data-t="30a"]'); await lp.waitForSelector('#list .gpas');
   t('문학 — 내신 기출 1 = 앞 묶음([1~2]) · 시는 줄바꿈', (await lp.$$('#list .gpas')).length === 1 && /\[1~2\]/.test(await lp.textContent('#list .gpas')) && (await lp.$$('#list .gpas p.poem')).length === 1);
   await lp.click('#tchips [data-t="30b"]'); await lp.waitForSelector('#list .gpas');
